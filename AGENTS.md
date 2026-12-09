@@ -1,8 +1,8 @@
 # module-viewer
 
-A local dev tool that shows what a TypeScript codebase is made of. It analyses a project, stores the results as JSON, and shows them in an `effect/ui` web app. Read [VISION.md](VISION.md) for what it is for and [ARCHITECTURE.md](ARCHITECTURE.md) for its modules and which package holds each.
+A local dev tool that shows what a TypeScript codebase is made of. It analyses a project, stores the results as JSON, and shows them in an `effect/ui` web app. Read [VISION.md](VISION.md) for what it is for and [ARCHITECTURE.md](ARCHITECTURE.md) for its modules and where each kind of module lives.
 
-Bun monorepo: `packages/*`, Effect 4, Vitest, oxlint and oxfmt through Ultracite, knip.
+Bun monorepo: entry points in `apps/*`, everything they compose in `packages/*`, Effect 4, Vitest, oxlint and oxfmt through Ultracite, knip.
 
 ## Reference
 
