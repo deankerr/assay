@@ -1,3 +1,4 @@
+import * as Revision from "@module-viewer/domain/Revision";
 import type { PlatformError } from "effect";
 import {
   Array,
@@ -195,8 +196,11 @@ export class ProjectSource extends Context.Service<
           // A clean tree is its commit. Anything else is named by what was
           // read as well.
           const revision = String.isEmpty(status)
-            ? head
-            : `${head}+${String.slice(0, 12)(yield* digest.digestHex(Digest.sha256, hashInput(files)))}`;
+            ? Revision.clean(head)
+            : Revision.dirty(
+                head,
+                yield* digest.digestHex(Digest.sha256, hashInput(files))
+              );
 
           yield* Effect.logInfo("snapshot read").pipe(
             Effect.annotateLogs({

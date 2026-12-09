@@ -1,5 +1,5 @@
 import type * as ViewerApi from "@module-viewer/domain/ViewerApi";
-import { Match, Option } from "effect";
+import { Array, Match, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
@@ -33,13 +33,20 @@ export const Problem = <M>(
       h.p.class("notice-detail").children(options.detail)
     );
 
-// A view that is not stored says why, and how to store it. Only a request
-// that could not be answered is a failure.
+export const UnknownProject = <M>(h: Html.H<M>, project: string) =>
+  Problem(h, {
+    detail: `"${project}" is not a project in module-viewer.jsonc.`,
+    title: "No such project",
+    tone: "warning",
+  });
+
+// A view that cannot be shown says what is not stored, and how to store it.
+// Only a request that could not be answered is a failure.
 export const Failure = <M, A>(
   h: Html.H<M>,
   failure: AsyncResult.Failure<
     A,
-    ViewerApi.ViewUnavailable | ViewerClient.RequestFailed
+    typeof ViewerApi.ViewError.Type | ViewerClient.RequestFailed
   >
 ) =>
   Option.match(AsyncResult.error(failure), {
@@ -57,9 +64,10 @@ export const Failure = <M, A>(
             title: "The viewer server could not be reached",
             tone: "danger",
           }),
-        ViewUnavailable: ({ project, reason }) =>
+        ProjectUnknown: ({ project }) => UnknownProject(h, project),
+        ViewUnavailable: ({ missing, project }) =>
           Problem(h, {
-            detail: reason,
+            detail: `The view reads results that are not stored: ${Array.join(missing, ", ")}.`,
             title: "Nothing to show yet",
             tone: "warning",
           }).children(

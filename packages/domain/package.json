@@ -9,6 +9,7 @@
     "./PackageInventory": "./src/PackageInventory.ts",
     "./ResultEntry": "./src/ResultEntry.ts",
     "./ResultKind": "./src/ResultKind.ts",
+    "./Revision": "./src/Revision.ts",
     "./ViewKind": "./src/ViewKind.ts",
     "./ViewerApi": "./src/ViewerApi.ts"
   },

@@ -15,7 +15,7 @@ export const Stored = <M>(
   h.span
     .class("stored")
     .children(
-      Revision(h, result.input),
+      Revision(h, result.revision),
       h.time
         .attr("datetime", DateTime.formatIso(result.storedAt))
         .children(instant(result.storedAt))

@@ -188,7 +188,7 @@ describe("ModuleDependenciesPage", () => {
 
       yield* play
         .expect(HtmlLocator.role("alert"))
-        .toHaveText(/No import graph is stored for shop\./u);
+        .toHaveText(/not stored: import-graph\./u);
       yield* play.expect(Locator.text("bun run viewer analyze shop")).toExist();
       yield* play.expect(nodes).toHaveCount(0);
     }).pipe(Effect.provide(nothingStored))

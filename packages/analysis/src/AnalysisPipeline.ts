@@ -1,6 +1,7 @@
 import * as ImportGraph from "@module-viewer/domain/ImportGraph";
 import * as PackageInventory from "@module-viewer/domain/PackageInventory";
 import type * as ResultKind from "@module-viewer/domain/ResultKind";
+import * as Revision from "@module-viewer/domain/Revision";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import * as DataStore from "./DataStore.ts";
@@ -21,7 +22,7 @@ export const RunReport = Schema.Struct({
       version: Schema.Int,
     })
   ),
-  revision: Schema.String,
+  revision: Revision.Revision,
 });
 
 export class AnalysisPipeline extends Context.Service<
@@ -77,7 +78,7 @@ export class AnalysisPipeline extends Context.Service<
             module: "AnalysisPipeline",
             outcome,
             project: address.project,
-            revision: address.input,
+            revision: address.revision,
           })
         );
 
@@ -90,7 +91,7 @@ export class AnalysisPipeline extends Context.Service<
       const run = Effect.fn("AnalysisPipeline.run")(function* (name: string) {
         const project = yield* config.project(name);
         const snapshot = yield* source.snapshot(project);
-        const address = { input: snapshot.revision, project: project.name };
+        const address = { project: project.name, revision: snapshot.revision };
 
         const inventory = yield* upToDate(PackageInventory.kind, address, () =>
           InventoryAnalysis.run(snapshot)

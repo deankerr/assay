@@ -1,5 +1,6 @@
 import * as ResultEntry from "@module-viewer/domain/ResultEntry";
 import type * as ResultKind from "@module-viewer/domain/ResultKind";
+import type * as Revision from "@module-viewer/domain/Revision";
 import {
   Array,
   Context,
@@ -15,18 +16,14 @@ import {
 } from "effect";
 import type { PlatformError } from "effect";
 
-// Where one result belongs: the project, and what the analysis read from it.
+// Where one result belongs: the project, and the revision of it that was
+// analysed.
 export interface Address {
-  readonly input: string;
   readonly project: string;
+  readonly revision: typeof Revision.Revision.Type;
 }
 
 type Entry = typeof ResultEntry.ResultEntry.Type;
-
-export interface Stored<A> {
-  readonly entry: Entry;
-  readonly value: A;
-}
 
 export class DataStoreError extends Schema.TaggedError<
   DataStoreError,
@@ -77,18 +74,12 @@ const segment = (name: string) =>
 
 const projectDirectory = (project: string) => `results/${segment(project)}`;
 
-const kindDirectory = <A, I>(
-  kind: ResultKind.ResultKind<A, I>,
-  project: string
-) => `${projectDirectory(project)}/${segment(kind.id)}/v${kind.version}`;
+const fileKey = (kind: ResultKind.Identity, address: Address) =>
+  `${projectDirectory(address.project)}/${segment(kind.id)}/v${kind.version}/${segment(address.revision)}.json`;
 
-const fileKey = <A, I>(kind: ResultKind.ResultKind<A, I>, address: Address) =>
-  `${kindDirectory(kind, address.project)}/${segment(address.input)}.json`;
-
-// How many names deep a result file is beneath a kind's directory, and
-// beneath a project's.
-const depthInKind = 1;
-const depthInProject = 3;
+// How many names deep a result file is beneath a project's directory: the
+// kind, the version, the file.
+const fileDepth = 3;
 
 const StoredEntry = Schema.fromJsonString(
   Schema.Struct({ entry: ResultEntry.ResultEntry })
@@ -104,10 +95,7 @@ const storedResult = <A, I>(kind: ResultKind.ResultKind<A, I>) =>
   );
 
 const newestFirst = Order.flip(
-  Order.mapInput(
-    DateTime.Order,
-    ({ entry }: { readonly entry: Entry }) => entry.storedAt
-  )
+  Order.mapInput(DateTime.Order, (entry: Entry) => entry.storedAt)
 );
 
 const receipts =
@@ -129,118 +117,75 @@ const make = (files: Files): DataStore["Service"] => {
       Effect.as(Option.none())
     );
 
-  const load = Effect.fnUntraced(function* <A, I>(
-    kind: ResultKind.ResultKind<A, I>,
+  // What a receipt says of the one result an operation was about.
+  const described = (
+    kind: ResultKind.Identity,
+    address: Address,
     key: string
-  ) {
-    const text = yield* files.read(key);
-
-    if (Option.isNone(text)) {
-      return Option.none<Stored<A>>();
-    }
-
-    return yield* Schema.decodeEffect(storedResult(kind))(text.value).pipe(
-      Effect.asSome,
-      Effect.catch((error) => undecodable(key, error.message))
-    );
-  });
-
-  // The entry of every result file at a depth beneath a directory, newest
-  // first.
-  const entriesIn = Effect.fnUntraced(function* (
-    directory: string,
-    depth: number
-  ) {
-    const names = yield* files.list(directory);
-
-    const found = yield* Effect.forEach(
-      Array.filter(
-        names,
-        (name) =>
-          String.endsWith(".json")(name) &&
-          Array.length(String.split(name, "/")) === depth
-      ),
-      Effect.fnUntraced(function* (name) {
-        const key = `${directory}/${name}`;
-        const text = yield* files.read(key);
-
-        if (Option.isNone(text)) {
-          return Option.none<{ readonly entry: Entry; readonly key: string }>();
-        }
-
-        return yield* Schema.decodeEffect(StoredEntry)(text.value).pipe(
-          Effect.map(({ entry }) => Option.some({ entry, key })),
-          Effect.catch((error) => undecodable(key, error.message))
-        );
-      }),
-      { concurrency: 16 }
-    );
-
-    return Array.sort(Array.getSomes(found), newestFirst);
+  ) => ({
+    kind: kind.id,
+    path: files.locate(key),
+    project: address.project,
+    revision: address.revision,
+    version: kind.version,
   });
 
   return DataStore.of({
     entries: Effect.fn("DataStore.entries")(function* (project: string) {
-      const found = yield* entriesIn(projectDirectory(project), depthInProject);
+      const directory = projectDirectory(project);
+      const names = yield* files.list(directory);
 
-      yield* Effect.logInfo("entries listed").pipe(
-        Effect.annotateLogs({ entries: Array.length(found), project })
+      const found = yield* Effect.forEach(
+        Array.filter(
+          names,
+          (name) =>
+            String.endsWith(".json")(name) &&
+            Array.length(String.split(name, "/")) === fileDepth
+        ),
+        Effect.fnUntraced(function* (name) {
+          const key = `${directory}/${name}`;
+          const text = yield* files.read(key);
+
+          if (Option.isNone(text)) {
+            return Option.none<Entry>();
+          }
+
+          return yield* Schema.decodeEffect(StoredEntry)(text.value).pipe(
+            Effect.map(({ entry }) => Option.some(entry)),
+            Effect.catch((error) => undecodable(key, error.message))
+          );
+        }),
+        { concurrency: 16 }
       );
 
-      return Array.map(found, ({ entry }) => entry);
+      const entries = Array.sort(Array.getSomes(found), newestFirst);
+
+      yield* Effect.logInfo("entries listed").pipe(
+        Effect.annotateLogs({ entries: Array.length(entries), project })
+      );
+
+      return entries;
     }, receipts("entries")),
     get: Effect.fn("DataStore.get")(function* <A, I>(
       kind: ResultKind.ResultKind<A, I>,
       address: Address
     ) {
       const key = fileKey(kind, address);
-      const found = yield* load(kind, key);
+      const text = yield* files.read(key);
+
+      const found = Option.isSome(text)
+        ? yield* Schema.decodeEffect(storedResult(kind))(text.value).pipe(
+            Effect.map(({ value }) => Option.some(value)),
+            Effect.catch((error) => undecodable(key, error.message))
+          )
+        : Option.none<A>();
 
       yield* Effect.logInfo(
         Option.isSome(found) ? "result found" : "result missed"
-      ).pipe(
-        Effect.annotateLogs({
-          input: address.input,
-          kind: kind.id,
-          path: files.locate(key),
-          project: address.project,
-          version: kind.version,
-        })
-      );
-
-      return Option.map(found, ({ value }) => value);
-    }, receipts("get")),
-    latest: Effect.fn("DataStore.latest")(function* <A, I>(
-      kind: ResultKind.ResultKind<A, I>,
-      project: string
-    ) {
-      const newest = Array.head(
-        yield* entriesIn(kindDirectory(kind, project), depthInKind)
-      );
-
-      const found = Option.isSome(newest)
-        ? yield* load(kind, newest.value.key)
-        : Option.none<Stored<A>>();
-
-      yield* Effect.logInfo(
-        Option.isSome(found) ? "latest result found" : "latest result missed"
-      ).pipe(
-        Effect.annotateLogs({
-          kind: kind.id,
-          project,
-          version: kind.version,
-          ...Option.match(newest, {
-            onNone: () => ({}),
-            onSome: ({ entry, key }) => ({
-              input: entry.input,
-              path: files.locate(key),
-            }),
-          }),
-        })
-      );
+      ).pipe(Effect.annotateLogs(described(kind, address, key)));
 
       return found;
-    }, receipts("latest")),
+    }, receipts("get")),
     put: Effect.fn("DataStore.put")(function* <A, I>(
       kind: ResultKind.ResultKind<A, I>,
       address: Address,
@@ -249,9 +194,9 @@ const make = (files: Files): DataStore["Service"] => {
       const key = fileKey(kind, address);
 
       const entry: Entry = {
-        input: address.input,
         kind: kind.id,
         project: address.project,
+        revision: address.revision,
         storedAt: yield* DateTime.now,
         version: kind.version,
       };
@@ -268,13 +213,7 @@ const make = (files: Files): DataStore["Service"] => {
 
       yield* files.write(key, `${text}\n`);
       yield* Effect.logInfo("result stored").pipe(
-        Effect.annotateLogs({
-          input: address.input,
-          kind: kind.id,
-          path: files.locate(key),
-          project: address.project,
-          version: kind.version,
-        })
+        Effect.annotateLogs(described(kind, address, key))
       );
     }, receipts("put")),
   });
@@ -296,11 +235,6 @@ export class DataStore extends Context.Service<
       address: Address,
       value: A
     ): Effect.Effect<void, DataStoreError>;
-    // The most recently stored result of a kind, whatever its input.
-    latest<A, I>(
-      kind: ResultKind.ResultKind<A, I>,
-      project: string
-    ): Effect.Effect<Option.Option<Stored<A>>, DataStoreError>;
     // Everything stored for a project, newest first.
     entries(
       project: string
@@ -311,7 +245,7 @@ export class DataStore extends Context.Service<
   }
 >()("@module-viewer/analysis/DataStore") {
   // One pretty-printed JSON file per result, at
-  // `<directory>/results/<project>/<kind id>/v<version>/<input>.json`.
+  // `<directory>/results/<project>/<kind id>/v<version>/<revision>.json`.
   static readonly layerFiles = (options: {
     readonly directory: string;
   }): Layer.Layer<DataStore, never, FileSystem.FileSystem | Path.Path> =>

@@ -21,7 +21,7 @@ export const ViewFrame = <M, A, C extends View.Children<M>>(
     readonly project: string;
     readonly shown: AsyncResult.AsyncResult<
       { readonly data: A; readonly revision: string },
-      ViewerApi.ViewUnavailable | ViewerClient.RequestFailed
+      typeof ViewerApi.ViewError.Type | ViewerClient.RequestFailed
     >;
     readonly summary: (data: A) => ReadonlyArray<string>;
     readonly wide?: boolean;

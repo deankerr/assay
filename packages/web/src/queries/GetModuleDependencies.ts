@@ -8,10 +8,7 @@ export class GetModuleDependencies extends Query.Service<GetModuleDependencies>(
   "web/GetModuleDependencies",
   {
     args: { project: Schema.String },
-    error: Schema.Union([
-      ViewerApi.ViewUnavailable,
-      ViewerClient.RequestFailed,
-    ]),
+    error: Schema.Union([ViewerApi.ViewError, ViewerClient.RequestFailed]),
     staleTime: "10 seconds",
     success: ViewerApi.ShownModuleDependencies,
   }

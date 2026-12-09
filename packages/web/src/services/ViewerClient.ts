@@ -24,13 +24,13 @@ export class ViewerClient extends Context.Service<
       project: string
     ): Effect.Effect<
       typeof ViewerApi.ShownLineCounts.Type,
-      ViewerApi.ViewUnavailable | RequestFailed
+      typeof ViewerApi.ViewError.Type | RequestFailed
     >;
     moduleDependencies(
       project: string
     ): Effect.Effect<
       typeof ViewerApi.ShownModuleDependencies.Type,
-      ViewerApi.ViewUnavailable | RequestFailed
+      typeof ViewerApi.ViewError.Type | RequestFailed
     >;
   }
 >()("web/ViewerClient") {}

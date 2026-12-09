@@ -14,7 +14,6 @@ import {
   Option,
   References,
   Schema,
-  String,
 } from "effect";
 import { RpcTest } from "effect/rpc";
 import { TestClock } from "effect/testing";
@@ -48,11 +47,13 @@ const imports: typeof ImportGraph.ImportGraph.Type = {
 };
 
 // `shop` is fully analysed, `half` has only its inventory and `blank` has
-// nothing stored.
+// nothing stored. `ahead` is fully analysed at one revision, and then has
+// only its inventory at a newer one.
 const projects = [
   { name: "shop", root: "/work/shop" },
   { name: "half", root: "/work/half" },
   { name: "blank", root: "/work/blank" },
+  { name: "ahead", root: "/work/ahead" },
 ];
 
 const config = Layer.succeed(
@@ -72,20 +73,22 @@ const seeded = Layer.effectDiscard(
   Effect.gen(function* () {
     const store = yield* DataStore.DataStore;
 
+    const shop = { project: "shop", revision: "r1" };
+    const older = { project: "ahead", revision: "r3" };
+
+    yield* store.put(PackageInventory.kind, shop, inventory);
+    yield* store.put(PackageInventory.kind, older, inventory);
+    yield* store.put(ImportGraph.kind, older, imports);
+    yield* TestClock.adjust("1 second");
+    yield* store.put(ImportGraph.kind, shop, imports);
     yield* store.put(
       PackageInventory.kind,
-      { input: "r1", project: "shop" },
+      { project: "half", revision: "r7" },
       inventory
     );
-    yield* TestClock.adjust("1 second");
-    yield* store.put(
-      ImportGraph.kind,
-      { input: "r1", project: "shop" },
-      imports
-    );
     yield* store.put(
       PackageInventory.kind,
-      { input: "r7", project: "half" },
+      { project: "ahead", revision: "r4" },
       inventory
     );
   })
@@ -103,7 +106,7 @@ const client = RpcTest.makeClient(ViewerApi.ViewerApi);
 const Receipt = Schema.Struct({
   module: Schema.Literal("ViewerApi"),
   project: Schema.String,
-  reason: Schema.optionalKey(Schema.String),
+  missing: Schema.optionalKey(Schema.Array(Schema.String)),
   revision: Schema.optionalKey(Schema.String),
   view: Schema.String,
 });
@@ -138,7 +141,7 @@ describe("ViewerApi handlers", () => {
           name,
           results: Array.map(
             results,
-            (entry) => `${entry.kind} ${entry.input}`
+            (entry) => `${entry.kind} ${entry.revision}`
           ),
         })),
         [
@@ -148,6 +151,14 @@ describe("ViewerApi handlers", () => {
           },
           { name: "half", results: ["package-inventory r7"] },
           { name: "blank", results: [] },
+          {
+            name: "ahead",
+            results: [
+              "package-inventory r4",
+              "package-inventory r3",
+              "import-graph r3",
+            ],
+          },
         ]
       );
     }).pipe(Effect.provide(served))
@@ -184,7 +195,23 @@ describe("ViewerApi handlers", () => {
     }).pipe(Effect.provide(Layer.provideMerge(served, logged.layer)));
   });
 
-  it.effect("says why a view cannot be shown", () => {
+  it.effect(
+    "serves a view from the newest revision that has all it reads",
+    () =>
+      Effect.gen(function* () {
+        const api = yield* client;
+        const counts = yield* api.GetLineCounts({ project: "ahead" });
+
+        const dependencies = yield* api.GetModuleDependencies({
+          project: "ahead",
+        });
+
+        assert.strictEqual(counts.revision, "r4");
+        assert.strictEqual(dependencies.revision, "r3");
+      }).pipe(Effect.provide(served))
+  );
+
+  it.effect("says what a view that cannot be shown is missing", () => {
     const logged = capture();
 
     return Effect.gen(function* () {
@@ -194,7 +221,9 @@ describe("ViewerApi handlers", () => {
         api.GetLineCounts({ project: "nope" })
       );
 
-      const blank = yield* Effect.flip(api.GetLineCounts({ project: "blank" }));
+      const blank = yield* Effect.flip(
+        api.GetModuleDependencies({ project: "blank" })
+      );
 
       // The inventory of `half` is stored, but no import graph of the same
       // revision.
@@ -202,25 +231,36 @@ describe("ViewerApi handlers", () => {
         api.GetModuleDependencies({ project: "half" })
       );
 
-      assert(unknown._tag === "ViewUnavailable");
-      assert.strictEqual(unknown.project, "nope");
-      assert.strictEqual(unknown.view, "line-counts");
-
-      assert(blank._tag === "ViewUnavailable");
-      assert.strictEqual(blank.view, "line-counts");
-      assert.isTrue(String.includes("package-inventory")(blank.reason));
-
-      assert(half._tag === "ViewUnavailable");
-      assert.strictEqual(half.view, "module-dependencies");
-      assert.isTrue(String.includes("import-graph")(half.reason));
-      assert.isTrue(String.includes("r7")(half.reason));
+      assert.deepStrictEqual(
+        unknown,
+        new ViewerApi.ProjectUnknown({ project: "nope" })
+      );
+      assert.deepStrictEqual(
+        blank,
+        new ViewerApi.ViewUnavailable({
+          missing: ["package-inventory", "import-graph"],
+          project: "blank",
+          view: "module-dependencies",
+        })
+      );
+      assert.deepStrictEqual(
+        half,
+        new ViewerApi.ViewUnavailable({
+          missing: ["import-graph"],
+          project: "half",
+          view: "module-dependencies",
+        })
+      );
 
       assert.deepStrictEqual(
-        Array.map(logged.receipts, ({ project, reason }) => [project, reason]),
+        Array.map(logged.receipts, ({ missing, project }) => [
+          project,
+          missing,
+        ]),
         [
-          ["nope", unknown.reason],
-          ["blank", blank.reason],
-          ["half", half.reason],
+          ["nope", undefined],
+          ["blank", ["package-inventory", "import-graph"]],
+          ["half", ["import-graph"]],
         ]
       );
     }).pipe(Effect.provide(Layer.provideMerge(served, logged.layer)));

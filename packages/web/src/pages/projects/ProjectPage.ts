@@ -1,13 +1,18 @@
 import * as ViewerApi from "@module-viewer/domain/ViewerApi";
 import * as ViewKind from "@module-viewer/domain/ViewKind";
-import { Array, Layer, Option, Schema } from "effect";
+import { Array, Layer, Option, Result, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Head } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Command, analyzeCommand } from "../../components/Command.ts";
 import { Listing } from "../../components/Listing.ts";
-import { Empty, Failure, Loading, Problem } from "../../components/Notice.ts";
+import {
+  Empty,
+  Failure,
+  Loading,
+  UnknownProject,
+} from "../../components/Notice.ts";
 import { PageFrame } from "../../components/PageFrame.ts";
 import { Section } from "../../components/Section.ts";
 import { Stored } from "../../components/Stored.ts";
@@ -22,13 +27,13 @@ type Project = typeof ViewerApi.ProjectSummary.Type;
 
 type Kind = (typeof ViewerApi.views)[number];
 
-// A view is a link once everything it reads is stored. Until then it says
-// which of the results it reads are not.
+// A view is a link once a revision has everything it reads. Until then it
+// says which of the results it reads are not stored.
 const ViewRow = <M>(h: Html.H<M>, project: Project, kind: Kind) => {
-  const missing = ViewKind.missing(
-    kind,
-    Array.map(project.results, (result) => result.kind)
-  );
+  const missing = Result.match(ViewKind.available(kind, project.results), {
+    onFailure: Array.map((read) => read.id),
+    onSuccess: () => [],
+  });
 
   return h.tr.key(kind.id).children(
     h.th.attr("scope", "row").children(
@@ -47,7 +52,7 @@ const ViewRow = <M>(h: Html.H<M>, project: Project, kind: Kind) => {
     ),
     h.td(kind.description),
     h.td.class("view-reads").children(
-      Array.map(kind.reads, (id) =>
+      Array.map(kind.reads, ({ id }) =>
         h.span
           .key(id)
           .class("listing-code")
@@ -78,7 +83,7 @@ const Data = <M>(h: Html.H<M>, project: Project) =>
           h.tbody(
             Array.map(results, (result) =>
               h.tr
-                .key(`${result.kind}@${result.version}:${result.input}`)
+                .key(`${result.kind}@${result.version}:${result.revision}`)
                 .children(
                   h.th
                     .attr("scope", "row")
@@ -114,13 +119,7 @@ export const ProjectPageNoDeps = Html.component({
           Option.match(
             Array.findFirst(projects, (project) => project.name === name),
             {
-              onNone: () => [
-                Problem(h, {
-                  detail: `"${name}" is not a project in module-viewer.jsonc.`,
-                  title: "No such project",
-                  tone: "warning",
-                }),
-              ],
+              onNone: () => [UnknownProject(h, name)],
               onSome: (project) => [Views(h, project), Data(h, project)],
             }
           ),

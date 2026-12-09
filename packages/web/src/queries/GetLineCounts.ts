@@ -8,10 +8,7 @@ export class GetLineCounts extends Query.Service<GetLineCounts>()(
   "web/GetLineCounts",
   {
     args: { project: Schema.String },
-    error: Schema.Union([
-      ViewerApi.ViewUnavailable,
-      ViewerClient.RequestFailed,
-    ]),
+    error: Schema.Union([ViewerApi.ViewError, ViewerClient.RequestFailed]),
     staleTime: "10 seconds",
     success: ViewerApi.ShownLineCounts,
   }

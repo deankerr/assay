@@ -1,11 +1,13 @@
 import { Schema } from "effect";
 
-// One stored result, without its value. `input` identifies what the analysis
-// read: for now, the revision of the project.
+import * as Revision from "./Revision.ts";
+
+// One stored result, without its value: which kind of result, of which
+// version, for which project at which revision.
 export const ResultEntry = Schema.Struct({
-  input: Schema.String,
   kind: Schema.String,
   project: Schema.String,
+  revision: Revision.Revision,
   storedAt: Schema.DateTimeUtcFromString,
   version: Schema.Int,
 });

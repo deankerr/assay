@@ -10,7 +10,7 @@ export const kind = ViewKind.make({
   description:
     "Which modules import which, in columns by depth, with import cycles marked.",
   id: "module-dependencies",
-  reads: [PackageInventory.kind.id, ImportGraph.kind.id],
+  reads: [PackageInventory.kind, ImportGraph.kind],
   title: "Module dependencies",
 });
 

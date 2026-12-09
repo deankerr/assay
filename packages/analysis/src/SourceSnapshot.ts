@@ -1,3 +1,4 @@
+import * as Revision from "@module-viewer/domain/Revision";
 import { Schema } from "effect";
 
 export const SourceFile = Schema.Struct({
@@ -11,5 +12,5 @@ export const SourceSnapshot = Schema.Struct({
   files: Schema.Array(SourceFile),
   // Identifies the content: two snapshots with the same revision hold the
   // same files.
-  revision: Schema.String,
+  revision: Revision.Revision,
 });

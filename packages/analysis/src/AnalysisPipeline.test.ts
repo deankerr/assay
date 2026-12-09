@@ -77,8 +77,8 @@ describe("AnalysisPipeline.run", () => {
       assert.deepStrictEqual(yield* run("fixture"), report("r1", "reused"));
 
       const graph = yield* store.get(ImportGraph.kind, {
-        input: "r1",
         project: "fixture",
+        revision: "r1",
       });
 
       assert.deepStrictEqual(
@@ -104,7 +104,7 @@ describe("AnalysisPipeline.run", () => {
     Effect.gen(function* () {
       const { run } = yield* AnalysisPipeline.AnalysisPipeline;
       const store = yield* DataStore.DataStore;
-      const address = { input: "r1", project: "fixture" };
+      const address = { project: "fixture", revision: "r1" };
 
       yield* store.put(PackageInventory.kind, address, { packages: [] });
 

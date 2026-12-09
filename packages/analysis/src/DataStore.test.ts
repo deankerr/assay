@@ -56,7 +56,7 @@ const describeStore = <E>(
     it.effect("returns a result at the address it was put", () =>
       Effect.gen(function* () {
         const data = yield* DataStore.DataStore;
-        const address = { input: "abc123+0f0f", project: "team/app" };
+        const address = { project: "team/app", revision: "abc123+0f0f" };
 
         yield* data.put(tally, address, { countedAt, total: 3 });
 
@@ -66,14 +66,13 @@ const describeStore = <E>(
         );
         assert.deepStrictEqual(
           yield* Effect.all([
-            data.get(tally, { ...address, input: "abc123" }),
+            data.get(tally, { ...address, revision: "abc123" }),
             data.get(tally, { ...address, project: "team" }),
             data.get(tallyNext, address),
             data.get(other, address),
             data.get(tallyChanged, address),
-            data.latest(tallyChanged, address.project),
           ]),
-          Array.makeBy(6, () => Option.none())
+          Array.makeBy(5, () => Option.none())
         );
       })
     );
@@ -82,15 +81,15 @@ const describeStore = <E>(
       Effect.gen(function* () {
         const data = yield* DataStore.DataStore;
 
-        const put = (input: string, total: number) =>
+        const put = (revision: string, total: number) =>
           data
-            .put(tally, { input, project: "app" }, { countedAt, total })
+            .put(tally, { project: "app", revision }, { countedAt, total })
             .pipe(Effect.andThen(TestClock.adjust("1 second")));
 
         yield* put("first", 1);
         yield* data.put(
           other,
-          { input: "first", project: "app" },
+          { project: "app", revision: "first" },
           { name: "" }
         );
         yield* TestClock.adjust("1 second");
@@ -99,19 +98,18 @@ const describeStore = <E>(
         yield* put("first", 3);
         yield* data.put(
           tally,
-          { input: "apart", project: "elsewhere" },
+          { project: "elsewhere", revision: "apart" },
           {
             countedAt,
             total: 9,
           }
         );
 
-        const latest = yield* data.latest(tally, "app");
         const entries = yield* data.entries("app");
 
         assert.deepStrictEqual(
-          Option.map(latest, ({ entry, value }) => [entry.input, value.total]),
-          Option.some(["first", 3])
+          yield* data.get(tally, { project: "app", revision: "first" }),
+          Option.some({ countedAt, total: 3 })
         );
         assert.deepStrictEqual(
           Array.map(entries, (entry) => ({
@@ -120,33 +118,29 @@ const describeStore = <E>(
           })),
           [
             {
-              input: "first",
               kind: "tally",
               project: "app",
+              revision: "first",
               storedAt: 3000,
               version: 1,
             },
             {
-              input: "second",
               kind: "tally",
               project: "app",
+              revision: "second",
               storedAt: 2000,
               version: 1,
             },
             {
-              input: "first",
               kind: "other",
               project: "app",
+              revision: "first",
               storedAt: 1000,
               version: 1,
             },
           ]
         );
         assert.deepStrictEqual(yield* data.entries("empty"), []);
-        assert.deepStrictEqual(
-          yield* data.latest(tally, "empty"),
-          Option.none()
-        );
       })
     );
   });
@@ -162,7 +156,7 @@ layer(BunServices.layer)("DataStore.layerFiles on disk", (it) => {
       const fs = yield* FileSystem.FileSystem;
       const paths = yield* Path.Path;
       const directory = yield* fs.makeTempDirectoryScoped();
-      const address = { input: "abc123+0f0f", project: "team/app" };
+      const address = { project: "team/app", revision: "abc123+0f0f" };
 
       const versionDirectory = paths.join(
         directory,
@@ -181,7 +175,6 @@ layer(BunServices.layer)("DataStore.layerFiles on disk", (it) => {
         return {
           afterDamage: yield* Effect.all([
             data.get(tally, address),
-            data.latest(tally, address.project),
             data.entries(address.project),
           ]),
           stored: text,
@@ -192,9 +185,9 @@ layer(BunServices.layer)("DataStore.layerFiles on disk", (it) => {
         stored,
         `{
   "entry": {
-    "input": "abc123+0f0f",
     "kind": "tally",
     "project": "team/app",
+    "revision": "abc123+0f0f",
     "storedAt": "1970-01-01T00:00:00.000Z",
     "version": 1
   },
@@ -209,7 +202,7 @@ layer(BunServices.layer)("DataStore.layerFiles on disk", (it) => {
       assert.deepStrictEqual(yield* fs.readDirectory(versionDirectory), [
         "abc123+0f0f.json",
       ]);
-      assert.deepStrictEqual(afterDamage, [Option.none(), Option.none(), []]);
+      assert.deepStrictEqual(afterDamage, [Option.none(), []]);
     })
   );
 });

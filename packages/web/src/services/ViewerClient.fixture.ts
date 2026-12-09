@@ -8,9 +8,9 @@ import * as ViewerClient from "./ViewerClient.ts";
 export const revision = "3f2a9c1d5e6b7a8091a2b3c4d5e6f708192a3b4c";
 
 const result = (project: string, kind: string) => ({
-  input: revision,
   kind,
   project,
+  revision,
   storedAt: DateTime.makeUnsafe("2026-12-09T14:32:05Z"),
   version: 1,
 });
@@ -139,8 +139,8 @@ export const moduleDependencies: typeof ViewerApi.ShownModuleDependencies.Type =
 const unavailable = (view: string) => (project: string) =>
   Effect.fail(
     new ViewerApi.ViewUnavailable({
+      missing: ["import-graph"],
       project,
-      reason: `No import graph is stored for ${project}.`,
       view,
     })
   );

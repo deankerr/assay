@@ -1,6 +1,6 @@
 import * as ViewerApi from "@module-viewer/domain/ViewerApi";
 import * as ViewKind from "@module-viewer/domain/ViewKind";
-import { Array, Layer, Schema } from "effect";
+import { Array, Layer, Result, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Head } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -22,13 +22,10 @@ const title = "Projects";
 type Project = typeof ViewerApi.ProjectSummary.Type;
 
 // How many of the views can be shown from what is stored for a project.
-const viewsShown = (project: Project): number => {
-  const stored = Array.map(project.results, (result) => result.kind);
-
-  return Array.filter(ViewerApi.views, (kind) =>
-    Array.isReadonlyArrayEmpty(ViewKind.missing(kind, stored))
+const viewsShown = (project: Project): number =>
+  Array.filter(ViewerApi.views, (kind) =>
+    Result.isSuccess(ViewKind.available(kind, project.results))
   ).length;
-};
 
 const ProjectRow = <M>(h: Html.H<M>, project: Project) =>
   h.tr.key(project.name).children(

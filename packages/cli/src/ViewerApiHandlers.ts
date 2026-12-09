@@ -4,26 +4,28 @@ import * as ImportGraph from "@module-viewer/domain/ImportGraph";
 import * as LineCounts from "@module-viewer/domain/LineCounts";
 import * as ModuleDependencies from "@module-viewer/domain/ModuleDependencies";
 import * as PackageInventory from "@module-viewer/domain/PackageInventory";
+import type * as ResultKind from "@module-viewer/domain/ResultKind";
 import * as ViewerApi from "@module-viewer/domain/ViewerApi";
-import { Effect } from "effect";
+import * as ViewKind from "@module-viewer/domain/ViewKind";
+import { Array, Effect } from "effect";
 
 interface ViewRequest {
   readonly project: string;
 }
 
-const unavailable =
-  ({ project }: ViewRequest, view: string, reason: string) =>
-  () =>
-    new ViewerApi.ViewUnavailable({ project, reason, view });
+// Reads one kind of result at the revision a view is shown at.
+type Read = <A, I>(
+  kind: ResultKind.ResultKind<A, I>
+) => Effect.Effect<A, ViewerApi.ViewUnavailable>;
 
 // The receipt of one request for a view: what was served and from which
 // revision, or why nothing was.
 const receipt =
-  (view: string) =>
+  (view: ViewKind.ViewKind) =>
   <A, R>(
     served: Effect.Effect<
       { readonly data: A; readonly revision: string },
-      ViewerApi.ViewUnavailable,
+      ViewerApi.ViewUnavailable | ViewerApi.ProjectUnknown,
       R
     >,
     { project }: ViewRequest
@@ -32,10 +34,13 @@ const receipt =
       Effect.tap(({ revision }) =>
         Effect.annotateLogs(Effect.logInfo("View served"), { revision })
       ),
-      Effect.tapError(({ reason }) =>
-        Effect.annotateLogs(Effect.logWarning("View unavailable"), { reason })
+      Effect.tapErrorTag("ViewUnavailable", ({ missing }) =>
+        Effect.annotateLogs(Effect.logWarning("View unavailable"), { missing })
       ),
-      Effect.annotateLogs({ module: "ViewerApi", project, view })
+      Effect.tapErrorTag("ProjectUnknown", () =>
+        Effect.logWarning("Project unknown")
+      ),
+      Effect.annotateLogs({ module: "ViewerApi", project, view: view.id })
     );
 
 export const layer = ViewerApi.ViewerApi.toLayer(
@@ -43,80 +48,54 @@ export const layer = ViewerApi.ViewerApi.toLayer(
     const store = yield* DataStore.DataStore;
     const config = yield* ProjectConfig.ProjectConfig;
 
-    const latestInventory = Effect.fnUntraced(function* (
-      request: ViewRequest,
-      view: string
-    ) {
-      const { project } = request;
+    // Serves a view of a project: derived from the results of the newest
+    // revision that has every kind the view reads.
+    const show = <A>(
+      view: ViewKind.ViewKind,
+      derive: (read: Read) => Effect.Effect<A, ViewerApi.ViewUnavailable>
+    ) =>
+      Effect.fn("ViewerApi.show")(function* ({ project }: ViewRequest) {
+        const unavailable = (missing: ReadonlyArray<ResultKind.Identity>) =>
+          new ViewerApi.ViewUnavailable({
+            missing: Array.map(missing, (kind) => kind.id),
+            project,
+            view: view.id,
+          });
 
-      yield* Effect.mapError(
-        config.project(project),
-        unavailable(
-          request,
-          view,
-          `"${project}" is not a project in the configuration.`
-        )
-      );
+        yield* Effect.mapError(
+          config.project(project),
+          () => new ViewerApi.ProjectUnknown({ project })
+        );
 
-      return yield* store
-        .latest(PackageInventory.kind, project)
-        .pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              unavailable(
-                request,
-                view,
-                `No ${PackageInventory.kind.id} result is stored: run \`analyze ${project}\`.`
-              )
-            )
+        const entries = yield* Effect.orDie(store.entries(project));
+
+        const revision = yield* Effect.mapError(
+          Effect.fromResult(ViewKind.available(view, entries)),
+          unavailable
+        );
+
+        const data = yield* derive((kind) =>
+          store.get(kind, { project, revision }).pipe(
+            Effect.orDie,
+            // Listed a moment ago, but gone or no longer decodable.
+            Effect.flatMap(Effect.fromOption(() => unavailable([kind])))
           )
         );
-    });
+
+        return { data, revision };
+      }, receipt(view));
 
     return ViewerApi.ViewerApi.of({
-      GetModuleDependencies: Effect.fn("ViewerApi.GetModuleDependencies")(
-        function* (request: ViewRequest) {
-          const { project } = request;
-
-          const { entry, value } = yield* latestInventory(
-            request,
-            ModuleDependencies.kind.id
-          );
-
-          // The import graph of the same revision as the inventory.
-          const imports = yield* store
-            .get(ImportGraph.kind, { input: entry.input, project })
-            .pipe(
-              Effect.orDie,
-              Effect.flatMap(
-                Effect.fromOption(
-                  unavailable(
-                    request,
-                    ModuleDependencies.kind.id,
-                    `No ${ImportGraph.kind.id} result is stored for revision ${entry.input}: run \`analyze ${project}\`.`
-                  )
-                )
-              )
-            );
-
-          return {
-            data: ModuleDependencies.derive(value, imports),
-            revision: entry.input,
-          };
-        },
-        receipt(ModuleDependencies.kind.id)
+      GetLineCounts: show(LineCounts.kind, (read) =>
+        Effect.map(read(PackageInventory.kind), LineCounts.derive)
       ),
-      GetLineCounts: Effect.fn("ViewerApi.GetLineCounts")(function* (
-        request: ViewRequest
-      ) {
-        const { entry, value } = yield* latestInventory(
-          request,
-          LineCounts.kind.id
-        );
-
-        return { data: LineCounts.derive(value), revision: entry.input };
-      }, receipt(LineCounts.kind.id)),
+      GetModuleDependencies: show(ModuleDependencies.kind, (read) =>
+        Effect.zipWith(
+          read(PackageInventory.kind),
+          read(ImportGraph.kind),
+          ModuleDependencies.derive
+        )
+      ),
       ListProjects: Effect.fn("ViewerApi.ListProjects")(
         function* () {
           return yield* Effect.forEach(config.projects, ({ name }) =>

@@ -8,7 +8,7 @@ export const kind = ViewKind.make({
   description:
     "Lines of source and of tests in each module, grouped by package.",
   id: "line-counts",
-  reads: [PackageInventory.kind.id],
+  reads: [PackageInventory.kind],
   title: "Line counts",
 });
 
