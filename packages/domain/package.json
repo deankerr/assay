@@ -3,15 +3,12 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./ImportGraph": "./src/ImportGraph.ts",
-    "./LineCounts": "./src/LineCounts.ts",
-    "./ModuleDependencies": "./src/ModuleDependencies.ts",
-    "./PackageInventory": "./src/PackageInventory.ts",
+    "./Project": "./src/Project.ts",
     "./ResultEntry": "./src/ResultEntry.ts",
     "./ResultKind": "./src/ResultKind.ts",
     "./Revision": "./src/Revision.ts",
-    "./ViewKind": "./src/ViewKind.ts",
-    "./ViewerApi": "./src/ViewerApi.ts"
+    "./SourceSnapshot": "./src/SourceSnapshot.ts",
+    "./ViewKind": "./src/ViewKind.ts"
   },
   "scripts": {
     "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""

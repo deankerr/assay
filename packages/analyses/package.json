@@ -1,0 +1,23 @@
+{
+  "name": "@module-viewer/analyses",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./ImportGraph": "./src/ImportGraph.ts",
+    "./ImportGraphAnalysis": "./src/ImportGraphAnalysis.ts",
+    "./PackageInventory": "./src/PackageInventory.ts",
+    "./PackageInventoryAnalysis": "./src/PackageInventoryAnalysis.ts"
+  },
+  "scripts": {
+    "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""
+  },
+  "dependencies": {
+    "@module-viewer/domain": "workspace:*",
+    "effect": "catalog:",
+    "oxc-parser": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "vitest": "catalog:"
+  }
+}

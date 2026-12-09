@@ -1,0 +1,20 @@
+{
+  "name": "@module-viewer/project-source",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/ProjectSource.ts"
+  },
+  "scripts": {
+    "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""
+  },
+  "dependencies": {
+    "@module-viewer/domain": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-bun": "catalog:",
+    "@effect/vitest": "catalog:",
+    "vitest": "catalog:"
+  }
+}

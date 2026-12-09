@@ -4,6 +4,7 @@
   "ignoreDependencies": ["@effect/language-service"],
   "workspaces": {
     ".": {},
+    "apps/*": {},
     "packages/*": {},
   },
 }

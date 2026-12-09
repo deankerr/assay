@@ -1,0 +1,22 @@
+{
+  "name": "@module-viewer/web",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./WebAssets": "./src/WebAssets.ts"
+  },
+  "scripts": {
+    "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""
+  },
+  "dependencies": {
+    "@module-viewer/domain": "workspace:*",
+    "@module-viewer/viewer-api": "workspace:*",
+    "@module-viewer/views": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-bun": "catalog:",
+    "@effect/vitest": "catalog:",
+    "vitest": "catalog:"
+  }
+}

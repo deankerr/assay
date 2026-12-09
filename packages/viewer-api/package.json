@@ -1,0 +1,13 @@
+{
+  "name": "@module-viewer/viewer-api",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/ViewerApi.ts"
+  },
+  "dependencies": {
+    "@module-viewer/domain": "workspace:*",
+    "@module-viewer/views": "workspace:*",
+    "effect": "catalog:"
+  }
+}

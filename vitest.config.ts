@@ -3,14 +3,17 @@ import path from "node:path";
 
 import { defineConfig } from "vitest/config";
 
-const packages = path.join(import.meta.dirname, "packages");
+// Every app and package is a project, named for its directory.
+const workspaces = ["apps", "packages"].flatMap((group) =>
+  readdirSync(path.join(import.meta.dirname, group)).map((name) => ({
+    name,
+    root: path.join(import.meta.dirname, group, name),
+  }))
+);
 
 export default defineConfig({
   test: {
-    projects: readdirSync(packages).map((name) => ({
-      extends: true as const,
-      test: { name, root: path.join(packages, name) },
-    })),
+    projects: workspaces.map((test) => ({ extends: true as const, test })),
     setupFiles: [path.join(import.meta.dirname, "vitest.setup.ts")],
   },
 });

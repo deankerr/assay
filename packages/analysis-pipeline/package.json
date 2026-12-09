@@ -1,0 +1,22 @@
+{
+  "name": "@module-viewer/analysis-pipeline",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/AnalysisPipeline.ts"
+  },
+  "scripts": {
+    "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""
+  },
+  "dependencies": {
+    "@module-viewer/analyses": "workspace:*",
+    "@module-viewer/data-store": "workspace:*",
+    "@module-viewer/domain": "workspace:*",
+    "@module-viewer/project-source": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "vitest": "catalog:"
+  }
+}
