@@ -1,0 +1,105 @@
+/*
+ * Every style in the app is written in these tokens. Nothing outside this
+ * file names a colour or a length.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Colour: semantic */
+  --color-background: #f9f9f9;
+  --color-surface: #ffffff;
+  --color-foreground: #191919;
+  --color-muted: #efefef;
+  --color-muted-foreground: #666666;
+  --color-border: #e7e7e7;
+  --color-border-strong: #c2c2c2;
+  --color-accent: #1b64be;
+  --color-status-success: #008a17;
+  --color-status-warning: #b26a00;
+  --color-status-danger: #dc3c3d;
+
+  /*
+   * Colour: categorical, one per package. The order keeps neighbours apart
+   * for colour-blind readers, so a slot is assigned in sequence and never
+   * cycled: what is past the last slot takes `other`.
+   */
+  --color-category-1: #257de0;
+  --color-category-2: #f47230;
+  --color-category-3: #00b894;
+  --color-category-4: #f2a600;
+  --color-category-5: #ee7fac;
+  --color-category-6: #008a17;
+  --color-category-7: #6a4ce2;
+  --color-category-8: #ec4647;
+  --color-category-other: #8f8f8f;
+
+  /* Spacing */
+  --space-0-5: 0.125rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Type */
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+
+  /* Radius */
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+
+  /* Density: the height of a row of data and of the bar above everything */
+  --size-row: 1.5rem;
+  --size-bar: 2.5rem;
+  --size-mark: 0.375rem;
+  --size-meter: 12rem;
+  --size-page: 72rem;
+
+  /* Lines */
+  --line-hairline: 1px;
+  --line-emphasis: 2px;
+  --line-dash: 3px;
+
+  /* Emphasis */
+  --opacity-dimmed: 0.2;
+  --opacity-recessive: 0.45;
+  --duration-fast: 120ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background: #0b0b0b;
+    --color-surface: #191919;
+    --color-foreground: #efefef;
+    --color-muted: #262626;
+    --color-muted-foreground: #9c9c9c;
+    --color-border: #303030;
+    --color-border-strong: #474747;
+    --color-accent: #6aabf1;
+    --color-status-success: #53c556;
+    --color-status-warning: #fbb315;
+    --color-status-danger: #eb6263;
+
+    --color-category-1: #338ced;
+    --color-category-2: #e76624;
+    --color-category-3: #00a888;
+    --color-category-4: #d28e05;
+    --color-category-5: #e24d8b;
+    --color-category-6: #0aac23;
+    --color-category-7: #9887ef;
+    --color-category-8: #eb6263;
+    --color-category-other: #7a7a7a;
+  }
+}

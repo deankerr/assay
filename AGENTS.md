@@ -34,3 +34,5 @@ Bun monorepo: `packages/*`, Effect 4, Vitest, oxlint and oxfmt through Ultracite
 - Type checking is part of `check`: oxlint runs TypeScript (`typeCheck`) with the Effect diagnostics. There is no separate `typecheck` script.
 - Do not use `bun test` which is Bun's own runner, not Vitest config.
 - Commits run `fix` on staged files; pushes run `check`, `knip` and the tests.
+- A `describe` title that equals an imported namespace's name is rewritten by `fix` to pass the namespace itself, which Vitest rejects. Title it by what is tested, such as `"InventoryAnalysis.run"`.
+- `unicorn/no-array-sort` and `unicorn/no-array-reduce` fire on Effect's `Array.sort` and `Array.reduce` inside `pipe`. Call them data-first.

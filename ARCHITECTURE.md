@@ -67,7 +67,7 @@ Gives any module the details it needs about projects: where a repository is and,
 
 This is the most flexible part of the system. It can read a config file, CLI flags or the environment, and it can stand in for things that are not built yet. A detail can live here while its proper owner is still being worked out, and move there later.
 
-- **Now:** it reads `module-viewer.jsonc`, decoded once through a Schema. Paths in the file are relative to the file.
+- **Now:** it reads `module-viewer.jsonc`, decoded once through a Schema. Paths in the file are relative to the file. The file is parsed as JSON5, because the formatter writes trailing commas that strict JSONC does not allow.
 - The data directory is here only until it has a better owner.
 
 ## ProjectSource
@@ -123,6 +123,8 @@ A view is a module in `domain` with an id, a title, the Schema of its data, and 
 An Effect RPC group between the server and its clients. Its handlers wire: read the results a view needs from DataStore, derive, and return the data with the revision it came from.
 
 - **Now:** `ListProjects`, with what is stored for each, and one request per view. A view whose results are not stored fails with `ViewUnavailable`.
+- The contract carries its own mount point: the path, HTTP as the protocol, and the serialization, so the server and every client agree.
+- A view's results all come from one revision: the latest stored inventory's. DataStore has no "latest revision holding all of these kinds" read yet, so a half-finished run can hide an older complete one.
 - **Next:** view data by project, revision, view and subject, progress streamed while the AnalysisPipeline works, and receipts.
 - The CLI and, later, an MCP server (`effect/ai`'s `McpServer`) can use the same contract.
 
@@ -164,6 +166,7 @@ Every module logs the actions it takes, with what they acted on: what ProjectSou
 - **Now:** ActionLog is a logger that appends every line as JSON to `actions.jsonl` in the data directory, beside the console output. It lasts beyond the process and agents can read it.
 - **Next:** reading it in the web app and through the CLI.
 - Open: whether the trail is kept by DataStore or stays a log of its own.
+- AnalysisPipeline and DataStore each log the same step from their own side (`result computed` and `result stored`). That is two lines per result, and it may be worth giving one of them the say.
 
 ## Prior art
 

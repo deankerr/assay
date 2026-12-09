@@ -28,9 +28,10 @@ const shown = <S extends Schema.Top>(data: S) =>
 
 const ViewRequest = { project: Schema.String };
 
-// Where the server mounts the group and how both sides encode it, so the
-// handlers and every client agree.
+// Where the server mounts the group, over what, and how both sides encode it,
+// so the handlers and every client agree.
 export const path = "/rpc";
+export const protocol = "http";
 export const serialization = RpcSerialization.layerNdjson;
 
 export const ViewerApi = RpcGroup.make(

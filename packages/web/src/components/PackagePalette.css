@@ -1,0 +1,43 @@
+[data-category="1"] {
+  --category: var(--color-category-1);
+}
+
+[data-category="2"] {
+  --category: var(--color-category-2);
+}
+
+[data-category="3"] {
+  --category: var(--color-category-3);
+}
+
+[data-category="4"] {
+  --category: var(--color-category-4);
+}
+
+[data-category="5"] {
+  --category: var(--color-category-5);
+}
+
+[data-category="6"] {
+  --category: var(--color-category-6);
+}
+
+[data-category="7"] {
+  --category: var(--color-category-7);
+}
+
+[data-category="8"] {
+  --category: var(--color-category-8);
+}
+
+[data-category="other"] {
+  --category: var(--color-category-other);
+}
+
+.swatch {
+  display: inline-block;
+  inline-size: var(--size-mark);
+  block-size: var(--size-mark);
+  border-radius: var(--radius-sm);
+  background: var(--category);
+}

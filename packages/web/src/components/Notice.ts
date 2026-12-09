@@ -1,0 +1,70 @@
+import type * as ViewerApi from "@module-viewer/domain/ViewerApi";
+import { Match, Option } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import type { Html } from "effect/ui/html";
+
+import type * as ViewerClient from "../services/ViewerClient.ts";
+
+import "./Notice.css";
+
+export const analyzeCommand = (project: string): string =>
+  `bun run viewer analyze ${project}`;
+
+export const Command = <M>(h: Html.H<M>, command: string) =>
+  h.code.class("command").children(command);
+
+export const Loading = <M>(h: Html.H<M>, what: string) =>
+  h.p.class("notice").attr("role", "status").children(`Loading ${what}…`);
+
+const Problem = <M>(
+  h: Html.H<M>,
+  options: {
+    readonly detail: string;
+    readonly title: string;
+    readonly tone: "danger" | "warning";
+  }
+) =>
+  h.section
+    .class("notice")
+    .attrs({ "data-tone": options.tone, role: "alert" })
+    .children(
+      h.h2.class("notice-title").children(options.title),
+      h.p.class("notice-detail").children(options.detail)
+    );
+
+// A view that is not stored says why, and how to store it. Only a request
+// that could not be answered is a failure.
+export const Failure = <M, A>(
+  h: Html.H<M>,
+  failure: AsyncResult.Failure<
+    A,
+    ViewerApi.ViewUnavailable | ViewerClient.RequestFailed
+  >
+) =>
+  Option.match(AsyncResult.error(failure), {
+    onNone: () =>
+      Problem(h, {
+        detail: "The viewer stopped on an error it did not expect.",
+        title: "Something went wrong",
+        tone: "danger",
+      }),
+    onSome: (error) =>
+      Match.valueTags(error, {
+        RequestFailed: ({ reason }) =>
+          Problem(h, {
+            detail: reason,
+            title: "The viewer server could not be reached",
+            tone: "danger",
+          }),
+        ViewUnavailable: ({ project, reason }) =>
+          Problem(h, {
+            detail: reason,
+            title: "Nothing to show yet",
+            tone: "warning",
+          }).children(
+            h.p
+              .class("notice-detail")
+              .children("Analyse it with ", Command(h, analyzeCommand(project)))
+          ),
+      }),
+  });
