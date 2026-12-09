@@ -38,13 +38,13 @@ Module names are two words where one would be an overloaded term (`DataStore`, n
 ## Concepts
 
 - **Project:** a repository to be analysed, such as `iirc-network`.
-- **Revision:** a point in a project's history. A name such as a branch resolves to a commit, and a commit never changes.
+- **Revision:** what identifies the content of a project that was analysed. A name such as a branch resolves to a commit, and a commit never changes. A checkout with uncommitted changes is its commit and a hash of what was read (`Revision` in `domain` holds how one is written).
 - **Subject:** the thing a view is about: a project, package, module or symbol. Every subject has an address, so a view can link to any subject it shows.
 - **Analysis:** a pure function from source, or from other analyses' results, to a result with a Schema.
 - **Result kind:** the identity of what one analysis produces: an id, a version and the Schema of its results. A changed analysis takes a new version.
-- **Result:** what an analysis produced from one input. It is a cache entry, and can always be recomputed.
+- **Result:** what an analysis produced from one revision of a project. It is a cache entry, and can always be recomputed.
 - **View:** a question answered about a subject: the results it reads, a pure derivation of its data from them, and how that data is drawn.
-- **View kind:** the identity of a view: an id, a title, what it shows, and the ids of the result kinds it reads.
+- **View kind:** the identity of a view: an id, a title, what it shows, and the result kinds it reads.
 
 ## Proof of concept
 
@@ -84,9 +84,9 @@ Provides the input data of a project at a revision as a `SourceSnapshot`: the re
 
 ## DataStore
 
-Stores and retrieves results. A result is addressed by its kind, the project and the input it was computed from, and is encoded and decoded through the kind's Schema. Nothing outside it knows where or how results are kept.
+Stores and retrieves results. A result is addressed by its kind, the project and the revision it was computed from, and is encoded and decoded through the kind's Schema. Nothing outside it knows where or how results are kept.
 
-- It offers `get` and `put` at an address, `latest` for the most recently stored result of a kind, and `entries` for everything stored about a project.
+- It offers `get` and `put` at an address, and `entries` for everything stored about a project. Which revision to read is not its decision: a caller picks one from the entries.
 - **Now:** JSON files in the data directory, which agents can read with `jq`. An in-memory layer serves tests.
 - Layout, naming and clean-up of old entries are internal.
 - Alternatives such as SQLite can be added behind the same interface.
@@ -115,20 +115,20 @@ A view is a module in `domain` with a `kind` (a `ViewKind`), the Schema of its d
 
 - **Now:** `LineCounts` (from PackageInventory) and `ModuleDependencies` (from PackageInventory and ImportGraph).
 - `ViewerApi.views` is the one list of the views there are. The web app reads it for the addresses a view can have and for a project's list of views, and it does not compile until a page draws each kind in the list.
-- Adding a view is a module in `domain`, an entry in that list with its request, a handler, and a page with its query.
-- A view can be shown once a result of each kind it reads is stored (`ViewKind.missing`). The handlers still read those results by hand, and hold them to one revision, which the kind does not say.
-- **Next:** handlers that read what a kind declares, so the list of a view's results is written once.
+- Adding a view is a module in `domain`, an entry in that list with its request, a handler of a few lines, and a page with its query.
+- A view is derived from results of one revision. `ViewKind.available` is the one rule for whether a view can be shown and at which revision: the newest that has every kind the view reads, at the kind's current version. The server and the web app both use it, so a link to a view is never offered for something the server will not serve.
+- What a view reads is still written twice: in its kind, and as the reads its handler passes to `derive`. A read of a kind that is not in the list fails when it is asked for, not when it compiles.
+- **Next:** a view that carries its `derive` with its kind, so its handler is generic and the reads are written once.
 - Pairing one derivation with one view is simplest to reason about, but risks duplication. Derivations shared by several views may become a concept of their own.
 - Because the derivation is pure, it can run on the server or in the browser. It runs on the server for now, in the ViewerApi handlers.
 - **Pure** does not mean slow to compute. Derived numbers such as fan-in, depth and cycles are computed when read and never stored, so they cannot fall out of step with their source. Effect's `Graph` module does the graph work.
 
 ## ViewerApi
 
-An Effect RPC group between the server and its clients. Its handlers wire: read the results a view needs from DataStore, derive, and return the data with the revision it came from.
+An Effect RPC group between the server and its clients. Its handlers wire: every view goes through one `show`, which checks the project, takes the revision from `ViewKind.available`, reads the results at it from DataStore, derives, and returns the data with the revision it came from.
 
-- **Now:** `ListProjects`, with what is stored for each, and one request per view. A view whose results are not stored fails with `ViewUnavailable`.
+- **Now:** `ListProjects`, with what is stored for each, and one request per view. A view that no revision can show fails with `ViewUnavailable`, which names the kinds that are missing, and a project that is not configured with `ProjectUnknown`. The client writes the sentence.
 - The contract carries its own mount point: the path, HTTP as the protocol, and the serialization, so the server and every client agree.
-- A view's results all come from one revision: the latest stored inventory's. DataStore has no "latest revision holding all of these kinds" read yet, so a half-finished run can hide an older complete one.
 - **Next:** view data by project, revision, view and subject, progress streamed while the AnalysisPipeline works, and receipts.
 - The CLI and, later, an MCP server (`effect/ai`'s `McpServer`) can use the same contract.
 
@@ -194,7 +194,7 @@ Its view code is tightly coupled to its analysis, which is the opposite of this 
 - How ProjectSource reads a revision: git objects, archives or worktrees, and when each one.
 - How analyses that need installed dependencies get a checkout.
 - How an analysis declares its inputs, and whether `ResultKind` and the analysis stay split across `domain` and `analysis`.
-- DataStore's address design beyond one input per result, and how it clears old entries.
+- DataStore's address design beyond one revision per result, how it clears old entries, and whether `entries` needs an index once reading every stored file is too slow.
 - Where a view's derivation runs, and whether a view's request, handler and query can be derived from its kind instead of written per view.
 - ProjectConfig's input format, and where the data directory belongs.
 - Where the action log is kept.
