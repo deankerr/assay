@@ -74,7 +74,7 @@ This is the most flexible part of the system. It can read a config file, CLI fla
 
 Provides the input data of a project at a revision as a `SourceSnapshot`: the revision and the project's text files with their contents. A caller does not know whether that was read from git objects, an archive or a checkout.
 
-- **Now:** it reads the tracked files of the checkout's working tree (`git ls-files`), and the revision is the `HEAD` commit. A working tree with uncommitted changes gets a revision that says so, and its results are never reused.
+- **Now:** it reads the working tree of the checkout: the files git tracks, and new files it does not ignore. The revision of a clean tree is its `HEAD` commit. A tree with uncommitted changes gets a revision made from that commit and a hash of its content, so a revision always identifies what was read.
 - **Next:** git objects suit most analyses. `git ls-tree` gives the tree, `git cat-file --batch` the contents, and `git log` the history, all without touching the working tree.
 - Each file's git blob id is a content hash, which caching can use for free (see [AnalysisPipeline](#analysispipeline)).
 - Some analyses need a real checkout. The `effect-tsgo` language service, for example, needs installed dependencies. For those, ProjectSource could provide a worktree.

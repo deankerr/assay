@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { Rpc, RpcGroup } from "effect/rpc";
+import { Rpc, RpcGroup, RpcSerialization } from "effect/rpc";
 
 import * as ModuleDependencies from "./ModuleDependencies.ts";
 import * as ModuleSizes from "./ModuleSizes.ts";
@@ -27,6 +27,11 @@ const shown = <S extends Schema.Top>(data: S) =>
   Schema.Struct({ data, revision: Schema.String });
 
 const ViewRequest = { project: Schema.String };
+
+// Where the server mounts the group and how both sides encode it, so the
+// handlers and every client agree.
+export const path = "/rpc";
+export const serialization = RpcSerialization.layerNdjson;
 
 export const ViewerApi = RpcGroup.make(
   Rpc.make("ListProjects", {
