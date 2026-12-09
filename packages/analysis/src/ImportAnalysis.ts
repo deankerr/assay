@@ -2,8 +2,8 @@ import type * as ImportGraph from "@module-viewer/domain/ImportGraph";
 import type * as PackageInventory from "@module-viewer/domain/PackageInventory";
 import { Array, Order } from "effect";
 
-import * as Resolution from "./ImportAnalysis/resolution.ts";
-import * as Statements from "./ImportAnalysis/statements.ts";
+import * as Resolution from "./ImportAnalysis/Resolution.ts";
+import * as Statement from "./ImportAnalysis/Statement.ts";
 import type * as SourceSnapshot from "./SourceSnapshot.ts";
 
 const byPath = Order.mapInput(
@@ -30,7 +30,7 @@ export const run = (
 
   const imports = Array.flatMap(sourceFiles, ({ content, path }) =>
     Array.map(
-      Statements.read(path, content),
+      Statement.read(path, content),
       ({ names, specifier, typeOnly }) => ({
         from: path,
         names,

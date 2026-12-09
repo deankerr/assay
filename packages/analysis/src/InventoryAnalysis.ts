@@ -7,6 +7,7 @@ import {
   Record,
   Schema,
   String,
+  pipe,
 } from "effect";
 
 import type * as SourceSnapshot from "./SourceSnapshot.ts";
@@ -83,47 +84,63 @@ const nearest = (
     : nearest(directories, directoryOf(directory));
 };
 
+type Snapshot = typeof SourceSnapshot.SourceSnapshot.Type;
+
+const isManifest = ({ path }: typeof SourceSnapshot.SourceFile.Type) =>
+  path === manifestFile || String.endsWith(path, `/${manifestFile}`);
+
+// Each package.json that decodes with the directory it is in, in the order
+// of their directories.
+const manifestsIn = (snapshot: Snapshot) =>
+  pipe(
+    Array.filter(snapshot.files, isManifest),
+    Array.map(({ content, path }) =>
+      Option.map(decodeManifest(content), (manifest) => ({
+        directory: directoryOf(path),
+        manifest,
+      }))
+    ),
+    Array.getSomes,
+    Array.sortWith(({ directory }) => directory, Order.String)
+  );
+
+// The source files of each package, by its directory and in the order of
+// their paths. A file belongs to the nearest package at or above it, and to
+// none when there is no such package.
+const sourceFilesByPackage = (
+  snapshot: Snapshot,
+  packageDirectories: ReadonlySet<string>
+) =>
+  pipe(
+    Array.filter(snapshot.files, ({ path }) => sourceFile.test(path)),
+    Array.map(({ content, path }) =>
+      Option.map(nearest(packageDirectories, directoryOf(path)), (owner) => ({
+        file: {
+          lines: Array.fromIterable(String.linesIterator(content)).length,
+          path,
+        },
+        owner,
+      }))
+    ),
+    Array.getSomes,
+    Array.groupBy(({ owner }) => owner),
+    Record.map((owned) =>
+      Array.sortWith(
+        Array.map(owned, ({ file }) => file),
+        ({ path }) => path,
+        Order.String
+      )
+    )
+  );
+
 export const run = (
-  snapshot: typeof SourceSnapshot.SourceSnapshot.Type
+  snapshot: Snapshot
 ): typeof PackageInventory.PackageInventory.Type => {
-  const manifests = Array.sortWith(
-    Array.getSomes(
-      Array.map(
-        Array.filter(
-          snapshot.files,
-          ({ path }) =>
-            path === manifestFile || String.endsWith(path, `/${manifestFile}`)
-        ),
-        ({ content, path }) =>
-          Option.map(decodeManifest(content), (manifest) => ({
-            directory: directoryOf(path),
-            manifest,
-          }))
-      )
-    ),
-    ({ directory }) => directory,
-    Order.String
-  );
+  const manifests = manifestsIn(snapshot);
 
-  const directories = new Set(
-    Array.map(manifests, ({ directory }) => directory)
-  );
-
-  const filesByPackage = Array.groupBy(
-    Array.getSomes(
-      Array.map(
-        Array.filter(snapshot.files, ({ path }) => sourceFile.test(path)),
-        ({ content, path }) =>
-          Option.map(nearest(directories, directoryOf(path)), (owner) => ({
-            file: {
-              lines: Array.fromIterable(String.linesIterator(content)).length,
-              path,
-            },
-            owner,
-          }))
-      )
-    ),
-    ({ owner }) => owner
+  const files = sourceFilesByPackage(
+    snapshot,
+    new Set(Array.map(manifests, ({ directory }) => directory))
   );
 
   return {
@@ -133,14 +150,7 @@ export const run = (
         onNone: () => [],
         onSome: (exports) => exportsOf(directory, exports),
       }),
-      files: Array.sortWith(
-        Array.map(
-          Option.getOrElse(Record.get(filesByPackage, directory), () => []),
-          ({ file }) => file
-        ),
-        ({ path }) => path,
-        Order.String
-      ),
+      files: Option.getOrElse(Record.get(files, directory), () => []),
       name: Option.getOrElse(manifest.name, () => directory),
     })),
   };
