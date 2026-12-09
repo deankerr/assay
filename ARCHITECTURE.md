@@ -28,7 +28,7 @@ Module names are two words where one would be an overloaded term (`DataStore`, n
 
 | Package | Runs in | Holds |
 | --- | --- | --- |
-| `domain` | Bun and the browser | The shapes that cross a boundary and the pure functions over them: `ResultKind`, `ResultEntry`, the result of each analysis (`PackageInventory`, `ImportGraph`), each view (`ModuleSizes`, `ModuleDependencies`) and `ViewerApi`. It depends on `effect` alone. |
+| `domain` | Bun and the browser | The shapes that cross a boundary and the pure functions over them: `ResultKind`, `ResultEntry`, `ViewKind`, the result of each analysis (`PackageInventory`, `ImportGraph`), each view (`LineCounts`, `ModuleDependencies`) and `ViewerApi`. It depends on `effect` alone. |
 | `analysis` | Bun | Turning a project into stored results: `ProjectConfig`, `ProjectSource`, `SourceSnapshot`, `DataStore`, the analyses and `AnalysisPipeline`. |
 | `web` | Browser, and Bun to serve it | The `effect/ui` app and `ThemeTokens`. `WebAssets` bundles the app and serves it. |
 | `cli` | Bun | The process: the `analyze` and `serve` commands, the `ViewerApi` handlers, and `ActionLog`. |
@@ -44,13 +44,14 @@ Module names are two words where one would be an overloaded term (`DataStore`, n
 - **Result kind:** the identity of what one analysis produces: an id, a version and the Schema of its results. A changed analysis takes a new version.
 - **Result:** what an analysis produced from one input. It is a cache entry, and can always be recomputed.
 - **View:** a question answered about a subject: the results it reads, a pure derivation of its data from them, and how that data is drawn.
+- **View kind:** the identity of a view: an id, a title, what it shows, and the ids of the result kinds it reads.
 
 ## Proof of concept
 
 The first version does one thing end to end: compute some data from a checkout, store it, and show it in the web app.
 
 - Two analyses: `PackageInventory` and `ImportGraph`.
-- Two views, both about a whole project: `ModuleSizes` and `ModuleDependencies`.
+- Two views, both about a whole project: `LineCounts` and `ModuleDependencies`.
 - The web app never asks for an analysis. It shows what is stored, and says so when nothing is.
 - A project is a checkout on disk. `iirc-network` is read from a clone kept for this purpose, `../iirc-network-analysis`, so work in the main checkout cannot disturb an analysis.
 
@@ -59,7 +60,7 @@ Left for later, each behind an interface that already exists:
 - Reading a revision from git objects instead of the working tree (`ProjectSource`).
 - Analysis on demand, progress streams and the receipts RPC (`ViewerApi`).
 - Per-file results keyed by blob id (`AnalysisPipeline`, `DataStore`).
-- Subjects smaller than a project, and a registry of view declarations.
+- Subjects smaller than a project.
 
 ## ProjectConfig
 
@@ -110,10 +111,13 @@ Brings a project's results up to date for its current revision: it takes a snaps
 
 ## Views
 
-A view is a module in `domain` with an id, a title, the Schema of its data, and a pure `derive` from the results it reads to that data. How it is drawn is a component in `web`, joined to it by name.
+A view is a module in `domain` with a `kind` (a `ViewKind`), the Schema of its data, and a pure `derive` from the results it reads to that data. How it is drawn is a page in `web`.
 
-- **Now:** `ModuleSizes` (from PackageInventory) and `ModuleDependencies` (from PackageInventory and ImportGraph). The views follow one shape by convention; there is no registry.
-- **Next:** a view declaration the web app reads directly, so that adding a view is adding a declaration.
+- **Now:** `LineCounts` (from PackageInventory) and `ModuleDependencies` (from PackageInventory and ImportGraph).
+- `ViewerApi.views` is the one list of the views there are. The web app reads it for the addresses a view can have and for a project's list of views, and it does not compile until a page draws each kind in the list.
+- Adding a view is a module in `domain`, an entry in that list with its request, a handler, and a page with its query.
+- A view can be shown once a result of each kind it reads is stored (`ViewKind.missing`). The handlers still read those results by hand, and hold them to one revision, which the kind does not say.
+- **Next:** handlers that read what a kind declares, so the list of a view's results is written once.
 - Pairing one derivation with one view is simplest to reason about, but risks duplication. Derivations shared by several views may become a concept of their own.
 - Because the derivation is pure, it can run on the server or in the browser. It runs on the server for now, in the ViewerApi handlers.
 - **Pure** does not mean slow to compute. Derived numbers such as fan-in, depth and cycles are computed when read and never stored, so they cannot fall out of step with their source. Effect's `Graph` module does the graph work.
@@ -132,7 +136,14 @@ An Effect RPC group between the server and its clients. Its handlers wire: read 
 
 An `effect/ui` app using the kit's unstyled, accessible components, served by an Effect HTTP server. In `effect/ui`, components are Schemas with pure `init`, `update` and `view`. It reads ViewerApi through `effect/ui` queries.
 
-- **Now:** a project list, and a page per view with the current project and view held in the URL. Both views are drawn as our own HTML and SVG, styled by tokens.
+- **Now:** three kinds of page, one for each thing there can be none or many of, with the address saying which:
+  - `/` lists the projects.
+  - `/projects/:project` lists a project's views and its stored data.
+  - `/projects/:project/views/:view` is one view of a project.
+- Every page draws itself in a `PageFrame`: a bar with a breadcrumb `Trail` from the projects down to the page, and below it the only part that scrolls. Each crumb above the page is a link, and the page itself is the heading. A view's page (`ViewFrame`) adds the revision and a summary to the bar.
+- Every list is a `Listing` and says so with a `Notice` when it is empty, so the three read alike.
+- Both views are drawn as our own HTML and SVG, styled by tokens.
+- **Next:** switching between the siblings of a crumb (another project, view or revision) without going up a level, and a page for one stored result.
 - `WebAssets` bundles the browser entry with Bun's bundler when the server starts, and serves it. There is no Vite and no server rendering yet. `effect/ui` also has a Vite plugin (`HtmlServerVite`) for server rendering and hot reloading, if that is wanted later.
 - **Next:** the shell: a tree of packages, modules and symbols, a command palette, resizable panes.
 - Third-party widgets attach through `Mount` or as custom elements, so a visualization library needs a core that works without a framework, not a React wrapper. Candidates, chosen per view:
@@ -184,7 +195,7 @@ Its view code is tightly coupled to its analysis, which is the opposite of this 
 - How analyses that need installed dependencies get a checkout.
 - How an analysis declares its inputs, and whether `ResultKind` and the analysis stay split across `domain` and `analysis`.
 - DataStore's address design beyond one input per result, and how it clears old entries.
-- Where a view's derivation runs, and what a view declaration looks like once there are enough views to need one.
+- Where a view's derivation runs, and whether a view's request, handler and query can be derived from its kind instead of written per view.
 - ProjectConfig's input format, and where the data directory belongs.
 - Where the action log is kept.
 - The dev setup: Bun's bundler as now, or Vite for hot reloading and server rendering.

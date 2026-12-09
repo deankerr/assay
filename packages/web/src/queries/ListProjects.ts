@@ -1,3 +1,4 @@
+import * as ViewerApi from "@module-viewer/domain/ViewerApi";
 import { Effect } from "effect";
 import { Query } from "effect/ui";
 
@@ -8,7 +9,7 @@ export class ListProjects extends Query.Service<ListProjects>()(
   {
     error: ViewerClient.RequestFailed,
     staleTime: "10 seconds",
-    success: ViewerClient.Projects,
+    success: ViewerApi.Projects,
   }
 ) {
   static readonly layer = this.toLayer(

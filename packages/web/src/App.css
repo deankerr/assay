@@ -45,80 +45,18 @@ a {
   font-size: var(--text-xs);
 }
 
+/*
+ * The app fills the window and the window itself never scrolls: the page's
+ * frame keeps its bar in place and scrolls what is below it. So the document
+ * has nothing to pull past its edge.
+ */
+html,
+body {
+  block-size: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .app {
-  min-block-size: 100vh;
-}
-
-.app-bar {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  block-size: var(--size-bar);
-  padding-inline: var(--space-4);
-  border-block-end: var(--line-hairline) solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.app-name {
-  color: var(--color-foreground);
-  font-weight: var(--weight-strong);
-}
-
-.app-project {
-  font-family: var(--font-mono);
-
-  &::before {
-    margin-inline-end: var(--space-3);
-    color: var(--color-border-strong);
-    content: "/";
-  }
-}
-
-.app-views {
-  & ul {
-    display: flex;
-    gap: var(--space-1);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  & a {
-    display: block;
-    padding: var(--space-0-5) var(--space-2);
-    border-radius: var(--radius-md);
-    color: var(--color-muted-foreground);
-
-    &:hover {
-      color: var(--color-foreground);
-      text-decoration: none;
-    }
-
-    &[data-active] {
-      background: var(--color-muted);
-      color: var(--color-foreground);
-    }
-  }
-}
-
-.app-main {
-  padding: var(--space-4);
-}
-
-.app-missing {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-strong);
-}
-
-.page {
-  max-inline-size: var(--size-page);
-  margin-inline: auto;
-
-  &[data-wide] {
-    max-inline-size: none;
-  }
+  block-size: 100dvh;
 }

@@ -1,8 +1,8 @@
 import * as DataStore from "@module-viewer/analysis/DataStore";
 import * as ProjectConfig from "@module-viewer/analysis/ProjectConfig";
 import * as ImportGraph from "@module-viewer/domain/ImportGraph";
+import * as LineCounts from "@module-viewer/domain/LineCounts";
 import * as ModuleDependencies from "@module-viewer/domain/ModuleDependencies";
-import * as ModuleSizes from "@module-viewer/domain/ModuleSizes";
 import * as PackageInventory from "@module-viewer/domain/PackageInventory";
 import * as ViewerApi from "@module-viewer/domain/ViewerApi";
 import { Effect } from "effect";
@@ -81,7 +81,7 @@ export const layer = ViewerApi.ViewerApi.toLayer(
 
           const { entry, value } = yield* latestInventory(
             request,
-            ModuleDependencies.id
+            ModuleDependencies.kind.id
           );
 
           // The import graph of the same revision as the inventory.
@@ -93,7 +93,7 @@ export const layer = ViewerApi.ViewerApi.toLayer(
                 Effect.fromOption(
                   unavailable(
                     request,
-                    ModuleDependencies.id,
+                    ModuleDependencies.kind.id,
                     `No ${ImportGraph.kind.id} result is stored for revision ${entry.input}: run \`analyze ${project}\`.`
                   )
                 )
@@ -105,18 +105,18 @@ export const layer = ViewerApi.ViewerApi.toLayer(
             revision: entry.input,
           };
         },
-        receipt(ModuleDependencies.id)
+        receipt(ModuleDependencies.kind.id)
       ),
-      GetModuleSizes: Effect.fn("ViewerApi.GetModuleSizes")(function* (
+      GetLineCounts: Effect.fn("ViewerApi.GetLineCounts")(function* (
         request: ViewRequest
       ) {
         const { entry, value } = yield* latestInventory(
           request,
-          ModuleSizes.id
+          LineCounts.kind.id
         );
 
-        return { data: ModuleSizes.derive(value), revision: entry.input };
-      }, receipt(ModuleSizes.id)),
+        return { data: LineCounts.derive(value), revision: entry.input };
+      }, receipt(LineCounts.kind.id)),
       ListProjects: Effect.fn("ViewerApi.ListProjects")(
         function* () {
           return yield* Effect.forEach(config.projects, ({ name }) =>

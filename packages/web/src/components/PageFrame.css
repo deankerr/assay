@@ -1,0 +1,45 @@
+.frame {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100%;
+}
+
+.frame-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-block-size: var(--size-bar);
+  padding: var(--space-1) var(--space-4);
+  border-block-end: var(--line-hairline) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.frame-summary {
+  margin: 0;
+  margin-inline-start: auto;
+  color: var(--color-muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The only part of a page that scrolls. It is positioned so that nothing
+ * inside it is placed against the window instead and escapes the scrolling.
+ * The padding is on what it holds, so what sticks to its edge sits against
+ * the bar.
+ */
+.frame-main {
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: none;
+}
+
+.frame-content {
+  max-inline-size: calc(var(--size-page) + 2 * var(--space-4));
+  margin-inline: auto;
+  padding: var(--space-4);
+
+  &[data-wide] {
+    max-inline-size: none;
+  }
+}

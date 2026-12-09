@@ -1,8 +1,8 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup, RpcSerialization } from "effect/rpc";
 
+import * as LineCounts from "./LineCounts.ts";
 import * as ModuleDependencies from "./ModuleDependencies.ts";
-import * as ModuleSizes from "./ModuleSizes.ts";
 import * as ResultEntry from "./ResultEntry.ts";
 
 export const ProjectSummary = Schema.Struct({
@@ -26,6 +26,16 @@ export class ViewUnavailable extends Schema.TaggedError<
 const shown = <S extends Schema.Top>(data: S) =>
   Schema.Struct({ data, revision: Schema.String });
 
+export const Projects = Schema.Array(ProjectSummary);
+export const ShownLineCounts = shown(LineCounts.LineCounts);
+
+export const ShownModuleDependencies = shown(
+  ModuleDependencies.ModuleDependencies
+);
+
+// Every view the API serves, in the order they are listed.
+export const views = [LineCounts.kind, ModuleDependencies.kind] as const;
+
 const ViewRequest = { project: Schema.String };
 
 // Where the server mounts the group, over what, and how both sides encode it,
@@ -35,17 +45,15 @@ export const protocol = "http";
 export const serialization = RpcSerialization.layerNdjson;
 
 export const ViewerApi = RpcGroup.make(
-  Rpc.make("ListProjects", {
-    success: Schema.Array(ProjectSummary),
-  }),
-  Rpc.make("GetModuleSizes", {
+  Rpc.make("ListProjects", { success: Projects }),
+  Rpc.make("GetLineCounts", {
     error: ViewUnavailable,
     payload: ViewRequest,
-    success: shown(ModuleSizes.ModuleSizes),
+    success: ShownLineCounts,
   }),
   Rpc.make("GetModuleDependencies", {
     error: ViewUnavailable,
     payload: ViewRequest,
-    success: shown(ModuleDependencies.ModuleDependencies),
+    success: ShownModuleDependencies,
   })
 );

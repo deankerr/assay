@@ -1,15 +1,13 @@
 import * as ModuleDependencies from "@module-viewer/domain/ModuleDependencies";
 import { Array, HashMap, Layer, Option, Schema, pipe } from "effect";
-import { AsyncResult } from "effect/reactivity";
 import { Component, Head, UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Html, HtmlSubscription } from "effect/ui/html";
 
-import { count, plural } from "../../components/format.ts";
-import { Failure, Loading } from "../../components/Notice.ts";
-import * as PackagePalette from "../../components/PackagePalette.ts";
-import { PageHeader } from "../../components/PageHeader.ts";
-import { GetModuleDependencies } from "../../queries/GetModuleDependencies.ts";
-import * as ViewerClient from "../../services/ViewerClient.ts";
+import { count, plural } from "../../../components/format.ts";
+import * as PackagePalette from "../../../components/PackagePalette.ts";
+import { ViewFrame } from "../../../components/ViewFrame.ts";
+import { GetModuleDependencies } from "../../../queries/GetModuleDependencies.ts";
+import * as ViewerClient from "../../../services/ViewerClient.ts";
 import * as GraphLayout from "./ModuleDependenciesPage/GraphLayout.ts";
 
 import "./ModuleDependenciesPage.css";
@@ -19,16 +17,20 @@ type Graph = typeof ModuleDependencies.ModuleDependencies.Type;
 type Module = typeof ModuleDependencies.Module.Type;
 
 const ModuleDependenciesPageMessage = UiSchema.TaggedEnum({
-  BlurredModule: { path: Schema.String },
-  FocusedModule: { path: Schema.String },
   HoveredModule: { path: Schema.String },
+  // A click on a module, or Enter or Space while it has the focus.
+  PickedModule: { path: Schema.String },
+  // A click on the clear button or on the drawing behind the modules, or
+  // Escape.
+  RequestedClear: {},
   UnhoveredModule: { path: Schema.String },
 });
 
 type Message = typeof ModuleDependenciesPageMessage.Type;
 
-// How a module stands to the one the pointer or the focus is on.
-type Relation = "active" | "imported" | "importing";
+// How a module stands to the traced one: it is the traced module, the traced
+// module imports it, or it imports the traced module.
+type Relation = "traced" | "dependency" | "dependent";
 
 const edgesAt = (
   edges: HashMap.HashMap<string, ReadonlyArray<GraphLayout.Edge>>,
@@ -36,23 +38,24 @@ const edgesAt = (
 ): ReadonlyArray<GraphLayout.Edge> =>
   Option.getOrElse(HashMap.get(edges, path), () => []);
 
-const relations = (layout: GraphLayout.GraphLayout, active: string) => {
-  const imported = edgesAt(layout.imported, active);
-  const importing = edgesAt(layout.importing, active);
+// The traced module's edges, and the relation of each module they reach.
+const trace = (layout: GraphLayout.GraphLayout, traced: string) => {
+  const dependencies = edgesAt(layout.dependencies, traced);
+  const dependents = edgesAt(layout.dependents, traced);
 
   return {
-    imported,
-    importing,
-    of: HashMap.fromIterable<string, Relation>([
+    dependencies,
+    dependents,
+    relationOf: HashMap.fromIterable<string, Relation>([
       ...Array.map(
-        importing,
-        (edge) => [edge.dependency.from, "importing"] as const
+        dependents,
+        (edge) => [edge.dependency.from, "dependent"] as const
       ),
       ...Array.map(
-        imported,
-        (edge) => [edge.dependency.to, "imported"] as const
+        dependencies,
+        (edge) => [edge.dependency.to, "dependency"] as const
       ),
-      [active, "active"],
+      [traced, "traced"],
     ]),
   };
 };
@@ -110,11 +113,14 @@ const describe = (module: Module, cyclic: boolean): string =>
     ", "
   );
 
+// A module is a button that is pressed while it is selected. The pointer
+// reports only a mouse or a pen, since a finger has nothing to hover with.
 const NodeMark = (
   h: Html.H<Message>,
   node: GraphLayout.Node,
   category: string,
-  relation: Relation | undefined
+  relation: Relation | undefined,
+  selected: boolean
 ) => {
   const { path } = node.module;
 
@@ -123,10 +129,12 @@ const NodeMark = (
     .class("graph-node")
     .attrs({
       "aria-label": describe(node.module, node.cyclic),
+      "aria-pressed": selected ? "true" : "false",
       "data-category": category,
       "data-cyclic": node.cyclic ? "" : undefined,
       "data-relation": relation,
-      role: "img",
+      "data-selected": selected ? "" : undefined,
+      role: "button",
       tabindex: "0",
     })
     .style({
@@ -140,9 +148,17 @@ const NodeMark = (
         : ModuleDependenciesPageMessage.HoveredModule({ path })
     )
     .on("pointerleave", ModuleDependenciesPageMessage.UnhoveredModule({ path }))
-    .on("focus", ModuleDependenciesPageMessage.FocusedModule({ path }))
-    .on("blur", ModuleDependenciesPageMessage.BlurredModule({ path }))
+    .on("click", ModuleDependenciesPageMessage.PickedModule({ path }))
+    .on(
+      "keydown",
+      ({ key }) =>
+        key === "Enter" || key === " "
+          ? ModuleDependenciesPageMessage.PickedModule({ path })
+          : undefined,
+      { preventDefault: true }
+    )
     .children(
+      h.rect.class("graph-node-hit"),
       h.rect.class("graph-node-box"),
       h.rect.class("graph-node-mark"),
       h.svgText.class("graph-node-name").children(node.module.name),
@@ -150,20 +166,33 @@ const NodeMark = (
     );
 };
 
+// The module that is traced, and whether a click chose it. A selected module
+// stays traced whatever the pointer is over, so the drawing holds still while
+// it is read. Only with nothing selected does pointing at a module trace it.
+const traced = (model: {
+  readonly hovered: string | null;
+  readonly selected: string | null;
+}) => ({
+  path: model.selected ?? model.hovered,
+  selected: model.selected !== null,
+});
+
+type Traced = ReturnType<typeof traced>;
+
 const Drawing = (
   h: Html.H<Message>,
   graph: Graph,
   palette: ReadonlyArray<string>,
-  active: string | null
+  { path, selected }: Traced
 ) => {
   const layout = GraphLayout.of(graph);
-  const related = active === null ? undefined : relations(layout, active);
+  const related = path === null ? undefined : trace(layout, path);
 
   return h.svg
     .class("graph")
     .attrs({
       "aria-label": "Modules in columns by depth, with a curve for each import",
-      "data-active": related === undefined ? undefined : "",
+      "data-traced": related === undefined ? undefined : "",
       role: "group",
     })
     .style({
@@ -171,6 +200,9 @@ const Drawing = (
       "--rows": `${layout.height}`,
     })
     .children(
+      h.rect
+        .class("graph-ground")
+        .on("click", ModuleDependenciesPageMessage.RequestedClear()),
       Array.map(layout.columns, (column) =>
         h.svgText
           .key(`depth:${column.depth}`)
@@ -181,13 +213,13 @@ const Drawing = (
       h.lazy(AllEdges, layout),
       related !== undefined &&
         Edges(h, layout, [
-          ...Array.map(related.importing, (edge) => ({
+          ...Array.map(related.dependents, (edge) => ({
             edge,
-            relation: "importing" as const,
+            relation: "dependent" as const,
           })),
-          ...Array.map(related.imported, (edge) => ({
+          ...Array.map(related.dependencies, (edge) => ({
             edge,
-            relation: "imported" as const,
+            relation: "dependency" as const,
           })),
         ]).class("graph-edges"),
       Array.map(layout.nodes, (node) =>
@@ -197,7 +229,10 @@ const Drawing = (
           PackagePalette.category(palette, node.module.package),
           related === undefined
             ? undefined
-            : Option.getOrUndefined(HashMap.get(related.of, node.module.path))
+            : Option.getOrUndefined(
+                HashMap.get(related.relationOf, node.module.path)
+              ),
+          selected && node.module.path === path
         )
       )
     );
@@ -218,54 +253,55 @@ const cycleOf = (graph: Graph, path: string): ReadonlyArray<string> => {
   );
 };
 
-// One line that always has the same height, so pointing at a module moves
+const hint =
+  "Point at a module to see what it imports and what imports it. Click it to keep it selected.";
+
+// One line that always has the same height, so tracing a module moves
 // nothing else on the page.
 const Details = (
   h: Html.H<Message>,
   graph: Graph,
   palette: ReadonlyArray<string>,
-  active: string | null
+  { path, selected }: Traced
 ) =>
   h.p.class("graph-details").children(
     pipe(
-      Array.findFirst(graph.modules, (module) => module.path === active),
+      Array.findFirst(graph.modules, (module) => module.path === path),
       Option.match({
-        onNone: () => [
-          h.span
-            .class("graph-hint")
-            .children(
-              "Point at a module, or focus it, to see what it imports and what imports it."
-            ),
-        ],
+        onNone: () => [h.span.class("graph-hint").children(hint)],
         onSome: (module) => {
           const cycle = cycleOf(graph, module.path);
+          const category = PackagePalette.category(palette, module.package);
 
           return [
             h.span
               .class("graph-details-name")
-              .attr(
-                "data-category",
-                PackagePalette.category(palette, module.package)
-              )
+              .attr("data-category", category)
               .children(
-                PackagePalette.Swatch(
-                  h,
-                  PackagePalette.category(palette, module.package)
-                ),
+                PackagePalette.Swatch(h, category),
                 h.strong(module.name)
               ),
             h.span(module.package),
             h.span(plural(module.lines, "line", "lines")),
             h.span
-              .attr("data-relation", "imported")
+              .attr("data-relation", "dependency")
               .children(`imports ${count(module.fanOut)}`),
             h.span
-              .attr("data-relation", "importing")
+              .attr("data-relation", "dependent")
               .children(`imported by ${count(module.fanIn)}`),
             Array.isReadonlyArrayNonEmpty(cycle) &&
               h.span
                 .attr("data-cyclic", "")
                 .children(`↻ in a cycle with ${Array.join(cycle, ", ")}`),
+            selected
+              ? h.button
+                  .class("graph-clear")
+                  .attrs({ title: "Escape", type: "button" })
+                  .on("click", ModuleDependenciesPageMessage.RequestedClear())
+                  .children("Clear selection")
+              : h.span
+                  .class("graph-hint", "graph-details-end")
+                  .children("Click to keep it selected"),
           ];
         },
       })
@@ -307,8 +343,8 @@ const summary = (graph: Graph): ReadonlyArray<string> => [
 export const ModuleDependenciesPageNoDeps = Html.component({
   message: ModuleDependenciesPageMessage,
   model: Schema.Struct({
-    focused: Schema.NullOr(Schema.String),
     hovered: Schema.NullOr(Schema.String),
+    selected: Schema.NullOr(Schema.String),
   }),
   name: "ModuleDependenciesPage",
   props: Schema.Struct({ project: Schema.String }),
@@ -320,53 +356,55 @@ export const ModuleDependenciesPageNoDeps = Html.component({
   },
 }).make({
   head: ({ props }) => [
-    Head.title(`${ModuleDependencies.title} · ${props.project}`),
+    Head.title(`${ModuleDependencies.kind.title} · ${props.project}`),
   ],
-  init: () => ({ focused: null, hovered: null }),
-  // A module is left only if it is still the one held: the pointer can reach
-  // the next module before it is reported to have left the last.
+  init: () => ({ hovered: null, selected: null }),
+  subscriptions: ({ model }) => [
+    HtmlSubscription.keySequences(
+      model.selected === null
+        ? []
+        : [
+            {
+              key: "Escape",
+              message: ModuleDependenciesPageMessage.RequestedClear(),
+            },
+          ]
+    ),
+  ],
   update: {
-    BlurredModule: ($, { path }) =>
-      $.evolve({ focused: (focused) => (focused === path ? null : focused) }),
-    FocusedModule: ($, { path }) => $.evolve({ focused: () => path }),
     HoveredModule: ($, { path }) => $.evolve({ hovered: () => path }),
+    // Picking the selected module again clears the selection.
+    PickedModule: ($, { path }) =>
+      $.evolve({ selected: (selected) => (selected === path ? null : path) }),
+    RequestedClear: ($) => $.evolve({ selected: () => null }),
+    // A module is left only if it is still the one hovered: the pointer can
+    // reach the next module before it is reported to have left the last.
     UnhoveredModule: ($, { path }) =>
       $.evolve({ hovered: (hovered) => (hovered === path ? null : hovered) }),
   },
   view: (h, model) => {
-    const heading = {
+    const tracing = traced(model);
+
+    return ViewFrame(h, {
+      content: (graph: Graph) => {
+        const palette = PackagePalette.make(
+          Array.map(graph.modules, (module) => module.package)
+        );
+
+        return [
+          Legend(h, palette),
+          Details(h, graph, palette, tracing),
+          h.div
+            .class("graph-scroll")
+            .children(Drawing(h, graph, palette, tracing)),
+        ];
+      },
+      kind: ModuleDependencies.kind,
       project: h.props.project,
-      title: ModuleDependencies.title,
-    };
-
-    return h.section
-      .class("page")
-      .attr("data-wide", "")
-      .children(
-        AsyncResult.match(h.queries.dependencies, {
-          onFailure: (failure) => [PageHeader(h, heading), Failure(h, failure)],
-          onInitial: () => [
-            PageHeader(h, heading),
-            Loading(h, "module dependencies"),
-          ],
-          onSuccess: ({ value: { data, revision } }) => {
-            const palette = PackagePalette.make(
-              Array.map(data.modules, (module) => module.package)
-            );
-
-            const active = model.hovered ?? model.focused;
-
-            return [
-              PageHeader(h, { ...heading, revision, summary: summary(data) }),
-              Legend(h, palette),
-              Details(h, data, palette, active),
-              h.div
-                .class("graph-scroll")
-                .children(Drawing(h, data, palette, active)),
-            ];
-          },
-        })
-      );
+      shown: h.queries.dependencies,
+      summary,
+      wide: true,
+    });
   },
 });
 

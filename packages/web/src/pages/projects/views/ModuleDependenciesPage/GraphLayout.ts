@@ -46,10 +46,10 @@ export interface GraphLayout {
   readonly columns: ReadonlyArray<Column>;
   readonly edges: ReadonlyArray<Edge>;
   readonly height: number;
-  // The edges that leave a module (what it imports) and that reach it (what
-  // imports it), by the module's path.
-  readonly imported: HashMap.HashMap<string, ReadonlyArray<Edge>>;
-  readonly importing: HashMap.HashMap<string, ReadonlyArray<Edge>>;
+  // By a module's path: the edges to what it imports, and the edges from what
+  // imports it.
+  readonly dependencies: HashMap.HashMap<string, ReadonlyArray<Edge>>;
+  readonly dependents: HashMap.HashMap<string, ReadonlyArray<Edge>>;
   readonly nodes: ReadonlyArray<Node>;
   readonly width: number;
 }
@@ -232,7 +232,8 @@ const middle = 0.5;
 //
 // Between columns that are not neighbours it would cross the columns
 // between, behind their modules, and seem to end at each. So it runs level
-// along the line between two rows, where it can be seen to pass.
+// along the line between two rows, which the stylesheet leaves a gap for,
+// where it can be seen to pass.
 //
 // Two modules of one column import each other in a cycle, and their curve
 // loops out of the column's right side: further out going down than going
@@ -307,10 +308,10 @@ const compute = (graph: Graph): GraphLayout => {
 
   return {
     columns,
+    dependencies: edgesBy(edges, (dependency) => dependency.from),
+    dependents: edgesBy(edges, (dependency) => dependency.to),
     edges,
     height: heading + rows,
-    imported: edgesBy(edges, (dependency) => dependency.from),
-    importing: edgesBy(edges, (dependency) => dependency.to),
     nodes,
     width: pipe(
       Array.last(columns),

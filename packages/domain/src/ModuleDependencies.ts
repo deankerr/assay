@@ -1,12 +1,18 @@
 import { Array, Graph, Option, Order, Record, Schema, pipe } from "effect";
 
-import type * as ImportGraph from "./ImportGraph.ts";
+import * as ImportGraph from "./ImportGraph.ts";
 import * as SourceModule from "./internal/SourceModule.ts";
 import * as Condensation from "./ModuleDependencies/Condensation.ts";
-import type * as PackageInventory from "./PackageInventory.ts";
+import * as PackageInventory from "./PackageInventory.ts";
+import * as ViewKind from "./ViewKind.ts";
 
-export const id = "module-dependencies";
-export const title = "Module dependencies";
+export const kind = ViewKind.make({
+  description:
+    "Which modules import which, in columns by depth, with import cycles marked.",
+  id: "module-dependencies",
+  reads: [PackageInventory.kind.id, ImportGraph.kind.id],
+  title: "Module dependencies",
+});
 
 // A source file that is not a test.
 export const Module = Schema.Struct({

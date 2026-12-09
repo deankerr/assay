@@ -26,13 +26,3 @@
 .notice-detail {
   margin: var(--space-1) 0 0;
 }
-
-.command {
-  padding: var(--space-0-5) var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--color-muted);
-  color: var(--color-foreground);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  user-select: all;
-}

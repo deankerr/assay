@@ -1,4 +1,4 @@
-.sizes {
+.counts {
   inline-size: 100%;
   border: var(--line-hairline) solid var(--color-border);
   border-collapse: collapse;
@@ -17,10 +17,16 @@
     text-align: end;
   }
 
+  /*
+   * Above the rows that scroll under it, bars included. Its rule is a shadow
+   * because a collapsed border stays with the table and does not stick.
+   */
   & thead th {
     position: sticky;
-    inset-block-start: var(--size-bar);
-    border-block-end: var(--line-hairline) solid var(--color-border-strong);
+    inset-block-start: 0;
+    z-index: 1;
+    box-shadow: inset 0 calc(-1 * var(--line-hairline)) 0
+      var(--color-border-strong);
     background: var(--color-surface);
     color: var(--color-muted-foreground);
     font-size: var(--text-xs);
@@ -37,29 +43,29 @@
   opacity: var(--opacity-recessive);
 }
 
-.sizes-package :is(th, td) {
+.counts-package :is(th, td) {
   border-block-start: var(--line-hairline) solid var(--color-border);
   background: var(--color-background);
   font-weight: var(--weight-medium);
 }
 
-.sizes-package-name {
+.counts-package-name {
   margin-inline: var(--space-2) var(--space-3);
   font-weight: var(--weight-strong);
 }
 
-.sizes-package-directory,
-.sizes-count {
+.counts-package-directory,
+.counts-modules {
   color: var(--color-muted-foreground);
   font-size: var(--text-xs);
 }
 
-.sizes-package-directory {
+.counts-package-directory {
   font-family: var(--font-mono);
   font-weight: var(--weight-normal);
 }
 
-.sizes-module {
+.counts-module {
   &:hover {
     background: var(--color-muted);
   }
@@ -73,7 +79,7 @@
   }
 }
 
-.sizes-bars {
+.counts-bars {
   inline-size: 100%;
   min-inline-size: var(--size-meter);
 }
@@ -98,7 +104,7 @@
   opacity: var(--opacity-recessive);
 }
 
-.sizes-legend span {
+.counts-legend span {
   margin-inline-end: var(--space-3);
 
   &::before {

@@ -4,11 +4,12 @@
   "type": "module",
   "exports": {
     "./ImportGraph": "./src/ImportGraph.ts",
+    "./LineCounts": "./src/LineCounts.ts",
     "./ModuleDependencies": "./src/ModuleDependencies.ts",
-    "./ModuleSizes": "./src/ModuleSizes.ts",
     "./PackageInventory": "./src/PackageInventory.ts",
     "./ResultEntry": "./src/ResultEntry.ts",
     "./ResultKind": "./src/ResultKind.ts",
+    "./ViewKind": "./src/ViewKind.ts",
     "./ViewerApi": "./src/ViewerApi.ts"
   },
   "scripts": {

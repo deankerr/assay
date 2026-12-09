@@ -4,8 +4,8 @@ import { Query } from "effect/ui";
 
 import * as ViewerClient from "../services/ViewerClient.ts";
 
-export class GetModuleSizes extends Query.Service<GetModuleSizes>()(
-  "web/GetModuleSizes",
+export class GetLineCounts extends Query.Service<GetLineCounts>()(
+  "web/GetLineCounts",
   {
     args: { project: Schema.String },
     error: Schema.Union([
@@ -13,14 +13,14 @@ export class GetModuleSizes extends Query.Service<GetModuleSizes>()(
       ViewerClient.RequestFailed,
     ]),
     staleTime: "10 seconds",
-    success: ViewerClient.ShownModuleSizes,
+    success: ViewerApi.ShownLineCounts,
   }
 ) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const viewer = yield* ViewerClient.ViewerClient;
 
-      return ({ project }) => viewer.moduleSizes(project);
+      return ({ project }) => viewer.lineCounts(project);
     })
   );
 }

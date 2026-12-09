@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 
-import * as ModuleSizes from "./ModuleSizes.ts";
+import * as LineCounts from "./LineCounts.ts";
 import type * as PackageInventory from "./PackageInventory.ts";
 
 const inventory: typeof PackageInventory.PackageInventory.Type = {
@@ -34,9 +34,9 @@ const inventory: typeof PackageInventory.PackageInventory.Type = {
   ],
 };
 
-describe("ModuleSizes.derive", () => {
-  it("sizes each module with the test beside it", () => {
-    assert.deepStrictEqual(ModuleSizes.derive(inventory), {
+describe("LineCounts.derive", () => {
+  it("counts the lines of each module and of the test beside it", () => {
+    assert.deepStrictEqual(LineCounts.derive(inventory), {
       lines: 175,
       packages: [
         {

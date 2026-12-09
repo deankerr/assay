@@ -2,8 +2,8 @@ import { assert, describe, it } from "@effect/vitest";
 import * as DataStore from "@module-viewer/analysis/DataStore";
 import * as ProjectConfig from "@module-viewer/analysis/ProjectConfig";
 import * as ImportGraph from "@module-viewer/domain/ImportGraph";
+import * as LineCounts from "@module-viewer/domain/LineCounts";
 import * as ModuleDependencies from "@module-viewer/domain/ModuleDependencies";
-import * as ModuleSizes from "@module-viewer/domain/ModuleSizes";
 import * as PackageInventory from "@module-viewer/domain/PackageInventory";
 import * as ViewerApi from "@module-viewer/domain/ViewerApi";
 import {
@@ -159,8 +159,8 @@ describe("ViewerApi handlers", () => {
     return Effect.gen(function* () {
       const api = yield* client;
 
-      assert.deepStrictEqual(yield* api.GetModuleSizes({ project: "shop" }), {
-        data: ModuleSizes.derive(inventory),
+      assert.deepStrictEqual(yield* api.GetLineCounts({ project: "shop" }), {
+        data: LineCounts.derive(inventory),
         revision: "r1",
       });
       assert.deepStrictEqual(
@@ -172,7 +172,7 @@ describe("ViewerApi handlers", () => {
           module: "ViewerApi",
           project: "shop",
           revision: "r1",
-          view: "module-sizes",
+          view: "line-counts",
         },
         {
           module: "ViewerApi",
@@ -191,12 +191,10 @@ describe("ViewerApi handlers", () => {
       const api = yield* client;
 
       const unknown = yield* Effect.flip(
-        api.GetModuleSizes({ project: "nope" })
+        api.GetLineCounts({ project: "nope" })
       );
 
-      const blank = yield* Effect.flip(
-        api.GetModuleSizes({ project: "blank" })
-      );
+      const blank = yield* Effect.flip(api.GetLineCounts({ project: "blank" }));
 
       // The inventory of `half` is stored, but no import graph of the same
       // revision.
@@ -206,10 +204,10 @@ describe("ViewerApi handlers", () => {
 
       assert(unknown._tag === "ViewUnavailable");
       assert.strictEqual(unknown.project, "nope");
-      assert.strictEqual(unknown.view, "module-sizes");
+      assert.strictEqual(unknown.view, "line-counts");
 
       assert(blank._tag === "ViewUnavailable");
-      assert.strictEqual(blank.view, "module-sizes");
+      assert.strictEqual(blank.view, "line-counts");
       assert.isTrue(String.includes("package-inventory")(blank.reason));
 
       assert(half._tag === "ViewUnavailable");

@@ -13,7 +13,7 @@ export class GetModuleDependencies extends Query.Service<GetModuleDependencies>(
       ViewerClient.RequestFailed,
     ]),
     staleTime: "10 seconds",
-    success: ViewerClient.ShownModuleDependencies,
+    success: ViewerApi.ShownModuleDependencies,
   }
 ) {
   static readonly layer = this.toLayer(

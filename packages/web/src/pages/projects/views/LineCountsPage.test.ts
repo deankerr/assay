@@ -4,32 +4,35 @@ import { Component } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
-import { GetModuleSizes } from "../../queries/GetModuleSizes.ts";
-import * as fixtures from "../../services/ViewerClient.fixture.ts";
-import { ModuleSizesPageNoDeps } from "./ModuleSizesPage.ts";
+import { GetLineCounts } from "../../../queries/GetLineCounts.ts";
+import * as fixtures from "../../../services/ViewerClient.fixture.ts";
+import { LineCountsPageNoDeps } from "./LineCountsPage.ts";
 
-const ModuleSizesPageTest = ModuleSizesPageNoDeps.pipe(
-  Component.provide(GetModuleSizes.layer)
+const LineCountsPageTest = LineCountsPageNoDeps.pipe(
+  Component.provide(GetLineCounts.layer)
 );
 
 const stored = fixtures
-  .viewer({ moduleSizes: () => Effect.succeed(fixtures.moduleSizes) })
+  .viewer({ lineCounts: () => Effect.succeed(fixtures.lineCounts) })
   .pipe(Layer.provideMerge(TestHost.layer()));
 
 const nothingStored = fixtures
   .viewer()
   .pipe(Layer.provideMerge(TestHost.layer()));
 
-describe("ModuleSizesPage", () => {
-  it.effect("shows the revision the sizes were read at, and the totals", () =>
+describe("LineCountsPage", () => {
+  it.effect("names the view, its project and revision, and the totals", () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(ModuleSizesPageTest, {
+      const play = yield* HtmlPlay.make(LineCountsPageTest, {
         project: "shop",
       });
 
       yield* play
-        .expect(HtmlLocator.role("heading", { name: "Module sizes" }))
-        .toExist();
+        .expect(HtmlLocator.role("heading", { level: 1, name: "Line counts" }))
+        .toHaveAttribute("aria-current", "page");
+      yield* play
+        .expect(HtmlLocator.role("link", { name: "shop" }))
+        .toHaveAttribute("href", "/projects/shop");
       yield* play
         .expect(Locator.text("3f2a9c1"))
         .toHaveAttribute("title", fixtures.revision);
@@ -44,11 +47,11 @@ describe("ModuleSizesPage", () => {
 
   it.effect("lists each package's modules with their lines and a bar", () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(ModuleSizesPageTest, {
+      const play = yield* HtmlPlay.make(LineCountsPageTest, {
         project: "shop",
       });
 
-      yield* play.expect(Locator.className("sizes-package")).toHaveCount(2);
+      yield* play.expect(Locator.className("counts-package")).toHaveCount(2);
       yield* play
         .expect(
           Locator.and(Locator.tag("tbody"), Locator.attr("data-category", "1"))
@@ -71,7 +74,7 @@ describe("ModuleSizesPage", () => {
 
   it.effect("says why there is nothing to show, and how to analyse", () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(ModuleSizesPageTest, {
+      const play = yield* HtmlPlay.make(LineCountsPageTest, {
         project: "shop",
       });
 

@@ -1,5 +1,3 @@
-import * as ModuleDependencies from "@module-viewer/domain/ModuleDependencies";
-import * as ModuleSizes from "@module-viewer/domain/ModuleSizes";
 import * as ViewerApi from "@module-viewer/domain/ViewerApi";
 import { Context, Effect, Layer, Schema } from "effect";
 import { RpcClient } from "effect/rpc";
@@ -14,32 +12,24 @@ export class RequestFailed extends Schema.TaggedError<
   reason: Schema.String,
 }) {}
 
-// A view's data with the revision it was derived from, as `ViewerApi` sends it.
-const shown = <S extends Schema.Top>(data: S) =>
-  Schema.Struct({ data, revision: Schema.String });
-
-export const Projects = Schema.Array(ViewerApi.ProjectSummary);
-export const ShownModuleSizes = shown(ModuleSizes.ModuleSizes);
-
-export const ShownModuleDependencies = shown(
-  ModuleDependencies.ModuleDependencies
-);
-
 // All of the app's I/O. Queries capture it, so no component names it.
 export class ViewerClient extends Context.Service<
   ViewerClient,
   {
-    readonly listProjects: Effect.Effect<typeof Projects.Type, RequestFailed>;
-    moduleSizes(
+    readonly listProjects: Effect.Effect<
+      typeof ViewerApi.Projects.Type,
+      RequestFailed
+    >;
+    lineCounts(
       project: string
     ): Effect.Effect<
-      typeof ShownModuleSizes.Type,
+      typeof ViewerApi.ShownLineCounts.Type,
       ViewerApi.ViewUnavailable | RequestFailed
     >;
     moduleDependencies(
       project: string
     ): Effect.Effect<
-      typeof ShownModuleDependencies.Type,
+      typeof ViewerApi.ShownModuleDependencies.Type,
       ViewerApi.ViewUnavailable | RequestFailed
     >;
   }
@@ -63,9 +53,9 @@ export const layerHttp = Layer.effect(
         client
           .GetModuleDependencies({ project })
           .pipe(Effect.catchTag("RpcClientError", requestFailed)),
-      moduleSizes: (project) =>
+      lineCounts: (project) =>
         client
-          .GetModuleSizes({ project })
+          .GetLineCounts({ project })
           .pipe(Effect.catchTag("RpcClientError", requestFailed)),
     });
   })

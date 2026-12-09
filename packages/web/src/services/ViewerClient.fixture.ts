@@ -1,5 +1,5 @@
+import * as LineCounts from "@module-viewer/domain/LineCounts";
 import * as ModuleDependencies from "@module-viewer/domain/ModuleDependencies";
-import * as ModuleSizes from "@module-viewer/domain/ModuleSizes";
 import * as ViewerApi from "@module-viewer/domain/ViewerApi";
 import { DateTime, Effect, Layer } from "effect";
 
@@ -7,23 +7,29 @@ import * as ViewerClient from "./ViewerClient.ts";
 
 export const revision = "3f2a9c1d5e6b7a8091a2b3c4d5e6f708192a3b4c";
 
-export const projects: typeof ViewerClient.Projects.Type = [
+const result = (project: string, kind: string) => ({
+  input: revision,
+  kind,
+  project,
+  storedAt: DateTime.makeUnsafe("2026-12-09T14:32:05Z"),
+  version: 1,
+});
+
+// A project with everything stored, one with a result that only some views
+// read, and one that has not been analysed.
+export const projects: typeof ViewerApi.Projects.Type = [
   {
     name: "shop",
     results: [
-      {
-        input: revision,
-        kind: "import-graph",
-        project: "shop",
-        storedAt: DateTime.makeUnsafe("2026-12-09T14:32:05Z"),
-        version: 1,
-      },
+      result("shop", "import-graph"),
+      result("shop", "package-inventory"),
     ],
   },
+  { name: "docs", results: [result("docs", "package-inventory")] },
   { name: "blog", results: [] },
 ];
 
-export const moduleSizes: typeof ViewerClient.ShownModuleSizes.Type = {
+export const lineCounts: typeof ViewerApi.ShownLineCounts.Type = {
   data: {
     lines: 1480,
     packages: [
@@ -77,7 +83,7 @@ const checkout = "packages/web/src/Checkout.ts";
 
 // Checkout imports Order, which imports pricing and tax; those two import
 // each other.
-export const moduleDependencies: typeof ViewerClient.ShownModuleDependencies.Type =
+export const moduleDependencies: typeof ViewerApi.ShownModuleDependencies.Type =
   {
     data: {
       cycles: [[pricing, tax]],
@@ -148,8 +154,8 @@ export const viewer = (
     ViewerClient.ViewerClient,
     ViewerClient.ViewerClient.of({
       listProjects: Effect.succeed([]),
-      moduleDependencies: unavailable(ModuleDependencies.id),
-      moduleSizes: unavailable(ModuleSizes.id),
+      moduleDependencies: unavailable(ModuleDependencies.kind.id),
+      lineCounts: unavailable(LineCounts.kind.id),
       ...answers,
     })
   );

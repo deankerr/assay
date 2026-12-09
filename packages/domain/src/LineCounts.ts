@@ -1,10 +1,16 @@
 import { Array, Number, Option, Order, Record, Schema, pipe } from "effect";
 
 import * as SourceModule from "./internal/SourceModule.ts";
-import type * as PackageInventory from "./PackageInventory.ts";
+import * as PackageInventory from "./PackageInventory.ts";
+import * as ViewKind from "./ViewKind.ts";
 
-export const id = "module-sizes";
-export const title = "Module sizes";
+export const kind = ViewKind.make({
+  description:
+    "Lines of source and of tests in each module, grouped by package.",
+  id: "line-counts",
+  reads: [PackageInventory.kind.id],
+  title: "Line counts",
+});
 
 // A source file that is not a test.
 export const Module = Schema.Struct({
@@ -27,7 +33,7 @@ export const Package = Schema.Struct({
   testLines: Schema.Int,
 });
 
-export const ModuleSizes = Schema.Struct({
+export const LineCounts = Schema.Struct({
   lines: Schema.Int,
   packages: Schema.Array(Package),
   testLines: Schema.Int,
@@ -36,7 +42,7 @@ export const ModuleSizes = Schema.Struct({
 const lines = (items: ReadonlyArray<{ readonly lines: number }>) =>
   Number.sumAll(Array.map(items, (item) => item.lines));
 
-const sizePackage = (
+const countPackage = (
   pkg: typeof PackageInventory.Package.Type
 ): typeof Package.Type => {
   const tests = Array.filter(pkg.files, SourceModule.isTest);
@@ -68,11 +74,11 @@ const sizePackage = (
 
 export const derive = (
   inventory: typeof PackageInventory.PackageInventory.Type
-): typeof ModuleSizes.Type => {
+): typeof LineCounts.Type => {
   const packages = pipe(
     inventory.packages,
     Array.filter((pkg) => Array.isReadonlyArrayNonEmpty(pkg.files)),
-    Array.map(sizePackage)
+    Array.map(countPackage)
   );
 
   return {

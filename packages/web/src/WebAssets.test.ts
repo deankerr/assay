@@ -51,7 +51,7 @@ layer(Served)("WebAssets.layer", (it) => {
 
       expect(script.status).toBe(200);
       expect(script.contentType).toContain("javascript");
-      expect(script.body).toContain("ModuleSizesPage");
+      expect(script.body).toContain("LineCountsPage");
     })
   );
 
@@ -72,7 +72,7 @@ layer(Served)("WebAssets.layer", (it) => {
   it.effect("serves the shell at a deep link, and nothing else", () =>
     Effect.gen(function* () {
       const shell = yield* get("/");
-      const deep = yield* get("/projects/shop/module-dependencies");
+      const deep = yield* get("/projects/shop/views/module-dependencies");
       const rpc = yield* get("/rpc");
       const missing = yield* get("/assets/missing.js");
 
