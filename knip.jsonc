@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // The tsconfig plugin name is served by @effect/tsgo, not a package of its own.
+  "ignoreDependencies": ["@effect/language-service"],
+  "workspaces": {
+    ".": {},
+    "packages/*": {},
+  },
+}

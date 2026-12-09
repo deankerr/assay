@@ -1,0 +1,24 @@
+{
+  "name": "@module-viewer/domain",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./ImportGraph": "./src/ImportGraph.ts",
+    "./ModuleDependencies": "./src/ModuleDependencies.ts",
+    "./ModuleSizes": "./src/ModuleSizes.ts",
+    "./PackageInventory": "./src/PackageInventory.ts",
+    "./ResultEntry": "./src/ResultEntry.ts",
+    "./ResultKind": "./src/ResultKind.ts",
+    "./ViewerApi": "./src/ViewerApi.ts"
+  },
+  "scripts": {
+    "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "vitest": "catalog:"
+  }
+}

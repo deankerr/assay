@@ -1,0 +1,4 @@
+[install]
+# Packages published less than a day ago are not installed, so a compromised
+# release has time to be caught and pulled first.
+minimumReleaseAge = 86400
