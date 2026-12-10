@@ -10,51 +10,51 @@ Module names are two words where one would be an overloaded term (`DataStore`, n
 
 ## Layout
 
-Where a module lives says what kind of module it is. There are four kinds, and no directory holds two of them.
+The system has two sides that meet at the DataStore. One side reads a checkout and writes results. The other reads results and shows them. The Schemas of the results are the contract between them.
+
+```
+ checkout ──► AnalysisPipeline ──► DataStore ──► server ──► web
+              (reads, analyses)    (files)       (hands    (a view reads results,
+                                                  results   derives and draws)
+                                                  on)
+                      └─────────── results ───────────┘
+ └────────── apps/cli ───────────┘             └─ apps/server ─┘
+```
 
 ```
 apps/                  entry points: each composes what it runs, and nothing imports one
   cli/                 `analyze`: runs the AnalysisPipeline over a checkout
-  server/              serves ViewerApi and the web app over what is stored
+  server/              serves what is stored, and the web app. It knows no result and no view
   web/                 the browser app
+    views/             none to many: one module per view
 
 packages/
-  domain/              the terms the rest is written in, one module each:
-                       Project, Revision, SourceSnapshot, ResultKind, ResultEntry, ViewKind
+  domain/              the terms the rest is written in: Project, Revision, ResultKind, ResultEntry
+  results/             the contract: what each analysis stores (PackageInventory, ImportGraph)
 
-  analyses/            none to many: what an analysis produces, and the analysis
-  views/               none to many: a view's kind, its data and its derivation
-
-  project-config/      services, one module each: an interface with effects behind it,
-  project-source/      written against the terms and never against another service's
-  data-store/          internals
-  analysis-pipeline/
-  viewer-api/          the contract between the server and its clients
+  analysis-pipeline/   the writing side: the checkout reader and every analysis are its internals
+  data-store/          where the two sides meet
+  project-config/      the projects there are
+  viewer-api/          what the web app asks the server
 ```
 
-- **Terms** (`domain`) depend on `effect` alone. Everything else is written in them.
-- **None to many** (`analyses`, `views`) are pure. Adding an analysis or a view adds modules there, and no service changes its interface. `views` reads `analyses`, for the results a view is derived from.
-- **Services** are one package each, so a package's dependencies are exactly what that service needs. `ProjectSource` spawns git, `DataStore` reads and writes files, `ProjectConfig` reads the config file. A consumer imports a service for its interface, and an app provides the layer behind it.
-- **Apps** wire. `cli` provides a checkout and the files results are kept in. `server` provides the same files and never reads a checkout or runs an analysis. They share the data directory and nothing else, so neither needs the other to be running.
-- **The browser** is a constraint on single modules, not on the layout: what `web` imports must not reach server code. That is why an analysis is two modules, its result (`ImportGraph`) and its `run` (`ImportGraphAnalysis`), since the second needs oxc's parser and views read only the first.
-
-```
- module-viewer.jsonc ──► ProjectConfig ──────────────┬───────────────┐
-                                                     ▼               ▼
- checkout ──► ProjectSource ──► AnalysisPipeline ──► DataStore ──► ViewerApi handlers ──► web
-                                 (runs analyses)     (files)       (derive views)
-              └───────────── apps/cli ─────────────┘           └──── apps/server ────┘
-```
+- **Terms** (`domain`) depend on `effect` alone.
+- **The contract** (`results`) is Schemas and nothing else, so the browser can read it. A result's kind and version are in it; how the result is computed is not.
+- **The writing side** is one module, `AnalysisPipeline`. What it reads from a checkout is decided by what its analyses need, so reading and analysing are one package and not a seam between two. Inside it the analyses stay pure functions of what was read.
+- **The reading side** is a view: one module in `apps/web/src/views` that names the results it reads, derives what it shows from them and draws it. Nothing outside that module changes when a view is added, apart from the one list of views.
+- **Services** (`DataStore`, `ProjectConfig`, `AnalysisPipeline`) are one package each. A consumer imports a service for its interface, and an app provides the layer behind it.
+- **Apps** wire. `cli` provides the files results are kept in and runs the pipeline. `server` provides the same files and never reads a checkout or runs an analysis. They share the data directory and nothing else, so neither needs the other to be running.
+- **The browser** must not import server code. `web` reaches `domain`, `results` and `viewer-api`, none of which has any.
 
 ## Concepts
 
 - **Project:** a repository to be analysed, such as `iirc-network`.
 - **Revision:** what identifies the content of a project that was analysed. A name such as a branch resolves to a commit, and a commit never changes. A checkout with uncommitted changes is its commit and a hash of what was read (`Revision` in `domain` holds how one is written).
 - **Subject:** the thing a view is about: a project, package, module or symbol. Every subject has an address, so a view can link to any subject it shows.
-- **Analysis:** a pure function from source, or from other analyses' results, to a result with a Schema.
+- **Analysis:** what is true of the code at one revision. It needs the checkout, it may be costly, and its result is stored. Past the reading of the checkout it is a pure function, of what was read and of other analyses' results.
 - **Result kind:** the identity of what one analysis produces: an id, a version and the Schema of its results. A changed analysis takes a new version.
 - **Result:** what an analysis produced from one revision of a project. It is a cache entry, and can always be recomputed.
-- **View:** a question answered about a subject: the results it reads, a pure derivation of its data from them, and how that data is drawn.
+- **View:** what one screen shows about a subject: the results it reads, a pure derivation of its data from them, and how that data is drawn. It needs only stored results, it is cheap, and nothing of it is stored.
 - **View kind:** the identity of a view: an id, a title, what it shows, and the result kinds it reads.
 
 ## Proof of concept
@@ -68,7 +68,7 @@ The first version does one thing end to end: compute some data from a checkout, 
 
 Left for later, each behind an interface that already exists:
 
-- Reading a revision from git objects instead of the working tree (`ProjectSource`).
+- Reading a revision from git objects instead of the working tree (`AnalysisPipeline`).
 - Analysis on demand, progress streams and the receipts RPC (`ViewerApi`).
 - Per-file results keyed by blob id (`AnalysisPipeline`, `DataStore`).
 - Subjects smaller than a project.
@@ -82,17 +82,6 @@ This is the most flexible part of the system. It can read a config file, CLI fla
 - **Now:** it reads `module-viewer.jsonc`, decoded once through a Schema. Paths in the file are relative to the file. The file is parsed as JSON5, because the formatter writes trailing commas that strict JSONC does not allow.
 - The data directory is here only until it has a better owner.
 
-## ProjectSource
-
-Provides the input data of a project at a revision as a `SourceSnapshot`: the revision and the project's text files with their contents. A caller does not know whether that was read from git objects, an archive or a checkout.
-
-- **Now:** it reads the working tree of the checkout: the files git tracks, and new files it does not ignore. The revision of a clean tree is its `HEAD` commit. A tree with uncommitted changes gets a revision made from that commit and a hash of its content, so a revision always identifies what was read.
-- **Next:** git objects suit most analyses. `git ls-tree` gives the tree, `git cat-file --batch` the contents, and `git log` the history, all without touching the working tree.
-- Each file's git blob id is a content hash, which caching can use for free (see [AnalysisPipeline](#analysispipeline)).
-- Some analyses need a real checkout. The `effect-tsgo` language service, for example, needs installed dependencies. For those, ProjectSource could provide a worktree.
-- Uncommitted changes could be a revision of their own. `git hash-object` gives working-tree files the same kind of id, so their per-file results still cache.
-- A snapshot holds every file's content in memory. That is fine for the projects in view, and a large one would need contents read on demand.
-
 ## DataStore
 
 Stores and retrieves results. A result is addressed by its kind, the project and the revision it was computed from, and is encoded and decoded through the kind's Schema. Nothing outside it knows where or how results are kept.
@@ -105,53 +94,62 @@ Stores and retrieves results. A result is addressed by its kind, the project and
 
 ## AnalysisPipeline
 
-Brings a project's results up to date for its current revision: it takes a snapshot from ProjectSource, returns what DataStore already has, computes the rest, and reports which was which.
+Reads a project's git checkout and brings its results up to date for the revision the checkout is at: it returns what DataStore already has, computes the rest, and reports which was which. It is the whole of the writing side, and its interface is one function, `run(project)`.
 
-- An analysis is two modules in `analyses`: its result, with the kind and Schema that views read (`ImportGraph`), and a pure `run` from a snapshot, and from the results of the analyses it reads, to that result (`ImportGraphAnalysis`).
-- It runs for a project the caller has already resolved, so it needs ProjectSource and DataStore and knows nothing of the config.
-- **Now:** the pipeline names its analyses and passes each the results it reads. There are two, so there is no dependency graph yet.
+Its internals, in `AnalysisPipeline/`:
+
+- **`Checkout`** reads the working tree into a `SourceSnapshot`: the revision, and the text files git tracks or does not ignore, with their contents. It spawns git, without optional locks so that it only reads. The revision of a clean tree is its `HEAD` commit. A tree with uncommitted changes gets a revision made from that commit and a hash of its content, so a revision always identifies what was read.
+- **One module per analysis** (`PackageInventoryAnalysis`, `ImportGraphAnalysis`), each a pure `run` from the snapshot, and from the results of the analyses it reads, to a result in `results`. Their tests build a snapshot as a literal and need no checkout.
+
+What is read and how it is analysed are one design. A new analysis that needs something else from the checkout, such as history or installed dependencies, reads it here, beside the analysis that uses it. There is one way to read a project, so there is no interface for swapping it.
+
+- It runs for a project the caller has already resolved, so it needs DataStore and knows nothing of the config.
+- **Now:** the pipeline names its analyses and passes each the results it reads. There are two, so there is no dependency graph yet. It reads the whole tree before asking DataStore anything, though a clean checkout whose results are all stored would need only its commit.
 - **Next:** an analysis declares its inputs, and the pipeline works out the order. It answers "the result of analysis A on project P at revision R" on demand.
-- Per-file analyses can be keyed by blob id instead of commit. Walking through history then recomputes only the files that changed, and a new analysis applies to old commits at the same cost.
+- Git objects suit most analyses: `git ls-tree` gives the tree, `git cat-file --batch` the contents, and `git log` the history, all without touching the working tree. Each file's blob id is a content hash, so per-file analyses can be keyed by it instead of by commit. Walking through history then recomputes only the files that changed, and a new analysis applies to old commits at the same cost.
 - History is the exception, because its input is the commit graph up to R, not the tree.
+- A snapshot holds every file's content in memory, and leaves out binaries and files over 1 MiB without telling the analyses. That is fine for the projects in view.
 - Analyses:
   - **PackageInventory** (now): packages and their `exports`, source files and line counts.
   - **ImportGraph** (now): import and re-export statements with their resolved targets, imported names and whether they are type-only, using oxc's parser. Relative specifiers and the project's own packages are resolved here; `oxc-resolver` can take over when a project needs more.
   - **Symbols:** each module's declarations, exports and re-exports.
   - **History:** per-file changes following renames, and which files change together.
 - **Lenses** are analyses about one project's conventions. The first is this template's module rules: a module and its private directory, imports that reach into another module's private directory, and `exports` against top-level modules.
-- **Later:** an Effect lens covering services, layers, schemas, errors and HttpApi endpoints, read through the `effect-tsgo` language service.
+- **Later:** an Effect lens covering services, layers, schemas, errors and HttpApi endpoints, read through the `effect-tsgo` language service, which needs a checkout with installed dependencies.
 
 ## Views
 
-A view is a module in `views` with a `kind` (a `ViewKind`), the Schema of its data, and a pure `derive` from the results it reads to that data. How it is drawn is a page in `web`.
+A view is one module in `apps/web/src/views`, such as `LineCounts`. The module exports its `kind` (a `ViewKind`: an id, a title, what it shows and the result kinds it reads), the query that loads its data, and its page. Its private directory holds the pure `derive` from the results it reads to the data it shows, and whatever else it draws with.
+
+The page drives everything down to the read: it asks for the results it needs, derives from them in the browser and draws. Deriving and drawing are one concern, written together.
 
 - **Now:** `LineCounts` (from PackageInventory) and `ModuleDependencies` (from PackageInventory and ImportGraph).
-- `ViewerApi.views` is the one list of the views there are. The web app reads it for the addresses a view can have and for a project's list of views, and it does not compile until a page draws each kind in the list.
-- Adding a view is a module in `views`, an entry in that list with its request, a handler of a few lines in `server`, and a page with its query in `web`.
-- A view is derived from results of one revision. `ViewKind.available` is the one rule for whether a view can be shown and at which revision: the newest that has every kind the view reads, at the kind's current version. The server and the web app both use it, so a link to a view is never offered for something the server will not serve.
-- What a view reads is still written twice: in its kind, and as the reads its handler passes to `derive`. A read of a kind that is not in the list fails when it is asked for, not when it compiles.
-- **Next:** a view that carries its `derive` with its kind, so its handler is generic and the reads are written once.
-- Pairing one derivation with one view is simplest to reason about, but risks duplication. Derivations shared by several views may become a concept of their own.
-- Because the derivation is pure, it can run on the server or in the browser. It runs on the server for now, in the ViewerApi handlers.
+- **A result or a view?** A computation that needs the checkout is an analysis. One that is too slow to redo for each page, or that several views want, is a stored result, which an analysis can compute from other results. Anything else belongs to the view.
+- `Views` is the one list of the views there are. The project pages list from it, the app finds a view's page in it by the id in the address, and it does not compile until every listed view has a page. Adding a view is its module and its two lines there.
+- A view is derived from results of one revision. `ViewKind.available` is the one rule for whether a view can be shown and at which revision: the newest that has every kind the view reads, at the kind's current version. The project pages and the loading of a view both use it, so a link to a view is never offered for something that cannot be shown.
+- `ViewData` is what every view's query shares: it finds the project, takes the revision from `ViewKind.available`, reads the results at it and decodes each as its kind. A view that no revision can show fails with `ViewUnavailable`, which names the kinds that are missing, and a project that is not configured with `ProjectUnknown`.
+- What a view reads is still written twice: in its kind, and as the reads its query makes. A read of a kind that is not in the list fails when it is asked for, not when it compiles.
+- The browser downloads each result a view reads in full. The largest so far is about 100 KB. A view over a result too large for that can have a request of its own, as an exception.
 - **Pure** does not mean slow to compute. Derived numbers such as fan-in, depth and cycles are computed when read and never stored, so they cannot fall out of step with their source. Effect's `Graph` module does the graph work.
 
 ## ViewerApi
 
-An Effect RPC group between the server and its clients, in a package of its own so that the browser depends on the contract and not on what serves it. Its handlers are in `apps/server`. They wire: every view goes through one `show`, which checks the project, takes the revision from `ViewKind.available`, reads the results at it from DataStore, derives, and returns the data with the revision it came from.
+An Effect RPC group between the server and the web app, in a package of its own so that the browser depends on the contract and not on what serves it. It is the read side of DataStore, with the list of projects. Its handlers are in `apps/server` and only wire.
 
-- **Now:** `ListProjects`, with what is stored for each, and one request per view. A view that no revision can show fails with `ViewUnavailable`, which names the kinds that are missing, and a project that is not configured with `ProjectUnknown`. The client writes the sentence.
+- **Now:** `ListProjects`, with what is stored for each, and `ReadResult`, which gives one stored result as JSON, by the id and version of its kind, the project and the revision. The server does not decode a result or know its kind. The web app decodes it through the kind's Schema, as DataStore does when it reads a file (`ResultKind.json` is the one codec for both).
+- Adding an analysis or a view changes neither the contract nor the server.
 - The contract carries its own mount point: the path, HTTP as the protocol, and the serialization, so the server and every client agree.
-- **Next:** view data by project, revision, view and subject, progress streamed while the AnalysisPipeline works, and receipts.
+- **Next:** analysis asked for from the web app, with progress streamed while the AnalysisPipeline works, and receipts.
 - The CLI and, later, an MCP server (`effect/ai`'s `McpServer`) can use the same contract.
 
 ## WebApp
 
-An `effect/ui` app using the kit's unstyled, accessible components, served by an Effect HTTP server. In `effect/ui`, components are Schemas with pure `init`, `update` and `view`. It reads ViewerApi through `effect/ui` queries.
+An `effect/ui` app using the kit's unstyled, accessible components, served by an Effect HTTP server. In `effect/ui`, components are Schemas with pure `init`, `update` and `view`. It reads ViewerApi through `effect/ui` queries, and `ViewerClient` is all of its I/O.
 
 - **Now:** three kinds of page, one for each thing there can be none or many of, with the address saying which:
   - `/` lists the projects.
   - `/projects/:project` lists a project's views and its stored data.
-  - `/projects/:project/views/:view` is one view of a project.
+  - `/projects/:project/views/:view` is one view of a project. An id that is no view's is a page not found.
 - Every page draws itself in a `PageFrame`: a bar with a breadcrumb `Trail` from the projects down to the page, and below it the only part that scrolls. Each crumb above the page is a link, and the page itself is the heading. A view's page (`ViewFrame`) adds the revision and a summary to the bar.
 - Every list is a `Listing` and says so with a `Notice` when it is empty, so the three read alike.
 - Both views are drawn as our own HTML and SVG, styled by tokens.
@@ -180,11 +178,11 @@ Two processes, each an Effect CLI command, which share the config file and the d
 
 - **`apps/cli`** (`bun run viewer`): `analyze <project>` resolves the project, runs the AnalysisPipeline and prints its report. Its log goes to stderr, which leaves stdout to the report.
 - **`apps/server`** (`bun run serve`): an HTTP server with ViewerApi at its own path and the web app at every other address.
-- **Next:** `show` a subject as Markdown for agents, and analysis asked for by the server, which is when it would provide ProjectSource and the AnalysisPipeline too.
+- **Next:** `show` a subject as Markdown for agents, and analysis asked for by the server, which is when it would provide the AnalysisPipeline too.
 
 ## Receipts
 
-Every module logs the actions it takes, with what they acted on: what ProjectSource read, what the AnalysisPipeline computed or found in DataStore, what the server served, and what failed and why.
+Every module logs the actions it takes, with what they acted on: what the AnalysisPipeline read from a checkout and computed or found in DataStore, what the server listed and read, and what failed and why.
 
 - An action is one `Effect.logInfo` line, annotated with `module` and with what it acted on, such as `project`, `revision` and `kind`. A module's functions are `Effect.fn("Module.function")` spans.
 - **Now:** the lines go to the console of the process that wrote them, and nothing keeps them.
@@ -198,15 +196,17 @@ Every module logs the actions it takes, with what they acted on: what ProjectSou
 - matching each test to its module;
 - the `effect-tsgo` language-service client that reads service and layer types by hover.
 
-Its view code is tightly coupled to its analysis, which is the opposite of this design.
+Its view code is tightly coupled to its analysis. Here the two meet only at stored results.
 
 ## Open questions
 
-- How ProjectSource reads a revision: git objects, archives or worktrees, and when each one.
+- How a revision is read: the working tree as now, git objects or worktrees, and when each one.
 - How analyses that need installed dependencies get a checkout.
+- Whether an analysis should be told what the snapshot left out.
 - How an analysis declares its inputs, so that the pipeline need not name each one.
 - DataStore's address design beyond one revision per result, how it clears old entries, and whether `entries` needs an index once reading every stored file is too slow.
-- Where a view's derivation runs, and whether a view's request, handler and query can be derived from its kind instead of written per view.
+- Whether a view's reads can be written once, so that its kind and its query cannot disagree.
+- When a result is large enough that a view should not download it whole.
 - ProjectConfig's input format, and where the data directory belongs.
 - Whether the receipts need to outlast the console.
 - The dev setup: Bun's bundler as now, or Vite for hot reloading and server rendering.
