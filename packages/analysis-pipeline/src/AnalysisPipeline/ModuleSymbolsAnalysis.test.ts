@@ -9,6 +9,7 @@ const written = (origin: typeof ModuleSymbols.Origin.Type) =>
   Match.value(origin).pipe(
     Match.tag("Call", ({ callee }) => `Call ${callee}`),
     Match.tag("Reference", ({ name }) => `Reference ${name}`),
+    Match.tag("Literal", ({ type }) => `Literal ${type}`),
     Match.orElse(({ _tag }) => _tag)
   );
 
@@ -74,7 +75,7 @@ namespace Internal {
 declare module "elsewhere" {}
 `),
       [
-        "+ const limit 2-2 Literal",
+        "+ const limit 2-2 Literal number",
         "- let count 3-3",
         "+ function total 5-9",
         "- class Local 10-10",
@@ -102,6 +103,12 @@ const named = function () {};
 const defaults = { size: 1 } satisfies Options;
 const pattern = /x/u;
 const label = \`order\`;
+const name = "order";
+const offset = -1;
+const big = 10n;
+const on = true;
+const nothing = null;
+const not = !on;
 const alias = Order;
 const empty = Orders.empty;
 const list = [1, 2];
@@ -118,13 +125,19 @@ const chained = start(1).then.done();
         "- const add 9-9 Function",
         "- const named 10-10 Function",
         "- const defaults 11-11 Object",
-        "- const pattern 12-12 Literal",
-        "- const label 13-13 Literal",
-        "- const alias 14-14 Reference Order",
-        "- const empty 15-15 Reference Orders.empty",
-        "- const list 16-16 Other",
-        "- const picked 17-17 Other",
-        "- const chained 18-18 Call start",
+        "- const pattern 12-12 Literal regexp",
+        "- const label 13-13 Literal string",
+        "- const name 14-14 Literal string",
+        "- const offset 15-15 Literal number",
+        "- const big 16-16 Literal bigint",
+        "- const on 17-17 Literal boolean",
+        "- const nothing 18-18 Literal null",
+        "- const not 19-19 Other",
+        "- const alias 20-20 Reference Order",
+        "- const empty 21-21 Reference Orders.empty",
+        "- const list 22-22 Other",
+        "- const picked 23-23 Other",
+        "- const chained 24-24 Call start",
       ]
     );
   });
@@ -150,7 +163,7 @@ class Special extends Base {}
 const { c, d: [e, ...f], ...g } = source;
 `),
       [
-        "+ const a 1-2 Literal",
+        "+ const a 1-2 Literal number",
         "+ const b 1-2 Call make",
         "- const c 3-3",
         "- const e 3-3",
@@ -174,9 +187,9 @@ export * from "./other.ts";
         ["src/other.ts"]
       ),
       [
-        "+ const a 1-1 Literal",
-        "+ const b 2-2 Literal",
-        "- const c 3-3 Literal",
+        "+ const a 1-1 Literal number",
+        "+ const b 2-2 Literal number",
+        "- const c 3-3 Literal number",
         "+ type T 4-4",
       ]
     );
@@ -197,7 +210,7 @@ export * from "./other.ts";
       symbolsOf(`const thing = 1;
 export default thing;
 `),
-      ["- const thing 1-1 Literal"]
+      ["- const thing 1-1 Literal number"]
     );
   });
 

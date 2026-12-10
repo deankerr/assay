@@ -113,7 +113,9 @@ const symbols: typeof ModuleSymbols.ModuleSymbols.Type = {
           origin: call("Effect.fn"),
         }),
         symbol("round", "const", [92, 95], { origin: { _tag: "Function" } }),
-        symbol("defaults", "const", [97, 101], { origin: { _tag: "Object" } }),
+        symbol("defaults", "const", [1097, 1101], {
+          origin: { _tag: "Object" },
+        }),
       ],
     },
     {
@@ -225,7 +227,7 @@ const pipeline = Layer.effect(
           results: [
             { kind: "package-inventory", outcome: "computed", version: 1 },
             { kind: "import-graph", outcome: "computed", version: 1 },
-            { kind: "module-symbols", outcome: "computed", version: 1 },
+            { kind: "module-symbols", outcome: "computed", version: 2 },
           ],
           revision: analysedRevision,
         };

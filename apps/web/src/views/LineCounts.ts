@@ -95,7 +95,7 @@ const ModuleRow = <M>(h: Html.H<M>, module: Module, max: number) =>
     .key(module.path)
     .class("counts-module")
     .children(
-      h.th.attrs({ scope: "row", title: module.path }).children(module.name),
+      h.th.attr("scope", "row").children(module.name),
       h.td(module.public && h.span.class("tag").children("public")),
       Lines(h, module.lines),
       Lines(h, module.testLines),

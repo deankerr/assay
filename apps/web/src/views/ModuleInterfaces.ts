@@ -82,9 +82,16 @@ const SymbolRow = (
     .attr("data-side", side)
     .children(
       h.th.attr("scope", "row").children(symbol.name),
-      h.td.class("interfaces-kind").children(symbol.kind),
-      h.td.class("interfaces-made").children(symbol.madeWith),
-      h.td.class("number").children(count(symbol.line)),
+      h.td
+        .class("interfaces-kind")
+        .attr("data-kind", symbol.kind)
+        .children(symbol.kind),
+      h.td
+        .class("interfaces-made")
+        .attr("data-written", symbol.madeWith.asWritten ? "" : undefined)
+        .children(symbol.madeWith.text),
+      // A place in the file, not an amount, so it is not grouped by thousands.
+      h.td.class("number").children(`${symbol.line}`),
       h.td.class("number").children(count(symbol.lines))
     );
 
@@ -96,7 +103,7 @@ const ModuleRows = (h: Html.H<Message>, module: Module, open: boolean) => [
     .class("interfaces-module")
     .children(
       h.th
-        .attrs({ scope: "row", title: module.path })
+        .attr("scope", "row")
         .children(
           h.span.class("interfaces-module-name").children(module.name),
           module.public && h.span.class("tag").children("public")

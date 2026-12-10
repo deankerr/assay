@@ -64,7 +64,9 @@ const symbols: typeof ModuleSymbols.ModuleSymbols.Type = {
           kind: "class",
           origin: { _tag: "Reference", name: "Base" },
         }),
-        symbol("limit", [32, 32], { origin: { _tag: "Literal" } }),
+        symbol("limit", [32, 32], {
+          origin: { _tag: "Literal", type: "number" },
+        }),
         symbol("defaults", [34, 36], { origin: { _tag: "Object" } }),
         symbol("odd", [38, 38], { origin: { _tag: "Other" } }),
       ],
@@ -82,7 +84,7 @@ const written = (declared: ReadonlyArray<typeof Interfaces.Declared.Type>) =>
   Array.map(
     declared,
     ({ kind, line, lines, madeWith, name }) =>
-      `${kind} ${name} @${line} ${lines} [${madeWith}]`
+      `${kind} ${name} @${line} ${lines} [${madeWith.asWritten ? "=" : ""}${madeWith.text}]`
   );
 
 describe("Interfaces.derive", () => {
@@ -100,13 +102,13 @@ describe("Interfaces.derive", () => {
     const [order] = Array.flatMap(interfaces.packages, (pkg) => pkg.modules);
 
     assert.deepStrictEqual(written(order?.exported ?? []), [
-      "const Order @10 15 [Schema.Struct]",
+      "const Order @10 15 [=Schema.Struct]",
       "type Order @25 1 []",
-      "class NotFound @27 4 [Base]",
+      "class NotFound @27 4 [=Base]",
     ]);
     assert.deepStrictEqual(written(order?.local ?? []), [
       "const helper @5 5 [function]",
-      "const limit @32 1 [literal]",
+      "const limit @32 1 [number]",
       "const defaults @34 3 [object]",
       "const odd @38 1 []",
     ]);

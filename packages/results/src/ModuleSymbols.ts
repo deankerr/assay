@@ -13,8 +13,18 @@ export const Origin = Schema.Union([
   Schema.TaggedStruct("Call", { callee: Schema.String }),
   // A function expression or an arrow function.
   Schema.TaggedStruct("Function", {}),
-  // A string, number, bigint, boolean, null, regular expression or template.
-  Schema.TaggedStruct("Literal", {}),
+  // A value written out. A template is a string, and a number or bigint keeps
+  // its type under a sign.
+  Schema.TaggedStruct("Literal", {
+    type: Schema.Literals([
+      "bigint",
+      "boolean",
+      "null",
+      "number",
+      "regexp",
+      "string",
+    ]),
+  }),
   Schema.TaggedStruct("Object", {}),
   // Another name alone, such as `defaults` or `Order.empty`.
   Schema.TaggedStruct("Reference", { name: Schema.String }),
@@ -70,5 +80,5 @@ export const ModuleSymbols = Schema.Struct({
 export const kind = ResultKind.make({
   id: "module-symbols",
   schema: ModuleSymbols,
-  version: 1,
+  version: 2,
 });

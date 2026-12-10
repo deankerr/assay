@@ -17,6 +17,10 @@ const analysed = fixtures.served.pipe(Layer.provideMerge(TestHost.layer()));
 
 const row = (name: RegExp) => HtmlLocator.role("row", { name });
 
+// What in a symbol's row carries an attribute.
+const within = (name: RegExp, attribute: string, value?: string) =>
+  Locator.inside(row(name), Locator.attr(attribute, value));
+
 const local = (module: string, count: number) =>
   HtmlLocator.role("button", { name: `${count} local in ${module}` });
 
@@ -34,7 +38,7 @@ describe("ModuleInterfaces page", () => {
         .toHaveAttribute("aria-current", "page");
       yield* play
         .expect(Locator.text("3f2a9c1"))
-        .toHaveAttribute("title", fixtures.revision);
+        .toHaveAttribute("data-revision", fixtures.revision);
       yield* play
         .expect(Locator.text("4 modules · 7 exported · 3 local"))
         .toExist();
@@ -59,7 +63,8 @@ describe("ModuleInterfaces page", () => {
         );
       yield* play
         .expect(HtmlLocator.role("rowheader", { name: /^Order\/pricing/u }))
-        .toHaveAttribute("title", "packages/core/src/Order/pricing.ts");
+        .toExist();
+      yield* play.expect(Locator.attr("title")).toBeAbsent();
       yield* play.expect(Locator.className("interfaces-module")).toHaveCount(4);
       yield* play
         .expect(row(/^Order\s*public/u))
@@ -73,6 +78,25 @@ describe("ModuleInterfaces page", () => {
       yield* play.expect(row(/^Tax/u)).toHaveText(/interface\s*1\s*4/u);
       yield* play.expect(row(/^rate/u)).toHaveText(/const\s*Rates\.standard/u);
       yield* play.expect(row(/^price/u)).toHaveText(/const\s*function/u);
+    }).pipe(Effect.provide(analysed))
+  );
+
+  it.effect("tells the kinds apart, and what is written from our words", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ModuleInterfacesPageTest, {
+        project: "shop",
+      });
+
+      yield* play
+        .expect(within(/^OrderNotFound/u, "data-kind", "class"))
+        .toHaveText("class");
+      yield* play
+        .expect(within(/^Tax/u, "data-kind", "interface"))
+        .toHaveText("interface");
+      yield* play
+        .expect(within(/^total/u, "data-written"))
+        .toHaveText("Effect.fn");
+      yield* play.expect(within(/^price/u, "data-written")).toBeAbsent();
     }).pipe(Effect.provide(analysed))
   );
 
@@ -101,6 +125,7 @@ describe("ModuleInterfaces page", () => {
       yield* play
         .expect(row(/^defaults/u))
         .toHaveAttribute("data-side", "local");
+      yield* play.expect(row(/^defaults/u)).toHaveText(/object\s*1097\s*5/u);
       yield* play.expect(row(/^Row/u)).toBeAbsent();
 
       yield* play.click(local("Order", 2));

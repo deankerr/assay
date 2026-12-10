@@ -30,7 +30,7 @@ describe("LineCounts page", () => {
         .toHaveAttribute("href", "/projects/shop");
       yield* play
         .expect(Locator.text("3f2a9c1"))
-        .toHaveAttribute("title", fixtures.revision);
+        .toHaveAttribute("data-revision", fixtures.revision);
       yield* play
         .expect(Locator.text("2 packages · 4 modules · 1,505 lines"))
         .toExist();
@@ -54,7 +54,8 @@ describe("LineCounts page", () => {
         .toHaveText(/@shop\/core\s*packages\/core\s*1,265\s*300\s*3 modules/u);
       yield* play
         .expect(HtmlLocator.role("rowheader", { name: "Order/pricing" }))
-        .toHaveAttribute("title", "packages/core/src/Order/pricing.ts");
+        .toExist();
+      yield* play.expect(Locator.attr("title")).toBeAbsent();
       yield* play
         .expect(Locator.text("public", { exact: true }))
         .toHaveCount(2);

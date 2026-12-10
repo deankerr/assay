@@ -1,5 +1,5 @@
 import type * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
-import { Array, Option, String, pipe } from "effect";
+import { Array, Option, Predicate, String, pipe } from "effect";
 import { parseSync } from "oxc-parser";
 import type {
   BindingPattern,
@@ -79,6 +79,28 @@ const called = (head: Option.Option<string>): Origin =>
     onSome: (callee) => ({ _tag: "Call", callee }),
   });
 
+const literalType = (
+  literal: Extract<Expression, { readonly type: "Literal" }>
+): Extract<Origin, { readonly _tag: "Literal" }>["type"] => {
+  if ("regex" in literal) {
+    return "regexp";
+  }
+
+  if ("bigint" in literal) {
+    return "bigint";
+  }
+
+  if (Predicate.isString(literal.value)) {
+    return "string";
+  }
+
+  if (Predicate.isNumber(literal.value)) {
+    return "number";
+  }
+
+  return Predicate.isBoolean(literal.value) ? "boolean" : "null";
+};
+
 const originOf = (expression: Expression): Origin => {
   const inner = unwrapped(expression);
 
@@ -97,8 +119,25 @@ const originOf = (expression: Expression): Origin => {
     return { _tag: "Function" };
   }
 
-  if (inner.type === "Literal" || inner.type === "TemplateLiteral") {
-    return { _tag: "Literal" };
+  if (inner.type === "TemplateLiteral") {
+    return { _tag: "Literal", type: "string" };
+  }
+
+  if (inner.type === "Literal") {
+    return { _tag: "Literal", type: literalType(inner) };
+  }
+
+  // A number is still written out under its sign.
+  if (
+    inner.type === "UnaryExpression" &&
+    (inner.operator === "-" || inner.operator === "+")
+  ) {
+    const signed = originOf(inner.argument);
+
+    return signed._tag === "Literal" &&
+      (signed.type === "number" || signed.type === "bigint")
+      ? signed
+      : { _tag: "Other" };
   }
 
   if (inner.type === "ObjectExpression") {

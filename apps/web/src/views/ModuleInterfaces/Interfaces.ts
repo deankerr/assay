@@ -10,11 +10,12 @@ export const Declared = Schema.Struct({
   line: Schema.Int,
   // Of the whole declaration.
   lines: Schema.Int,
-  // What it is made with, as written or in a word: the function a variable's
-  // value is built by calling, the name it stands for, the class a class
-  // extends, or `function`, `literal` or `object`. Empty when there is
+  // What it is made with. As written in the source: the function a
+  // variable's value is built by calling, the name it stands for, or what a
+  // class extends. Or in a word of ours: `function`, `object`, or the type of
+  // a value that is written out, such as `string`. Empty when there is
   // nothing to say.
-  madeWith: Schema.String,
+  madeWith: Schema.Struct({ asWritten: Schema.Boolean, text: Schema.String }),
   name: Schema.String,
 });
 
@@ -46,15 +47,18 @@ export const Interfaces = Schema.Struct({
   packages: Schema.Array(Package),
 });
 
-const madeWith = (origin: typeof ModuleSymbols.Origin.Type): string =>
+const written = (text: string) => ({ asWritten: true, text });
+const worded = (text: string) => ({ asWritten: false, text });
+
+const madeWith = (origin: typeof ModuleSymbols.Origin.Type) =>
   Match.value(origin).pipe(
     Match.tagsExhaustive({
-      Call: ({ callee }) => callee,
-      Function: () => "function",
-      Literal: () => "literal",
-      Object: () => "object",
-      Other: () => "",
-      Reference: ({ name }) => name,
+      Call: ({ callee }) => written(callee),
+      Function: () => worded("function"),
+      Literal: ({ type }) => worded(type),
+      Object: () => worded("object"),
+      Other: () => worded(""),
+      Reference: ({ name }) => written(name),
     })
   );
 
@@ -65,7 +69,7 @@ const declared = (
   line: symbol.line,
   lines: symbol.endLine - symbol.line + 1,
   madeWith: Option.match(symbol.origin, {
-    onNone: () => "",
+    onNone: () => worded(""),
     onSome: madeWith,
   }),
   name: symbol.name,

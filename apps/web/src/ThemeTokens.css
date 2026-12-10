@@ -33,6 +33,17 @@
   --color-category-8: #ec4647;
   --color-category-other: #8f8f8f;
 
+  /*
+   * Colour: the kinds of symbol, as text on a surface. A variable has none
+   * and takes the muted foreground.
+   */
+  --color-symbol-function: #6a3fd0;
+  --color-symbol-class: #b4540a;
+  --color-symbol-interface: #007a66;
+  --color-symbol-type: #0b6fa8;
+  --color-symbol-enum: #b0327a;
+  --color-symbol-namespace: #4d7a00;
+
   /* Spacing */
   --space-0-5: 0.125rem;
   --space-1: 0.25rem;
@@ -101,5 +112,12 @@
     --color-category-7: #9887ef;
     --color-category-8: #eb6263;
     --color-category-other: #7a7a7a;
+
+    --color-symbol-function: #a996f5;
+    --color-symbol-class: #f0934f;
+    --color-symbol-interface: #2fc4a5;
+    --color-symbol-type: #56b4e9;
+    --color-symbol-enum: #ee7fac;
+    --color-symbol-namespace: #93c43c;
   }
 }

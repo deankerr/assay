@@ -111,15 +111,44 @@
   }
 
   /* What the module keeps to itself is told apart from what it exports. */
-  &[data-side="local"] :is(th, td) {
+  &[data-side="local"] :is(th, td):not(.interfaces-kind) {
     color: var(--color-muted-foreground);
   }
 }
 
-.interfaces-kind {
+/*
+ * A variable is most of what there is, so it recedes and every other kind
+ * takes its own colour. A local symbol keeps the colour of its kind.
+ */
+.interfaces-symbol .interfaces-kind {
   color: var(--color-muted-foreground);
+
+  &[data-kind="function"] {
+    color: var(--color-symbol-function);
+  }
+
+  &[data-kind="class"] {
+    color: var(--color-symbol-class);
+  }
+
+  &[data-kind="interface"] {
+    color: var(--color-symbol-interface);
+  }
+
+  &[data-kind="type"] {
+    color: var(--color-symbol-type);
+  }
+
+  &[data-kind="enum"] {
+    color: var(--color-symbol-enum);
+  }
+
+  &[data-kind="namespace"] {
+    color: var(--color-symbol-namespace);
+  }
 }
 
-.interfaces-made {
+/* What is copied from the source reads as code, and a word of ours does not. */
+.interfaces-made[data-written] {
   font-family: var(--font-mono);
 }

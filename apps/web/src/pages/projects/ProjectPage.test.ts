@@ -72,11 +72,11 @@ describe("ProjectPage", () => {
       yield* play
         .expect(HtmlLocator.role("row", { name: /^3f2a9c1/u }))
         .toHaveText(
-          /import-graph v1\s*package-inventory v1\s*module-symbols v1\s*2026-12-09 14:32 UTC/u
+          /import-graph v1\s*package-inventory v1\s*module-symbols v2\s*2026-12-09 14:32 UTC/u
         );
       yield* play
         .expect(Locator.text("3f2a9c1"))
-        .toHaveAttribute("title", fixtures.revision);
+        .toHaveAttribute("data-revision", fixtures.revision);
     }).pipe(Effect.provide(stored))
   );
 
@@ -120,7 +120,7 @@ describe("ProjectPage", () => {
       yield* play
         .expect(HtmlLocator.role("row", { name: /^9c1d5e6/u }))
         .toHaveText(
-          /import-graph v1\s*package-inventory v1\s*module-symbols v1/u
+          /import-graph v1\s*package-inventory v1\s*module-symbols v2/u
         );
       yield* play
         .expect(view("Module dependencies"))
@@ -150,7 +150,7 @@ describe("ProjectPage", () => {
 
       yield* play.click(button("Analyse"));
       yield* play
-        .expect(Locator.attr("title", fixtures.analysedRevision))
+        .expect(Locator.attr("data-revision", fixtures.analysedRevision))
         .toHaveText("9c1d5e6");
       yield* play.click(button("Delete revision 3f2a9c1"));
 

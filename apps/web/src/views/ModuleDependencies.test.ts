@@ -39,7 +39,7 @@ describe("ModuleDependencies page", () => {
 
       yield* play
         .expect(Locator.text("3f2a9c1"))
-        .toHaveAttribute("title", fixtures.revision);
+        .toHaveAttribute("data-revision", fixtures.revision);
       yield* play
         .expect(Locator.text("4 modules · 5 dependencies · 1 cycle"))
         .toExist();

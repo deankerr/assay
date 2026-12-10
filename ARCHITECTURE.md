@@ -113,7 +113,7 @@ What is read and how it is analysed are one design. A new analysis that needs so
 - Analyses:
   - **PackageInventory** (now): packages and their `exports`, source files and line counts.
   - **ImportGraph** (now): import and re-export statements with their resolved targets, imported names and whether they are type-only, using oxc's parser. Relative specifiers and the project's own packages are resolved here; `oxc-resolver` can take over when a project needs more.
-  - **ModuleSymbols** (now): every name declared at the top level of every source file, with its kind, its lines, whether it is exported, and what it is made from as written: the first function a variable's initialiser calls (`Schema.Struct`, `Layer.effect`), or the form of its value, and what a class extends. It knows nothing of Effect or of any project's conventions. A lens can group by what is written without reading the source again. It parses each file again after ImportGraph has, which costs little at this size.
+  - **ModuleSymbols** (now): every name declared at the top level of every source file, with its kind, its lines, whether it is exported, and what it is made from as written: the first function a variable's initialiser calls (`Schema.Struct`, `Layer.effect`), or the form of its value (a function, an object, or the type of a value that is written out), and what a class extends. It knows nothing of Effect or of any project's conventions. A lens can group by what is written without reading the source again. It parses each file again after ImportGraph has, which costs little at this size.
     - Not in it yet: what a module only re-exports, an `export default` of an expression, and which symbol uses which. Uses inside a module need scopes. Uses across modules mean following `Namespace.member`, since imports here are namespaces.
   - **History:** per-file changes following renames, and which files change together.
 - **Lenses** are analyses about one project's conventions. The first is this template's module rules: a module and its private directory, imports that reach into another module's private directory, and `exports` against top-level modules.
@@ -164,7 +164,8 @@ An `effect/ui` app using the kit's unstyled, accessible components, served by an
 - Every list is a `Listing` and says so with a `Notice` when it is empty, so the three read alike.
 - An action is an `effect/ui` Command (`AnalyzeProject`, `DeleteRevisions`). Each invalidates `StoredTag`, which every query of what is stored carries, so the page shows the change without being told what changed.
 - A view with nothing to show links to its project's page, where it can be analysed.
-- Both views are drawn as our own HTML and SVG, styled by tokens.
+- Every view is drawn as our own HTML and SVG, styled by tokens.
+- Nothing has a `title` attribute, so nothing pops up under the pointer. What a short form leaves out, such as the rest of a revision, is in a `data-` attribute.
 - **Next:** switching between the siblings of a crumb (another project, view or revision) without going up a level, and a page for one stored result.
 - `WebAssets` bundles the browser entry with Bun's bundler when the service starts, and serves it. There is no Vite and no server rendering yet. `effect/ui` also has a Vite plugin (`HtmlServerVite`) for server rendering and hot reloading, if that is wanted later.
 - **Next:** the shell: a tree of packages, modules and symbols, a command palette, resizable panes.
@@ -179,7 +180,7 @@ An `effect/ui` app using the kit's unstyled, accessible components, served by an
 
 A small, fixed set of tokens, as CSS custom properties, which every style uses. It is inspired by shadcn's semantic tokens.
 
-- **Colour** is semantic, never literal: background, foreground, muted, surface, border, accent, and status colours. Charts have categorical and sequential ramps. There are light and dark sets.
+- **Colour** is semantic, never literal: background, foreground, muted, surface, border, accent, and status colours. Charts have categorical and sequential ramps. The kinds of symbol have a colour each, chosen to be read as text. There are light and dark sets.
 - **Spacing, type, radius and density** each have a scale. Nothing is sized ad hoc.
 - Each component has its own CSS, written only in tokens. That CSS adapts a visualization library to the tokens, not the reverse.
 - Libraries that draw to canvas or WebGL cannot read CSS variables. A bridge reads the computed tokens into each library's theme object.
