@@ -1,5 +1,4 @@
-import * as ViewKind from "@module-viewer/domain/ViewKind";
-import * as ViewerApi from "@module-viewer/viewer-api";
+import type * as ViewerApi from "@module-viewer/viewer-api";
 import { Array, Layer, Result, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Head } from "effect/ui";
@@ -16,6 +15,8 @@ import * as Trail from "../components/Trail.ts";
 import { ListProjects } from "../queries/ListProjects.ts";
 import { AppRoute } from "../routes.ts";
 import * as ViewerClient from "../services/ViewerClient.ts";
+import * as ViewKind from "../views/ViewKind.ts";
+import * as Views from "../views/Views.ts";
 
 const title = "Projects";
 
@@ -23,7 +24,7 @@ type Project = typeof ViewerApi.ProjectSummary.Type;
 
 // How many of the views can be shown from what is stored for a project.
 const viewsShown = (project: Project): number =>
-  Array.filter(ViewerApi.views, (kind) =>
+  Array.filter(Views.kinds, (kind) =>
     Result.isSuccess(ViewKind.available(kind, project.results))
   ).length;
 

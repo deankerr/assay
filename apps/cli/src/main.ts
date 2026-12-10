@@ -3,7 +3,6 @@ import { BunRuntime, BunServices } from "@effect/platform-bun";
 import * as AnalysisPipeline from "@module-viewer/analysis-pipeline";
 import * as DataStore from "@module-viewer/data-store";
 import * as ProjectConfig from "@module-viewer/project-config";
-import * as ProjectSource from "@module-viewer/project-source";
 import { Console, Effect, Layer, Logger } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
@@ -44,7 +43,7 @@ const analyze = Command.make(
   )
 );
 
-// What analysing needs: the checkout to read, and the files results are
+// What analysing needs: the projects there are, and the files results are
 // kept in. Log lines go to stderr, which leaves stdout to a command's result.
 const services = (configPath: string) => {
   const store = Layer.unwrap(
@@ -54,7 +53,6 @@ const services = (configPath: string) => {
   );
 
   return AnalysisPipeline.AnalysisPipeline.layer.pipe(
-    Layer.provide(ProjectSource.ProjectSource.layerCheckout),
     Layer.provide(store),
     Layer.provideMerge(ProjectConfig.ProjectConfig.layerFile(configPath)),
     Layer.provide(Layer.succeed(Logger.LogToStderr, true))

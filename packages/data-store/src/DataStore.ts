@@ -1,5 +1,5 @@
 import * as ResultEntry from "@module-viewer/domain/ResultEntry";
-import type * as ResultKind from "@module-viewer/domain/ResultKind";
+import * as ResultKind from "@module-viewer/domain/ResultKind";
 import type * as Revision from "@module-viewer/domain/Revision";
 import {
   Array,
@@ -89,7 +89,7 @@ const storedResult = <A, I>(kind: ResultKind.ResultKind<A, I>) =>
   Schema.fromJsonString(
     Schema.Struct({
       entry: ResultEntry.ResultEntry,
-      value: Schema.toCodecJson(kind.schema),
+      value: ResultKind.json(kind),
     }),
     { space: 2 }
   );

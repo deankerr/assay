@@ -9,13 +9,14 @@
     "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""
   },
   "dependencies": {
-    "@module-viewer/analyses": "workspace:*",
     "@module-viewer/data-store": "workspace:*",
     "@module-viewer/domain": "workspace:*",
-    "@module-viewer/project-source": "workspace:*",
-    "effect": "catalog:"
+    "@module-viewer/results": "workspace:*",
+    "effect": "catalog:",
+    "oxc-parser": "catalog:"
   },
   "devDependencies": {
+    "@effect/platform-bun": "catalog:",
     "@effect/vitest": "catalog:",
     "vitest": "catalog:"
   }

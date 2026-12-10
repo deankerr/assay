@@ -1,5 +1,6 @@
 import * as ViewerApi from "@module-viewer/viewer-api";
 import { Context, Effect, Layer, Schema } from "effect";
+import type { Option } from "effect";
 import { RpcClient } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc";
 
@@ -20,18 +21,11 @@ export class ViewerClient extends Context.Service<
       typeof ViewerApi.Projects.Type,
       RequestFailed
     >;
-    lineCounts(
-      project: string
-    ): Effect.Effect<
-      typeof ViewerApi.ShownLineCounts.Type,
-      typeof ViewerApi.ViewError.Type | RequestFailed
-    >;
-    moduleDependencies(
-      project: string
-    ): Effect.Effect<
-      typeof ViewerApi.ShownModuleDependencies.Type,
-      typeof ViewerApi.ViewError.Type | RequestFailed
-    >;
+    // A stored result as JSON, to decode as its kind. None when it is not
+    // stored.
+    readResult(
+      request: typeof ViewerApi.ResultRequest.Type
+    ): Effect.Effect<Option.Option<Schema.Json>, RequestFailed>;
   }
 >()("web/ViewerClient") {}
 
@@ -49,13 +43,9 @@ export const layerHttp = Layer.effect(
       listProjects: client
         .ListProjects()
         .pipe(Effect.catchTag("RpcClientError", requestFailed)),
-      moduleDependencies: (project) =>
+      readResult: (request) =>
         client
-          .GetModuleDependencies({ project })
-          .pipe(Effect.catchTag("RpcClientError", requestFailed)),
-      lineCounts: (project) =>
-        client
-          .GetLineCounts({ project })
+          .ReadResult(request)
           .pipe(Effect.catchTag("RpcClientError", requestFailed)),
     });
   })

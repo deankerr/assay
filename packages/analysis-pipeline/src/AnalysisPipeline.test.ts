@@ -1,46 +1,23 @@
-import { assert, describe, it } from "@effect/vitest";
-import * as ImportGraph from "@module-viewer/analyses/ImportGraph";
-import * as PackageInventory from "@module-viewer/analyses/PackageInventory";
+import { BunServices } from "@effect/platform-bun";
+import { assert, layer } from "@effect/vitest";
 import * as DataStore from "@module-viewer/data-store";
-import * as ProjectSource from "@module-viewer/project-source";
-import { Context, Effect, Layer, Option, Ref } from "effect";
+import * as ImportGraph from "@module-viewer/results/ImportGraph";
+import * as PackageInventory from "@module-viewer/results/PackageInventory";
+import { Effect, Layer, Option, String } from "effect";
 
 import * as AnalysisPipeline from "./AnalysisPipeline.ts";
+import * as Fixture from "./AnalysisPipeline/Checkout.fixture.ts";
 
-const project = { name: "fixture", root: "/fixture" };
+// A checkout with one commit: a package whose one module imports another.
+const makeCheckout = Effect.fn("makeCheckout")(function* () {
+  const { commit, project, write } = yield* Fixture.empty("fixture");
 
-const files = [
-  { content: `{ "name": "fixture" }`, path: "package.json" },
-  { content: `import "./b.ts";\n`, path: "src/a.ts" },
-  { content: "", path: "src/b.ts" },
-];
+  yield* write("package.json", `{ "name": "fixture" }`);
+  yield* write("src/a.ts", `import "./b.ts";\n`);
+  yield* write("src/b.ts", "");
 
-// The revision the stub ProjectSource reads the fixture at.
-class Revision extends Context.Service<Revision, Ref.Ref<string>>()(
-  "@module-viewer/analysis-pipeline/AnalysisPipeline.test/Revision"
-) {
-  static readonly layer = Layer.effect(Revision, Ref.make("r1"));
-}
-
-const source = Layer.effect(
-  ProjectSource.ProjectSource,
-  Effect.gen(function* () {
-    const revision = yield* Revision;
-
-    return ProjectSource.ProjectSource.of({
-      snapshot: () =>
-        Effect.map(Ref.get(revision), (current) => ({
-          files,
-          revision: current,
-        })),
-    });
-  })
-);
-
-const pipeline = AnalysisPipeline.AnalysisPipeline.layer.pipe(
-  Layer.provideMerge(Layer.mergeAll(source, DataStore.DataStore.layerMemory)),
-  Layer.provideMerge(Revision.layer)
-);
+  return { head: yield* commit("first"), project, write };
+});
 
 const report = (revision: string, outcome: "computed" | "reused") => ({
   project: "fixture",
@@ -51,19 +28,24 @@ const report = (revision: string, outcome: "computed" | "reused") => ({
   revision,
 });
 
-describe("AnalysisPipeline.run", () => {
+layer(
+  AnalysisPipeline.AnalysisPipeline.layer.pipe(
+    Layer.provideMerge(DataStore.DataStore.layerMemory),
+    Layer.provideMerge(BunServices.layer)
+  )
+)("AnalysisPipeline.run", (it) => {
   it.effect("computes each kind once for a revision and stores it", () =>
     Effect.gen(function* () {
       const { run } = yield* AnalysisPipeline.AnalysisPipeline;
       const store = yield* DataStore.DataStore;
-      const revision = yield* Revision;
+      const { head, project, write } = yield* makeCheckout();
 
-      assert.deepStrictEqual(yield* run(project), report("r1", "computed"));
-      assert.deepStrictEqual(yield* run(project), report("r1", "reused"));
+      assert.deepStrictEqual(yield* run(project), report(head, "computed"));
+      assert.deepStrictEqual(yield* run(project), report(head, "reused"));
 
       const graph = yield* store.get(ImportGraph.kind, {
         project: "fixture",
-        revision: "r1",
+        revision: head,
       });
 
       assert.deepStrictEqual(
@@ -79,21 +61,27 @@ describe("AnalysisPipeline.run", () => {
         ])
       );
 
-      yield* Ref.set(revision, "r2");
+      // An uncommitted change is another revision of the same commit.
+      yield* write("src/b.ts", "export const b = 1;\n");
+      const changed = yield* run(project);
 
-      assert.deepStrictEqual(yield* run(project), report("r2", "computed"));
-    }).pipe(Effect.provide(pipeline))
+      assert.isTrue(String.startsWith(`${head}+`)(changed.revision));
+      assert.deepStrictEqual(changed, report(changed.revision, "computed"));
+    })
   );
 
   it.effect("gives the import analysis the inventory that was stored", () =>
     Effect.gen(function* () {
       const { run } = yield* AnalysisPipeline.AnalysisPipeline;
       const store = yield* DataStore.DataStore;
-      const address = { project: "fixture", revision: "r1" };
+      const { head, project } = yield* makeCheckout();
+      // Under another name, since a checkout made in the same second as the
+      // first test's has the same head.
+      const address = { project: "other", revision: head };
 
       yield* store.put(PackageInventory.kind, address, { packages: [] });
 
-      const { results } = yield* run(project);
+      const { results } = yield* run({ ...project, name: "other" });
       const graph = yield* store.get(ImportGraph.kind, address);
 
       assert.deepStrictEqual(results, [
@@ -101,6 +89,18 @@ describe("AnalysisPipeline.run", () => {
         { kind: "import-graph", outcome: "computed", version: 1 },
       ]);
       assert.deepStrictEqual(graph, Option.some({ imports: [] }));
-    }).pipe(Effect.provide(pipeline))
+    })
+  );
+
+  it.effect("fails for a project whose root is not a git checkout", () =>
+    Effect.gen(function* () {
+      const { run } = yield* AnalysisPipeline.AnalysisPipeline;
+
+      const error = yield* Effect.flip(
+        run({ name: "nowhere", root: "/nonexistent/module-viewer" })
+      );
+
+      assert.strictEqual(error._tag, "CheckoutError");
+    })
   );
 });

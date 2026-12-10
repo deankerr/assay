@@ -1,9 +1,8 @@
-import type * as ViewerApi from "@module-viewer/viewer-api";
 import { Array, Match, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
-import type * as ViewerClient from "../services/ViewerClient.ts";
+import type * as ViewData from "../queries/ViewData.ts";
 import { Command, analyzeCommand } from "./Command.ts";
 
 import "./Notice.css";
@@ -44,10 +43,7 @@ export const UnknownProject = <M>(h: Html.H<M>, project: string) =>
 // Only a request that could not be answered is a failure.
 export const Failure = <M, A>(
   h: Html.H<M>,
-  failure: AsyncResult.Failure<
-    A,
-    typeof ViewerApi.ViewError.Type | ViewerClient.RequestFailed
-  >
+  failure: AsyncResult.Failure<A, typeof ViewData.Failure.Type>
 ) =>
   Option.match(AsyncResult.error(failure), {
     onNone: () =>

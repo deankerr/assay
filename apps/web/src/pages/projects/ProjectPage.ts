@@ -1,5 +1,4 @@
-import * as ViewKind from "@module-viewer/domain/ViewKind";
-import * as ViewerApi from "@module-viewer/viewer-api";
+import type * as ViewerApi from "@module-viewer/viewer-api";
 import { Array, Layer, Option, Result, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Head } from "effect/ui";
@@ -20,12 +19,14 @@ import * as Trail from "../../components/Trail.ts";
 import { ListProjects } from "../../queries/ListProjects.ts";
 import { AppRoute } from "../../routes.ts";
 import * as ViewerClient from "../../services/ViewerClient.ts";
+import * as ViewKind from "../../views/ViewKind.ts";
+import * as Views from "../../views/Views.ts";
 
 import "./ProjectPage.css";
 
 type Project = typeof ViewerApi.ProjectSummary.Type;
 
-type Kind = (typeof ViewerApi.views)[number];
+type Kind = (typeof Views.kinds)[number];
 
 // A view is a link once a revision has everything it reads. Until then it
 // says which of the results it reads are not stored.
@@ -63,10 +64,10 @@ const ViewRow = <M>(h: Html.H<M>, project: Project, kind: Kind) => {
   );
 };
 
-const Views = <M>(h: Html.H<M>, project: Project) =>
+const ViewList = <M>(h: Html.H<M>, project: Project) =>
   Section(h, "Views").children(
     Listing(h, ["View", "Shows", "Reads"]).children(
-      h.tbody(Array.map(ViewerApi.views, (kind) => ViewRow(h, project, kind)))
+      h.tbody(Array.map(Views.kinds, (kind) => ViewRow(h, project, kind)))
     )
   );
 
@@ -120,7 +121,7 @@ export const ProjectPageNoDeps = Html.component({
             Array.findFirst(projects, (project) => project.name === name),
             {
               onNone: () => [UnknownProject(h, name)],
-              onSome: (project) => [Views(h, project), Data(h, project)],
+              onSome: (project) => [ViewList(h, project), Data(h, project)],
             }
           ),
       }),

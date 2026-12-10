@@ -10,8 +10,8 @@
   },
   "dependencies": {
     "@module-viewer/domain": "workspace:*",
+    "@module-viewer/results": "workspace:*",
     "@module-viewer/viewer-api": "workspace:*",
-    "@module-viewer/views": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

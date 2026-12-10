@@ -1,0 +1,13 @@
+{
+  "name": "@module-viewer/results",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./ImportGraph": "./src/ImportGraph.ts",
+    "./PackageInventory": "./src/PackageInventory.ts"
+  },
+  "dependencies": {
+    "@module-viewer/domain": "workspace:*",
+    "effect": "catalog:"
+  }
+}

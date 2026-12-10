@@ -1,8 +1,8 @@
-import type * as ViewerApi from "@module-viewer/viewer-api";
 import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { AppRoute } from "../routes.ts";
+import type * as ViewKind from "../views/ViewKind.ts";
 
 import "./Trail.css";
 
@@ -32,10 +32,7 @@ export const project = (name: string): Trail => [
   },
 ];
 
-export const view = (
-  name: string,
-  kind: (typeof ViewerApi.views)[number]
-): Trail => [
+export const view = (name: string, kind: ViewKind.ViewKind): Trail => [
   ...project(name),
   {
     href: AppRoute.View.href({ params: { project: name, view: kind.id } }),

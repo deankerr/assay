@@ -1,152 +1,106 @@
-import * as ViewerApi from "@module-viewer/viewer-api";
-import * as LineCounts from "@module-viewer/views/LineCounts";
-import * as ModuleDependencies from "@module-viewer/views/ModuleDependencies";
-import { DateTime, Effect, Layer } from "effect";
+import * as ResultKind from "@module-viewer/domain/ResultKind";
+import * as ImportGraph from "@module-viewer/results/ImportGraph";
+import * as PackageInventory from "@module-viewer/results/PackageInventory";
+import type * as ViewerApi from "@module-viewer/viewer-api";
+import { Array, DateTime, Effect, Layer, Option, Schema } from "effect";
 
 import * as ViewerClient from "./ViewerClient.ts";
 
 export const revision = "3f2a9c1d5e6b7a8091a2b3c4d5e6f708192a3b4c";
-
-const result = (project: string, kind: string) => ({
-  kind,
-  project,
-  revision,
-  storedAt: DateTime.makeUnsafe("2026-12-09T14:32:05Z"),
-  version: 1,
-});
-
-// A project with everything stored, one with a result that only some views
-// read, and one that has not been analysed.
-export const projects: typeof ViewerApi.Projects.Type = [
-  {
-    name: "shop",
-    results: [
-      result("shop", "import-graph"),
-      result("shop", "package-inventory"),
-    ],
-  },
-  { name: "docs", results: [result("docs", "package-inventory")] },
-  { name: "blog", results: [] },
-];
-
-export const lineCounts: typeof ViewerApi.ShownLineCounts.Type = {
-  data: {
-    lines: 1480,
-    packages: [
-      {
-        directory: "packages/core",
-        lines: 1240,
-        modules: [
-          {
-            lines: 1200,
-            name: "Order",
-            path: "packages/core/src/Order.ts",
-            public: true,
-            testLines: 300,
-          },
-          {
-            lines: 40,
-            name: "Order/pricing",
-            path: "packages/core/src/Order/pricing.ts",
-            public: false,
-            testLines: 0,
-          },
-        ],
-        name: "@shop/core",
-        testLines: 300,
-      },
-      {
-        directory: "packages/web",
-        lines: 240,
-        modules: [
-          {
-            lines: 240,
-            name: "Checkout",
-            path: "packages/web/src/Checkout.ts",
-            public: true,
-            testLines: 60,
-          },
-        ],
-        name: "@shop/web",
-        testLines: 60,
-      },
-    ],
-    testLines: 360,
-  },
-  revision,
-};
 
 const order = "packages/core/src/Order.ts";
 const pricing = "packages/core/src/Order/pricing.ts";
 const tax = "packages/core/src/Order/tax.ts";
 const checkout = "packages/web/src/Checkout.ts";
 
+const inventory: typeof PackageInventory.PackageInventory.Type = {
+  packages: [
+    {
+      directory: "packages/core",
+      exports: [{ path: order, subpath: "./Order" }],
+      files: [
+        { lines: 300, path: "packages/core/src/Order.test.ts" },
+        { lines: 1200, path: order },
+        { lines: 40, path: pricing },
+        { lines: 25, path: tax },
+      ],
+      name: "@shop/core",
+    },
+    {
+      directory: "packages/web",
+      exports: [{ path: checkout, subpath: "./Checkout" }],
+      files: [
+        { lines: 60, path: "packages/web/src/Checkout.test.ts" },
+        { lines: 240, path: checkout },
+      ],
+      name: "@shop/web",
+    },
+  ],
+};
+
+const importing = (
+  from: string,
+  to: string,
+  name: string,
+  typeOnly = false
+): typeof ImportGraph.Import.Type => ({
+  from,
+  names: [name],
+  specifier: to,
+  target: { _tag: "File", path: to },
+  typeOnly,
+});
+
 // Checkout imports Order, which imports pricing and tax; those two import
 // each other.
-export const moduleDependencies: typeof ViewerApi.ShownModuleDependencies.Type =
-  {
-    data: {
-      cycles: [[pricing, tax]],
-      dependencies: [
-        { from: checkout, names: ["Order"], to: order, typeOnly: false },
-        { from: order, names: ["price"], to: pricing, typeOnly: false },
-        { from: order, names: ["Tax"], to: tax, typeOnly: true },
-        { from: pricing, names: ["rate"], to: tax, typeOnly: false },
-        { from: tax, names: ["Price"], to: pricing, typeOnly: true },
-      ],
-      modules: [
-        {
-          depth: 2,
-          fanIn: 0,
-          fanOut: 1,
-          lines: 240,
-          name: "Checkout",
-          package: "@shop/web",
-          path: checkout,
-        },
-        {
-          depth: 1,
-          fanIn: 1,
-          fanOut: 2,
-          lines: 1200,
-          name: "Order",
-          package: "@shop/core",
-          path: order,
-        },
-        {
-          depth: 0,
-          fanIn: 2,
-          fanOut: 1,
-          lines: 40,
-          name: "Order/pricing",
-          package: "@shop/core",
-          path: pricing,
-        },
-        {
-          depth: 0,
-          fanIn: 2,
-          fanOut: 1,
-          lines: 25,
-          name: "Order/tax",
-          package: "@shop/core",
-          path: tax,
-        },
-      ],
-    },
+const imports: typeof ImportGraph.ImportGraph.Type = {
+  imports: [
+    importing(checkout, order, "Order"),
+    importing(order, pricing, "price"),
+    importing(order, tax, "Tax", true),
+    importing(pricing, tax, "rate"),
+    importing(tax, pricing, "Price", true),
+  ],
+};
+
+// One result as the server holds it: what lists it, and the JSON it is
+// stored as.
+const stored = <A, I>(
+  project: string,
+  kind: ResultKind.ResultKind<A, I>,
+  value: A
+) => ({
+  entry: {
+    kind: kind.id,
+    project,
     revision,
-  };
+    storedAt: DateTime.makeUnsafe("2026-12-09T14:32:05Z"),
+    version: kind.version,
+  },
+  json: Effect.orDie(Schema.encodeEffect(ResultKind.json(kind))(value)),
+});
 
-const unavailable = (view: string) => (project: string) =>
-  Effect.fail(
-    new ViewerApi.ViewUnavailable({
-      missing: ["import-graph"],
-      project,
-      view,
-    })
-  );
+// `shop` has everything stored, `docs` has a result that only some views
+// read, and `blog` has not been analysed.
+const results = [
+  stored("shop", ImportGraph.kind, imports),
+  stored("shop", PackageInventory.kind, inventory),
+  stored("docs", PackageInventory.kind, inventory),
+];
 
-// A `ViewerClient` that answers as a server with nothing stored would,
-// except where a test says otherwise.
+export const projects: typeof ViewerApi.Projects.Type = Array.map(
+  ["shop", "docs", "blog"],
+  (name) => ({
+    name,
+    results: Array.map(
+      Array.filter(results, ({ entry }) => entry.project === name),
+      ({ entry }) => entry
+    ),
+  })
+);
+
+// A `ViewerClient` that answers as a server with no project configured
+// would, except where a test says otherwise.
 export const viewer = (
   answers: Partial<ViewerClient.ViewerClient["Service"]> = {}
 ) =>
@@ -154,8 +108,28 @@ export const viewer = (
     ViewerClient.ViewerClient,
     ViewerClient.ViewerClient.of({
       listProjects: Effect.succeed([]),
-      moduleDependencies: unavailable(ModuleDependencies.kind.id),
-      lineCounts: unavailable(LineCounts.kind.id),
+      readResult: () => Effect.succeedNone,
       ...answers,
     })
   );
+
+// A `ViewerClient` that answers as a server with `projects` configured and
+// their results stored.
+export const analysed = viewer({
+  listProjects: Effect.succeed(projects),
+  readResult: (request) =>
+    Option.match(
+      Array.findFirst(
+        results,
+        ({ entry }) =>
+          entry.kind === request.kind &&
+          entry.project === request.project &&
+          entry.revision === request.revision &&
+          entry.version === request.version
+      ),
+      {
+        onNone: () => Effect.succeedNone,
+        onSome: ({ json }) => Effect.asSome(json),
+      }
+    ),
+});

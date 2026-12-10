@@ -1,13 +1,18 @@
-import * as ImportGraph from "@module-viewer/analyses/ImportGraph";
-import * as ImportGraphAnalysis from "@module-viewer/analyses/ImportGraphAnalysis";
-import * as PackageInventory from "@module-viewer/analyses/PackageInventory";
-import * as PackageInventoryAnalysis from "@module-viewer/analyses/PackageInventoryAnalysis";
 import * as DataStore from "@module-viewer/data-store";
 import type * as Project from "@module-viewer/domain/Project";
 import type * as ResultKind from "@module-viewer/domain/ResultKind";
 import * as Revision from "@module-viewer/domain/Revision";
-import * as ProjectSource from "@module-viewer/project-source";
+import * as ImportGraph from "@module-viewer/results/ImportGraph";
+import * as PackageInventory from "@module-viewer/results/PackageInventory";
 import { Context, Effect, Layer, Option, Schema } from "effect";
+import type { FileSystem, Path } from "effect";
+import type { ChildProcessSpawner } from "effect/process";
+
+import * as Checkout from "./AnalysisPipeline/Checkout.ts";
+import * as ImportGraphAnalysis from "./AnalysisPipeline/ImportGraphAnalysis.ts";
+import * as PackageInventoryAnalysis from "./AnalysisPipeline/PackageInventoryAnalysis.ts";
+
+export { CheckoutError } from "./AnalysisPipeline/Checkout.ts";
 
 export const Outcome = Schema.Literals(["computed", "reused"]);
 
@@ -27,24 +32,28 @@ export const RunReport = Schema.Struct({
 export class AnalysisPipeline extends Context.Service<
   AnalysisPipeline,
   {
-    // Brings every kind of result up to date for the project's current
-    // revision: reuses what is stored and computes the rest.
+    // Reads the project's git checkout and brings every kind of result up to
+    // date for the revision it is at: reuses what is stored and computes the
+    // rest.
     run(
       project: typeof Project.Project.Type
     ): Effect.Effect<
       typeof RunReport.Type,
-      ProjectSource.ProjectSourceError | DataStore.DataStoreError
+      Checkout.CheckoutError | DataStore.DataStoreError
     >;
   }
 >()("@module-viewer/analysis-pipeline/AnalysisPipeline") {
   static readonly layer: Layer.Layer<
     AnalysisPipeline,
     never,
-    ProjectSource.ProjectSource | DataStore.DataStore
+    | DataStore.DataStore
+    | ChildProcessSpawner.ChildProcessSpawner
+    | FileSystem.FileSystem
+    | Path.Path
   > = Layer.effect(
     AnalysisPipeline,
     Effect.gen(function* () {
-      const source = yield* ProjectSource.ProjectSource;
+      const checkout = yield* Checkout.make;
       const store = yield* DataStore.DataStore;
 
       const upToDate = Effect.fn("AnalysisPipeline.upToDate")(function* <A, I>(
@@ -85,7 +94,7 @@ export class AnalysisPipeline extends Context.Service<
       const run = Effect.fn("AnalysisPipeline.run")(function* (
         project: typeof Project.Project.Type
       ) {
-        const snapshot = yield* source.snapshot(project);
+        const snapshot = yield* checkout.snapshot(project);
         const address = { project: project.name, revision: snapshot.revision };
 
         const inventory = yield* upToDate(PackageInventory.kind, address, () =>

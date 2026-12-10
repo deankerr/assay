@@ -29,7 +29,6 @@
         "@module-viewer/analysis-pipeline": "workspace:*",
         "@module-viewer/data-store": "workspace:*",
         "@module-viewer/project-config": "workspace:*",
-        "@module-viewer/project-source": "workspace:*",
         "effect": "catalog:",
       },
     },
@@ -40,17 +39,16 @@
       },
       "dependencies": {
         "@effect/platform-bun": "catalog:",
-        "@module-viewer/analyses": "workspace:*",
         "@module-viewer/data-store": "workspace:*",
         "@module-viewer/domain": "workspace:*",
         "@module-viewer/project-config": "workspace:*",
         "@module-viewer/viewer-api": "workspace:*",
-        "@module-viewer/views": "workspace:*",
         "@module-viewer/web": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
         "@effect/vitest": "catalog:",
+        "@module-viewer/results": "workspace:*",
         "vitest": "catalog:",
       },
     },
@@ -58,8 +56,8 @@
       "name": "@module-viewer/web",
       "dependencies": {
         "@module-viewer/domain": "workspace:*",
+        "@module-viewer/results": "workspace:*",
         "@module-viewer/viewer-api": "workspace:*",
-        "@module-viewer/views": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -68,28 +66,17 @@
         "vitest": "catalog:",
       },
     },
-    "packages/analyses": {
-      "name": "@module-viewer/analyses",
+    "packages/analysis-pipeline": {
+      "name": "@module-viewer/analysis-pipeline",
       "dependencies": {
+        "@module-viewer/data-store": "workspace:*",
         "@module-viewer/domain": "workspace:*",
+        "@module-viewer/results": "workspace:*",
         "effect": "catalog:",
         "oxc-parser": "catalog:",
       },
       "devDependencies": {
-        "@effect/vitest": "catalog:",
-        "vitest": "catalog:",
-      },
-    },
-    "packages/analysis-pipeline": {
-      "name": "@module-viewer/analysis-pipeline",
-      "dependencies": {
-        "@module-viewer/analyses": "workspace:*",
-        "@module-viewer/data-store": "workspace:*",
-        "@module-viewer/domain": "workspace:*",
-        "@module-viewer/project-source": "workspace:*",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
+        "@effect/platform-bun": "catalog:",
         "@effect/vitest": "catalog:",
         "vitest": "catalog:",
       },
@@ -128,36 +115,18 @@
         "vitest": "catalog:",
       },
     },
-    "packages/project-source": {
-      "name": "@module-viewer/project-source",
+    "packages/results": {
+      "name": "@module-viewer/results",
       "dependencies": {
         "@module-viewer/domain": "workspace:*",
         "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@effect/platform-bun": "catalog:",
-        "@effect/vitest": "catalog:",
-        "vitest": "catalog:",
       },
     },
     "packages/viewer-api": {
       "name": "@module-viewer/viewer-api",
       "dependencies": {
         "@module-viewer/domain": "workspace:*",
-        "@module-viewer/views": "workspace:*",
         "effect": "catalog:",
-      },
-    },
-    "packages/views": {
-      "name": "@module-viewer/views",
-      "dependencies": {
-        "@module-viewer/analyses": "workspace:*",
-        "@module-viewer/domain": "workspace:*",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:",
-        "vitest": "catalog:",
       },
     },
   },
@@ -217,8 +186,6 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@module-viewer/analyses": ["@module-viewer/analyses@workspace:packages/analyses"],
-
     "@module-viewer/analysis-pipeline": ["@module-viewer/analysis-pipeline@workspace:packages/analysis-pipeline"],
 
     "@module-viewer/cli": ["@module-viewer/cli@workspace:apps/cli"],
@@ -229,13 +196,11 @@
 
     "@module-viewer/project-config": ["@module-viewer/project-config@workspace:packages/project-config"],
 
-    "@module-viewer/project-source": ["@module-viewer/project-source@workspace:packages/project-source"],
+    "@module-viewer/results": ["@module-viewer/results@workspace:packages/results"],
 
     "@module-viewer/server": ["@module-viewer/server@workspace:apps/server"],
 
     "@module-viewer/viewer-api": ["@module-viewer/viewer-api@workspace:packages/viewer-api"],
-
-    "@module-viewer/views": ["@module-viewer/views@workspace:packages/views"],
 
     "@module-viewer/web": ["@module-viewer/web@workspace:apps/web"],
 

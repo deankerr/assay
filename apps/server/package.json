@@ -10,17 +10,16 @@
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:",
-    "@module-viewer/analyses": "workspace:*",
     "@module-viewer/data-store": "workspace:*",
     "@module-viewer/domain": "workspace:*",
     "@module-viewer/project-config": "workspace:*",
     "@module-viewer/viewer-api": "workspace:*",
-    "@module-viewer/views": "workspace:*",
     "@module-viewer/web": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
+    "@module-viewer/results": "workspace:*",
     "vitest": "catalog:"
   }
 }

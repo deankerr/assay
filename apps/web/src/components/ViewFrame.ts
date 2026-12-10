@@ -1,10 +1,10 @@
-import type * as ViewerApi from "@module-viewer/viewer-api";
 import { Array } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import type * as ViewerClient from "../services/ViewerClient.ts";
+import type * as ViewData from "../queries/ViewData.ts";
+import type * as ViewKind from "../views/ViewKind.ts";
 import { Failure, Loading } from "./Notice.ts";
 import { PageFrame } from "./PageFrame.ts";
 import { Revision } from "./Revision.ts";
@@ -17,11 +17,11 @@ export const ViewFrame = <M, A, C extends View.Children<M>>(
   h: Html.H<M>,
   options: {
     readonly content: (data: A) => C;
-    readonly kind: (typeof ViewerApi.views)[number];
+    readonly kind: ViewKind.ViewKind;
     readonly project: string;
     readonly shown: AsyncResult.AsyncResult<
       { readonly data: A; readonly revision: string },
-      typeof ViewerApi.ViewError.Type | ViewerClient.RequestFailed
+      typeof ViewData.Failure.Type
     >;
     readonly summary: (data: A) => ReadonlyArray<string>;
     readonly wide?: boolean;
