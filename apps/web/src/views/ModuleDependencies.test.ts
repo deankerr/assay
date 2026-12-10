@@ -4,7 +4,7 @@ import { Component } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
-import * as fixtures from "../services/ViewerClient.fixture.ts";
+import * as fixtures from "../internal/service.fixture.ts";
 import * as ModuleDependencies from "./ModuleDependencies.ts";
 
 const ModuleDependenciesPageTest = ModuleDependencies.PageNoDeps.pipe(
@@ -13,7 +13,7 @@ const ModuleDependenciesPageTest = ModuleDependencies.PageNoDeps.pipe(
 
 // The page over what a server holds: it reads the inventory and the import
 // graph stored for the project and derives the dependencies from them.
-const analysed = fixtures.analysed.pipe(Layer.provideMerge(TestHost.layer()));
+const analysed = fixtures.served.pipe(Layer.provideMerge(TestHost.layer()));
 
 const node = (name: string) =>
   HtmlLocator.role("button", { name: new RegExp(`^${name} in `, "u") });

@@ -1,61 +1,65 @@
 #!/usr/bin/env bun
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import * as AnalysisPipeline from "@module-viewer/analysis-pipeline";
-import * as DataStore from "@module-viewer/data-store";
-import * as ProjectConfig from "@module-viewer/project-config";
-import { Console, Effect, Layer, Logger } from "effect";
-import { Argument, Command, Flag } from "effect/cli";
+import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
+import { Console, Effect, Layer, Match } from "effect";
+import { Argument, CliError, Command, Flag } from "effect/cli";
+import { FetchHttpClient } from "effect/http";
 
+// A client of the running service: it asks for the analysis and prints the
+// report. The service reads the checkout and stores the results.
 const analyze = Command.make(
   "analyze",
   {
-    config: Flag.String("config").pipe(
-      Flag.withAlias("c"),
-      Flag.withDescription("The file that lists the projects"),
-      Flag.withDefault("module-viewer.jsonc")
-    ),
     project: Argument.String("project").pipe(
-      Argument.withDescription("A project named in the config file")
+      Argument.withDescription("A project the service is configured with")
+    ),
+    service: Flag.String("service").pipe(
+      Flag.withAlias("s"),
+      Flag.withDescription("Where the service is listening"),
+      Flag.withDefault("http://localhost:4400")
     ),
   },
-  Effect.fn(function* ({ project }) {
-    const config = yield* ProjectConfig.ProjectConfig;
-    const pipeline = yield* AnalysisPipeline.AnalysisPipeline;
-    const report = yield* pipeline.run(yield* config.project(project));
+  ({ project, service }) =>
+    Effect.gen(function* () {
+      const actions = yield* ProjectActions.Client;
+      const report = yield* actions.AnalyzeProject({ project });
 
-    yield* Console.log(`${report.project} at ${report.revision}`);
-    yield* Effect.forEach(
-      report.results,
-      ({ kind, outcome, version }) =>
-        Console.log(`  ${kind} v${version}: ${outcome}`),
-      { discard: true }
-    );
-  })
+      yield* Console.log(`${report.project} at ${report.revision}`);
+      yield* Effect.forEach(
+        report.results,
+        ({ kind, outcome, version }) =>
+          Console.log(`  ${kind} v${version}: ${outcome}`),
+        { discard: true }
+      );
+    }).pipe(
+      Effect.mapError(
+        (error) =>
+          new CliError.UserError({
+            cause: error,
+            userMessage: Match.valueTags(error, {
+              AnalysisFailed: ({ reason }) =>
+                `The checkout of "${project}" could not be read: ${reason}`,
+              ProjectUnknown: () =>
+                `"${project}" is not a project the service is configured with.`,
+              RpcClientError: () =>
+                `No service answered at ${service}. Start one with "bun run serve".`,
+            }),
+          })
+      ),
+      Effect.provide(
+        ProjectActions.Client.layerHttp(service).pipe(
+          Layer.provide(FetchHttpClient.layer)
+        )
+      )
+    )
 ).pipe(
   Command.withDescription(
-    "Analyses a project and stores the results, reusing what is stored"
+    "Has the service analyse a project and store the results, reusing what is stored"
   )
 );
 
-// What analysing needs: the projects there are, and the files results are
-// kept in. Log lines go to stderr, which leaves stdout to a command's result.
-const services = (configPath: string) => {
-  const store = Layer.unwrap(
-    Effect.map(ProjectConfig.ProjectConfig, ({ dataDirectory }) =>
-      DataStore.DataStore.layerFiles({ directory: dataDirectory })
-    )
-  );
-
-  return AnalysisPipeline.AnalysisPipeline.layer.pipe(
-    Layer.provide(store),
-    Layer.provideMerge(ProjectConfig.ProjectConfig.layerFile(configPath)),
-    Layer.provide(Layer.succeed(Logger.LogToStderr, true))
-  );
-};
-
 BunRuntime.runMain(
   analyze.pipe(
-    Command.provide(({ config }) => services(config)),
     Command.run({ version: "0.0.0" }),
     Effect.provide(BunServices.layer)
   )

@@ -1,7 +1,7 @@
 import * as DataStore from "@module-viewer/data-store";
 import type * as Project from "@module-viewer/domain/Project";
 import type * as ResultKind from "@module-viewer/domain/ResultKind";
-import type * as RunReport from "@module-viewer/domain/RunReport";
+import type * as Revision from "@module-viewer/domain/Revision";
 import * as ImportGraph from "@module-viewer/results/ImportGraph";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
 import { Context, Effect, Layer, Option } from "effect";
@@ -14,6 +14,17 @@ import * as PackageInventoryAnalysis from "./AnalysisPipeline/PackageInventoryAn
 
 export { CheckoutError } from "./AnalysisPipeline/Checkout.ts";
 
+// What one run did for each kind of result, and the revision it ran at.
+export interface RunReport {
+  readonly project: string;
+  readonly results: ReadonlyArray<{
+    readonly kind: string;
+    readonly outcome: "computed" | "reused";
+    readonly version: number;
+  }>;
+  readonly revision: typeof Revision.Revision.Type;
+}
+
 export class AnalysisPipeline extends Context.Service<
   AnalysisPipeline,
   {
@@ -23,7 +34,7 @@ export class AnalysisPipeline extends Context.Service<
     run(
       project: typeof Project.Project.Type
     ): Effect.Effect<
-      typeof RunReport.RunReport.Type,
+      RunReport,
       Checkout.CheckoutError | DataStore.DataStoreError
     >;
   }
@@ -56,7 +67,9 @@ export class AnalysisPipeline extends Context.Service<
           onSome: Effect.succeed,
         });
 
-        const outcome: typeof RunReport.Outcome.Type = Option.isSome(stored)
+        const outcome: RunReport["results"][number]["outcome"] = Option.isSome(
+          stored
+        )
           ? "reused"
           : "computed";
 

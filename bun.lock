@@ -26,9 +26,7 @@
       },
       "dependencies": {
         "@effect/platform-bun": "catalog:",
-        "@module-viewer/analysis-pipeline": "workspace:*",
-        "@module-viewer/data-store": "workspace:*",
-        "@module-viewer/project-config": "workspace:*",
+        "@module-viewer/project-actions": "workspace:*",
         "effect": "catalog:",
       },
     },
@@ -39,31 +37,25 @@
       },
       "dependencies": {
         "@effect/platform-bun": "catalog:",
-        "@module-viewer/analysis-pipeline": "workspace:*",
-        "@module-viewer/data-store": "workspace:*",
-        "@module-viewer/domain": "workspace:*",
-        "@module-viewer/project-config": "workspace:*",
-        "@module-viewer/viewer-api": "workspace:*",
+        "@module-viewer/project-actions": "workspace:*",
         "@module-viewer/web": "workspace:*",
         "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:",
-        "@module-viewer/results": "workspace:*",
-        "vitest": "catalog:",
       },
     },
     "apps/web": {
       "name": "@module-viewer/web",
       "dependencies": {
         "@module-viewer/domain": "workspace:*",
+        "@module-viewer/project-actions": "workspace:*",
         "@module-viewer/results": "workspace:*",
-        "@module-viewer/viewer-api": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
         "@effect/platform-bun": "catalog:",
         "@effect/vitest": "catalog:",
+        "@module-viewer/analysis-pipeline": "workspace:*",
+        "@module-viewer/data-store": "workspace:*",
+        "@module-viewer/project-config": "workspace:*",
         "vitest": "catalog:",
       },
     },
@@ -104,6 +96,21 @@
         "vitest": "catalog:",
       },
     },
+    "packages/project-actions": {
+      "name": "@module-viewer/project-actions",
+      "dependencies": {
+        "@module-viewer/analysis-pipeline": "workspace:*",
+        "@module-viewer/data-store": "workspace:*",
+        "@module-viewer/domain": "workspace:*",
+        "@module-viewer/project-config": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:",
+        "@module-viewer/results": "workspace:*",
+        "vitest": "catalog:",
+      },
+    },
     "packages/project-config": {
       "name": "@module-viewer/project-config",
       "dependencies": {
@@ -118,13 +125,6 @@
     },
     "packages/results": {
       "name": "@module-viewer/results",
-      "dependencies": {
-        "@module-viewer/domain": "workspace:*",
-        "effect": "catalog:",
-      },
-    },
-    "packages/viewer-api": {
-      "name": "@module-viewer/viewer-api",
       "dependencies": {
         "@module-viewer/domain": "workspace:*",
         "effect": "catalog:",
@@ -195,13 +195,13 @@
 
     "@module-viewer/domain": ["@module-viewer/domain@workspace:packages/domain"],
 
+    "@module-viewer/project-actions": ["@module-viewer/project-actions@workspace:packages/project-actions"],
+
     "@module-viewer/project-config": ["@module-viewer/project-config@workspace:packages/project-config"],
 
     "@module-viewer/results": ["@module-viewer/results@workspace:packages/results"],
 
     "@module-viewer/server": ["@module-viewer/server@workspace:apps/server"],
-
-    "@module-viewer/viewer-api": ["@module-viewer/viewer-api@workspace:packages/viewer-api"],
 
     "@module-viewer/web": ["@module-viewer/web@workspace:apps/web"],
 

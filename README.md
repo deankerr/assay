@@ -12,9 +12,11 @@ Projects are listed in `module-viewer.jsonc`.
 
 ```bash
 bun install
-bun run analyze iirc-network   # analyse a project and store the results in data/
-bun run serve                  # serve the web app over the stored results
+bun run serve                  # the service: performs the actions and serves the web app
+bun run analyze iirc-network   # ask the running service to analyse a project
 ```
+
+The service is the one process that reads a checkout and the data directory. The web app and `analyze` are its clients.
 
 ## Commands
 

@@ -7,9 +7,9 @@ import { Html, HtmlSubscription } from "effect/ui/html";
 import { count, plural } from "../components/format.ts";
 import * as PackagePalette from "../components/PackagePalette.ts";
 import { ViewFrame } from "../components/ViewFrame.ts";
+import { serviceActions } from "../internal/service.ts";
 import { StoredTag } from "../queries/StoredTag.ts";
 import * as ViewData from "../queries/ViewData.ts";
-import * as ViewerClient from "../services/ViewerClient.ts";
 import * as Dependencies from "./ModuleDependencies/Dependencies.ts";
 import * as GraphLayout from "./ModuleDependencies/GraphLayout.ts";
 import * as ViewKind from "./ViewKind.ts";
@@ -444,5 +444,5 @@ export const PageNoDeps = Html.component({
 });
 
 export const Page = PageNoDeps.pipe(
-  Component.provide(Data.layer.pipe(Layer.provide(ViewerClient.layerHttp)))
+  Component.provide(Data.layer.pipe(Layer.provide(serviceActions)))
 );

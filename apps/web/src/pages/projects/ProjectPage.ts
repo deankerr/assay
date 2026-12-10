@@ -1,6 +1,5 @@
 import * as DomainRevision from "@module-viewer/domain/Revision";
-import * as RunReport from "@module-viewer/domain/RunReport";
-import type * as ViewerApi from "@module-viewer/viewer-api";
+import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
 import { Array, DateTime, Layer, Match, Option, Result, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, UiSchema } from "effect/ui";
@@ -21,15 +20,15 @@ import { PageFrame } from "../../components/PageFrame.ts";
 import { Revision } from "../../components/Revision.ts";
 import { Section } from "../../components/Section.ts";
 import * as Trail from "../../components/Trail.ts";
+import { serviceActions } from "../../internal/service.ts";
 import { ListProjects } from "../../queries/ListProjects.ts";
 import { AppRoute } from "../../routes.ts";
-import * as ViewerClient from "../../services/ViewerClient.ts";
 import * as ViewKind from "../../views/ViewKind.ts";
 import * as Views from "../../views/Views.ts";
 
 import "./ProjectPage.css";
 
-type Project = typeof ViewerApi.ProjectSummary.Type;
+type Project = typeof ProjectActions.ProjectSummary.Type;
 
 type Kind = (typeof Views.kinds)[number];
 
@@ -41,7 +40,7 @@ const ProjectPageMessage = UiSchema.TaggedEnum({
   ClickedDelete: { revisions: Schema.Array(Schema.String) },
   FailedAnalyze: { reason: Schema.String },
   FailedDelete: { reason: Schema.String },
-  SucceededAnalyze: { report: RunReport.RunReport },
+  SucceededAnalyze: { report: ProjectActions.RunReport },
   SucceededDelete: { revisions: Schema.Int },
 });
 
@@ -49,7 +48,7 @@ type Message = typeof ProjectPageMessage.Type;
 
 // What the last analysis or removal came to, until the next one starts.
 const Outcome = Schema.Union([
-  Schema.TaggedStruct("Analysed", { report: RunReport.RunReport }),
+  Schema.TaggedStruct("Analysed", { report: ProjectActions.RunReport }),
   Schema.TaggedStruct("Deleted", { revisions: Schema.Int }),
   Schema.TaggedStruct("Failed", { reason: Schema.String }),
 ]);
@@ -240,9 +239,9 @@ export const ProjectPageNoDeps = Html.component({
                   AnalysisFailed: ({ reason }) =>
                     `The checkout could not be read: ${reason}`,
                   ProjectUnknown: ({ project }) =>
-                    `"${project}" is not a project in module-viewer.jsonc.`,
-                  RequestFailed: ({ reason }) =>
-                    `The viewer server could not be reached: ${reason}`,
+                    `"${project}" is not a project the service is configured with.`,
+                  RpcClientError: ({ message }) =>
+                    `The service could not be reached: ${message}`,
                 }),
               }),
             onSuccess: (report) =>
@@ -254,9 +253,9 @@ export const ProjectPageNoDeps = Html.component({
       $.evolve({ outcome: () => null }).run(
         DeleteRevisions.make({ project: $.props.project, revisions }).pipe(
           Command.match({
-            onFailure: ({ reason }) =>
+            onFailure: ({ message }) =>
               ProjectPageMessage.FailedDelete({
-                reason: `The viewer server could not be reached: ${reason}`,
+                reason: `The service could not be reached: ${message}`,
               }),
             onSuccess: () =>
               ProjectPageMessage.SucceededDelete({
@@ -304,6 +303,6 @@ export const ProjectPage = ProjectPageNoDeps.pipe(
       ListProjects.layer,
       AnalyzeProject.layer,
       DeleteRevisions.layer
-    ).pipe(Layer.provide(ViewerClient.layerHttp))
+    ).pipe(Layer.provide(serviceActions))
   )
 );

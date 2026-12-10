@@ -5,22 +5,10 @@
     "module-viewer-server": "./src/main.ts"
   },
   "type": "module",
-  "scripts": {
-    "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""
-  },
   "dependencies": {
     "@effect/platform-bun": "catalog:",
-    "@module-viewer/analysis-pipeline": "workspace:*",
-    "@module-viewer/data-store": "workspace:*",
-    "@module-viewer/domain": "workspace:*",
-    "@module-viewer/project-config": "workspace:*",
-    "@module-viewer/viewer-api": "workspace:*",
+    "@module-viewer/project-actions": "workspace:*",
     "@module-viewer/web": "workspace:*",
     "effect": "catalog:"
-  },
-  "devDependencies": {
-    "@effect/vitest": "catalog:",
-    "@module-viewer/results": "workspace:*",
-    "vitest": "catalog:"
   }
 }

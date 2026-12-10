@@ -6,8 +6,8 @@ import { Locator, TestHost } from "effect/ui/testing";
 
 import { AnalyzeProject } from "../../commands/AnalyzeProject.ts";
 import { DeleteRevisions } from "../../commands/DeleteRevisions.ts";
+import * as fixtures from "../../internal/service.fixture.ts";
 import { ListProjects } from "../../queries/ListProjects.ts";
-import * as fixtures from "../../services/ViewerClient.fixture.ts";
 import { ProjectPageNoDeps } from "./ProjectPage.ts";
 
 const ProjectPageTest = ProjectPageNoDeps.pipe(
@@ -20,8 +20,8 @@ const ProjectPageTest = ProjectPageNoDeps.pipe(
   )
 );
 
-// The page over what a server holds, which analysing and deleting change.
-const stored = fixtures.analysed.pipe(Layer.provideMerge(TestHost.layer()));
+// The page over what the service holds, which analysing and deleting change.
+const stored = fixtures.served.pipe(Layer.provideMerge(TestHost.layer()));
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const nothingStored = Locator.text("Nothing is stored for this project yet.");

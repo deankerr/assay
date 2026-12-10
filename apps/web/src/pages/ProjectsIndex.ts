@@ -1,4 +1,4 @@
-import type * as ViewerApi from "@module-viewer/viewer-api";
+import type * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
 import { Array, Layer, Result, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Head } from "effect/ui";
@@ -11,15 +11,15 @@ import { PageFrame } from "../components/PageFrame.ts";
 import { Section } from "../components/Section.ts";
 import { Stored } from "../components/Stored.ts";
 import * as Trail from "../components/Trail.ts";
+import { serviceActions } from "../internal/service.ts";
 import { ListProjects } from "../queries/ListProjects.ts";
 import { AppRoute } from "../routes.ts";
-import * as ViewerClient from "../services/ViewerClient.ts";
 import * as ViewKind from "../views/ViewKind.ts";
 import * as Views from "../views/Views.ts";
 
 const title = "Projects";
 
-type Project = typeof ViewerApi.ProjectSummary.Type;
+type Project = typeof ProjectActions.ProjectSummary.Type;
 
 // How many of the views can be shown from what is stored for a project.
 const viewsShown = (project: Project): number =>
@@ -85,7 +85,5 @@ export const ProjectsIndexNoDeps = Html.component({
 });
 
 export const ProjectsIndex = ProjectsIndexNoDeps.pipe(
-  Component.provide(
-    ListProjects.layer.pipe(Layer.provide(ViewerClient.layerHttp))
-  )
+  Component.provide(ListProjects.layer.pipe(Layer.provide(serviceActions)))
 );

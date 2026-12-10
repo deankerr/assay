@@ -7,9 +7,9 @@ import { Meter } from "effect/ui/kit";
 import { count, plural } from "../components/format.ts";
 import * as PackagePalette from "../components/PackagePalette.ts";
 import { ViewFrame } from "../components/ViewFrame.ts";
+import { serviceActions } from "../internal/service.ts";
 import { StoredTag } from "../queries/StoredTag.ts";
 import * as ViewData from "../queries/ViewData.ts";
-import * as ViewerClient from "../services/ViewerClient.ts";
 import * as Counts from "./LineCounts/Counts.ts";
 import * as ViewKind from "./ViewKind.ts";
 
@@ -221,5 +221,5 @@ export const PageNoDeps = Html.component({
 });
 
 export const Page = PageNoDeps.pipe(
-  Component.provide(Data.layer.pipe(Layer.provide(ViewerClient.layerHttp)))
+  Component.provide(Data.layer.pipe(Layer.provide(serviceActions)))
 );

@@ -55,10 +55,10 @@ export const Failure = <M, A>(
       }),
     onSome: (error) =>
       Match.valueTags(error, {
-        RequestFailed: ({ reason }) =>
+        RpcClientError: ({ message }) =>
           Problem(h, {
-            detail: reason,
-            title: "The viewer server could not be reached",
+            detail: message,
+            title: "The service could not be reached",
             tone: "danger",
           }),
         ProjectUnknown: ({ project }) => UnknownProject(h, project),

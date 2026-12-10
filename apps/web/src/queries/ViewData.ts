@@ -1,9 +1,9 @@
 import * as ResultKind from "@module-viewer/domain/ResultKind";
 import * as Revision from "@module-viewer/domain/Revision";
-import * as ViewerApi from "@module-viewer/viewer-api";
+import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
 import { Array, Effect, Schema } from "effect";
+import { RpcClientError } from "effect/rpc";
 
-import * as ViewerClient from "../services/ViewerClient.ts";
 import * as ViewKind from "../views/ViewKind.ts";
 
 // What a view shows is derived in the browser, from the stored results it
@@ -25,8 +25,8 @@ export class ViewUnavailable extends Schema.TaggedError<
 // Why a view has nothing to show.
 export const Failure = Schema.Union([
   ViewUnavailable,
-  ViewerApi.ProjectUnknown,
-  ViewerClient.RequestFailed,
+  ProjectActions.ProjectUnknown,
+  RpcClientError.RpcClientError,
 ]);
 
 // What a view derived, with the revision of the project it was derived from.
@@ -36,18 +36,18 @@ export const of = <S extends Schema.Top>(data: S) =>
 // Reads one kind of result at the revision the view is shown at.
 export type Read = <A, I>(
   kind: ResultKind.ResultKind<A, I>
-) => Effect.Effect<A, ViewUnavailable | ViewerClient.RequestFailed>;
+) => Effect.Effect<A, ViewUnavailable | RpcClientError.RpcClientError>;
 
 // Loads a view of a project: derived from the results of the newest revision
 // that has every kind the view reads.
 export const loader = Effect.fnUntraced(function* (view: ViewKind.ViewKind) {
-  const viewer = yield* ViewerClient.ViewerClient;
+  const actions = yield* ProjectActions.Client;
 
   return Effect.fn("ViewData.load")(function* <A>(
     project: string,
     derive: (
       read: Read
-    ) => Effect.Effect<A, ViewUnavailable | ViewerClient.RequestFailed>
+    ) => Effect.Effect<A, ViewUnavailable | RpcClientError.RpcClientError>
   ) {
     const unavailable = (missing: ReadonlyArray<ResultKind.Identity>) =>
       new ViewUnavailable({
@@ -58,10 +58,10 @@ export const loader = Effect.fnUntraced(function* (view: ViewKind.ViewKind) {
 
     const { results } = yield* Effect.fromOption(
       Array.findFirst(
-        yield* viewer.listProjects,
+        yield* actions.ListProjects(),
         ({ name }) => name === project
       ),
-      () => new ViewerApi.ProjectUnknown({ project })
+      () => new ProjectActions.ProjectUnknown({ project })
     );
 
     const revision = yield* Effect.mapError(
@@ -70,8 +70,8 @@ export const loader = Effect.fnUntraced(function* (view: ViewKind.ViewKind) {
     );
 
     const data = yield* derive((kind) =>
-      viewer
-        .readResult({ kind: kind.id, project, revision, version: kind.version })
+      actions
+        .ReadResult({ kind: kind.id, project, revision, version: kind.version })
         .pipe(
           // Listed a moment ago, but gone since.
           Effect.flatMap(Effect.fromOption(() => unavailable([kind]))),

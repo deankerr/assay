@@ -4,12 +4,11 @@ import * as DataStore from "@module-viewer/data-store";
 import * as ResultKind from "@module-viewer/domain/ResultKind";
 import * as ProjectConfig from "@module-viewer/project-config";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
-import * as ViewerApi from "@module-viewer/viewer-api";
 import { Array, DateTime, Effect, Layer, Option, Schema } from "effect";
-import { RpcTest } from "effect/rpc";
 import { TestClock } from "effect/testing";
 
-import * as ViewerApiHandlers from "./ViewerApiHandlers.ts";
+import * as ProjectActions from "./ProjectActions.ts";
+import * as ProjectActionsHandlers from "./ProjectActionsHandlers.ts";
 
 const inventory: typeof PackageInventory.PackageInventory.Type = {
   packages: [
@@ -25,7 +24,7 @@ const inventory: typeof PackageInventory.PackageInventory.Type = {
   ],
 };
 
-// A kind of result the server has never heard of, with a value that is not
+// A kind of result the service has never heard of, with a value that is not
 // stored as it is held.
 const Visit = ResultKind.make({
   id: "visit",
@@ -88,15 +87,16 @@ const pipeline = Layer.succeed(
   })
 );
 
-const served = ViewerApiHandlers.layer.pipe(
+const served = ProjectActionsHandlers.layerClient.pipe(
+  Layer.provide(ProjectActionsHandlers.layer),
   Layer.provide(seeded),
   Layer.provide(config),
   Layer.provide(pipeline)
 );
 
-const client = RpcTest.makeClient(ViewerApi.ViewerApi);
+const client = ProjectActions.Client;
 
-describe("ViewerApi handlers", () => {
+describe("ProjectActions handlers", () => {
   it.effect("lists every project with what is stored for it", () =>
     Effect.gen(function* () {
       const api = yield* client;
@@ -203,11 +203,11 @@ describe("ViewerApi handlers", () => {
 
       assert.deepStrictEqual(
         unknown,
-        new ViewerApi.ProjectUnknown({ project: "nope" })
+        new ProjectActions.ProjectUnknown({ project: "nope" })
       );
       assert.deepStrictEqual(
         unreadable,
-        new ViewerApi.AnalysisFailed({
+        new ProjectActions.AnalysisFailed({
           project: "blank",
           reason: "/work/blank is not a git checkout",
         })

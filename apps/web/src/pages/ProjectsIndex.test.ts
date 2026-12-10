@@ -4,21 +4,19 @@ import { Component } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
+import * as fixtures from "../internal/service.fixture.ts";
 import { ListProjects } from "../queries/ListProjects.ts";
-import * as fixtures from "../services/ViewerClient.fixture.ts";
 import { ProjectsIndexNoDeps } from "./ProjectsIndex.ts";
 
 const ProjectsIndexTest = ProjectsIndexNoDeps.pipe(
   Component.provide(ListProjects.layer)
 );
 
-const stored = fixtures
-  .viewer({ listProjects: Effect.succeed(fixtures.projects) })
-  .pipe(Layer.provideMerge(TestHost.layer()));
+const stored = fixtures.served.pipe(Layer.provideMerge(TestHost.layer()));
 
-const nothingConfigured = fixtures
-  .viewer()
-  .pipe(Layer.provideMerge(TestHost.layer()));
+const nothingConfigured = fixtures.nothingConfigured.pipe(
+  Layer.provideMerge(TestHost.layer())
+);
 
 const row = (project: string) =>
   HtmlLocator.role("row", { name: new RegExp(`^${project}`, "u") });

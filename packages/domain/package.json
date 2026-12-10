@@ -6,8 +6,7 @@
     "./Project": "./src/Project.ts",
     "./ResultEntry": "./src/ResultEntry.ts",
     "./ResultKind": "./src/ResultKind.ts",
-    "./Revision": "./src/Revision.ts",
-    "./RunReport": "./src/RunReport.ts"
+    "./Revision": "./src/Revision.ts"
   },
   "scripts": {
     "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""

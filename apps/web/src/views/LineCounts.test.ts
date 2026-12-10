@@ -4,7 +4,7 @@ import { Component } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
-import * as fixtures from "../services/ViewerClient.fixture.ts";
+import * as fixtures from "../internal/service.fixture.ts";
 import * as LineCounts from "./LineCounts.ts";
 
 const LineCountsPageTest = LineCounts.PageNoDeps.pipe(
@@ -13,7 +13,7 @@ const LineCountsPageTest = LineCounts.PageNoDeps.pipe(
 
 // The page over what a server holds: it reads the inventory stored for the
 // project and counts from that.
-const analysed = fixtures.analysed.pipe(Layer.provideMerge(TestHost.layer()));
+const analysed = fixtures.served.pipe(Layer.provideMerge(TestHost.layer()));
 
 describe("LineCounts page", () => {
   it.effect("names the view, its project and revision, and the totals", () =>

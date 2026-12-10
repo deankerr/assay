@@ -10,44 +10,41 @@ Module names are two words where one would be an overloaded term (`DataStore`, n
 
 ## Layout
 
-The system has two sides that meet at the DataStore. One side reads a checkout and writes results. The other reads results and shows them. The Schemas of the results are the contract between them.
+Everything that can be done with the projects is a short list of actions: list them, read a stored result, analyse one, delete what is stored for a revision. `ProjectActions` is that list, and it is the interface of the tool. One long-running process, the service, performs the actions. The web app and the command line are its clients, and neither does anything to a project except by asking it.
 
 ```
- checkout ──► AnalysisPipeline ──► DataStore ──► server ──► web
-              (reads, analyses)    (files)       (hands    (a view reads results,
-                      ▲                           results   derives and draws)
-                      │                           on)             │
-                      └──────────── analyse, when asked ──────────┘
-                      └─────────── results ───────────┘
- └────────── apps/cli ───────────┘             └─ apps/server ─┘
+   apps/web ────┐                    ┌─► ProjectConfig     (the projects there are)
+   apps/cli ────┼─► ProjectActions ──┼─► AnalysisPipeline  (reads a checkout, writes results)
+   (later: MCP)─┘   (apps/server     │          │
+                     performs them)  └─► DataStore ◄───────┘
+                                         (files)
 ```
 
 ```
-apps/                  entry points: each composes what it runs, and nothing imports one
-  cli/                 `analyze`: runs the AnalysisPipeline over a checkout
-  server/              serves what is stored, and the web app, and analyses or removes
-                       when the web app asks. It knows no result and no view
-  web/                 the browser app
+apps/                  entry points, and nothing imports one
+  server/              the service: performs the actions, and serves the web app
+  cli/                 `analyze`: a client that asks the service to analyse a project
+  web/                 the browser app, a client
     views/             none to many: one module per view
 
 packages/
-  domain/              the terms the rest is written in: Project, Revision, ResultKind,
-                       ResultEntry, RunReport
-  results/             the contract: what each analysis stores (PackageInventory, ImportGraph)
+  domain/              the terms the rest is written in: Project, Revision, ResultKind, ResultEntry
+  results/             what each analysis stores (PackageInventory, ImportGraph)
 
-  analysis-pipeline/   the writing side: the checkout reader and every analysis are its internals
-  data-store/          where the two sides meet
+  project-actions/     the actions: what a client may ask, and what the service does for each
+  analysis-pipeline/   reads a checkout and writes results: the reader and every analysis are its internals
+  data-store/          where results are kept
   project-config/      the projects there are
-  viewer-api/          what the web app asks the server
 ```
 
 - **Terms** (`domain`) depend on `effect` alone.
-- **The contract** (`results`) is Schemas and nothing else, so the browser can read it. A result's kind and version are in it; how the result is computed is not.
-- **The writing side** is one module, `AnalysisPipeline`. What it reads from a checkout is decided by what its analyses need, so reading and analysing are one package and not a seam between two. Inside it the analyses stay pure functions of what was read.
-- **The reading side** is a view: one module in `apps/web/src/views` that names the results it reads, derives what it shows from them and draws it. Nothing outside that module changes when a view is added, apart from the one list of views.
-- **Services** (`DataStore`, `ProjectConfig`, `AnalysisPipeline`) are one package each. A consumer imports a service for its interface, and an app provides the layer behind it.
-- **Apps** wire. `cli` and `server` both provide the files results are kept in and the pipeline: one analyses when it is run, the other when the web app asks. They share the data directory and nothing else, so neither needs the other to be running.
-- **The browser** must not import server code. `web` reaches `domain`, `results` and `viewer-api`, none of which has any.
+- **`results`** is Schemas and nothing else. It is the contract between an analysis, which writes a result, and a view, which reads it. A result's kind and version are in it; how the result is computed is not.
+- **The actions** are one package of two files. `ProjectActions` is what a client may ask, as an Effect RPC group, with the client that calls it. `ProjectActionsHandlers` is what the service does for each, and the one place the services are put together.
+- **Services** (`DataStore`, `ProjectConfig`, `AnalysisPipeline`) are one package each, and only the handlers use them.
+- **An analysis** is internal to `AnalysisPipeline`. What it reads from a checkout is decided by what its analyses need, so reading and analysing are one package and not a seam between two. Inside it the analyses stay pure functions of what was read.
+- **A view** is one module in `apps/web/src/views` that names the results it reads, derives what it shows from them and draws it. Nothing outside that module changes when a view is added, apart from the one list of views.
+- **One process** holds the services, so whatever has to be coordinated between actions has one place to live. Today that is one analysis of a project at a time. A queue, a watch on a checkout, or telling the web app what another client did would go there too.
+- **The browser** must not import server code. `web` reaches `domain`, `results` and the `ProjectActions` file, none of which has any. The handlers are a second file so that it never reaches them.
 
 ## Concepts
 
@@ -72,13 +69,13 @@ The first version does one thing end to end: compute some data from a checkout, 
 Left for later, each behind an interface that already exists:
 
 - Reading a revision from git objects instead of the working tree (`AnalysisPipeline`).
-- Progress streamed while an analysis runs, and the receipts RPC (`ViewerApi`).
+- Progress streamed while an analysis runs, and the receipts as an action (`ProjectActions`).
 - Per-file results keyed by blob id (`AnalysisPipeline`, `DataStore`).
 - Subjects smaller than a project.
 
 ## ProjectConfig
 
-Gives any module the details it needs about projects: where a repository is and, later, its package layout, conventions and settings. It also says where the data directory is, which an app reads to provide DataStore.
+Gives any module the details it needs about projects: where a repository is and, later, its package layout, conventions and settings. It also says where the data directory is, which the service reads to provide DataStore.
 
 This is the most flexible part of the system. It can read a config file, CLI flags or the environment, and it can stand in for things that are not built yet. A detail can live here while its proper owner is still being worked out, and move there later.
 
@@ -98,7 +95,7 @@ Stores and retrieves results. A result is addressed by its kind, the project and
 
 ## AnalysisPipeline
 
-Reads a project's git checkout and brings its results up to date for the revision the checkout is at: it returns what DataStore already has, computes the rest, and reports which was which. It is the whole of the writing side, and its interface is one function, `run(project)`.
+Reads a project's git checkout and brings its results up to date for the revision the checkout is at: it returns what DataStore already has, computes the rest, and reports which was which. Its interface is one function, `run(project)`.
 
 Its internals, in `AnalysisPipeline/`:
 
@@ -136,21 +133,26 @@ The page drives everything down to the read: it asks for the results it needs, d
 - The browser downloads each result a view reads in full. The largest so far is about 100 KB. A view over a result too large for that can have a request of its own, as an exception.
 - **Pure** does not mean slow to compute. Derived numbers such as fan-in, depth and cycles are computed when read and never stored, so they cannot fall out of step with their source. Effect's `Graph` module does the graph work.
 
-## ViewerApi
+## ProjectActions
 
-An Effect RPC group between the server and the web app, in a package of its own so that the browser depends on the contract and not on what serves it. It is the list of projects, the read side of DataStore, and the two things that change what is stored. Its handlers are in `apps/server` and only wire.
+The actions as an Effect RPC group, what the service does for each, and the one composition of the services behind them. The name is a placeholder.
 
-- **Now:** `ListProjects`, with what is stored for each, and `ReadResult`, which gives one stored result as JSON, by the id and version of its kind, the project and the revision. The server does not decode a result or know its kind. The web app decodes it through the kind's Schema, as DataStore does when it reads a file (`ResultKind.json` is the one codec for both).
-- `AnalyzeProject` runs the AnalysisPipeline for a project by name and gives its report. The server resolves the name, so a client never names a path. It waits for the run, and runs one analysis of a project at a time. It fails with `ProjectUnknown`, or with `AnalysisFailed` when the checkout cannot be read.
+- `ProjectActions` is the file a client imports: the group, the Schemas of what goes in and comes out, and `Client`, which holds one function for each action. `Client.layerHttp(origin)` reaches a service over HTTP.
+- `ProjectActionsHandlers` is the file the service imports. `layer` is what each action does, over DataStore, ProjectConfig and the AnalysisPipeline. `layerConfigured(path)` is those handlers over the services a config file describes. `layerClient` is `Client` calling the handlers in its own process, with no transport, which is how the tests of the handlers and of the web app call them.
+- `ListProjects` gives every configured project with what is stored for it.
+- `ReadResult` gives one stored result as JSON, by the id and version of its kind, the project and the revision. The service does not decode a result or know its kind. The web app decodes it through the kind's Schema, as DataStore does when it reads a file (`ResultKind.json` is the one codec for both).
+- `AnalyzeProject` runs the AnalysisPipeline for a project by name and gives its report. The service resolves the name, so a client never names a path. It waits for the run, and runs one analysis of a project at a time. It fails with `ProjectUnknown`, or with `AnalysisFailed` when the checkout cannot be read.
 - `DeleteRevision` removes everything stored for a project at one revision.
-- Adding an analysis or a view changes neither the contract nor the server.
-- The contract carries its own mount point: the path, HTTP as the protocol, and the serialization, so the server and every client agree.
+- Adding an analysis or a view changes no action.
+- The group carries its own mount point: the path, HTTP as the protocol, and the serialization, so the service and every client agree.
+- A client that cannot reach the service fails with Effect's `RpcClientError`, and each client says so in its own words.
+- A service keeps the code it started with. A client built from newer code can ask for an action the running service does not have, and the answer is a defect, not an error a client reads. Restarting the service is the fix for now.
 - **Next:** progress streamed while the AnalysisPipeline works, and receipts.
-- The CLI and, later, an MCP server (`effect/ai`'s `McpServer`) can use the same contract.
+- **Later:** an MCP server (`effect/ai`'s `McpServer`) as one more client, or as a second way into the same handlers.
 
 ## WebApp
 
-An `effect/ui` app using the kit's unstyled, accessible components, served by an Effect HTTP server. In `effect/ui`, components are Schemas with pure `init`, `update` and `view`. It reads ViewerApi through `effect/ui` queries, and `ViewerClient` is all of its I/O.
+An `effect/ui` app using the kit's unstyled, accessible components, served by an Effect HTTP server. In `effect/ui`, components are Schemas with pure `init`, `update` and `view`. Its queries and commands call `ProjectActions.Client`, which is all of its I/O, and reach the service that served the page.
 
 - **Now:** three kinds of page, one for each thing there can be none or many of, with the address saying which:
   - `/` lists the projects.
@@ -162,7 +164,7 @@ An `effect/ui` app using the kit's unstyled, accessible components, served by an
 - A view with nothing to show links to its project's page, where it can be analysed.
 - Both views are drawn as our own HTML and SVG, styled by tokens.
 - **Next:** switching between the siblings of a crumb (another project, view or revision) without going up a level, and a page for one stored result.
-- `WebAssets` bundles the browser entry with Bun's bundler when the server starts, and serves it. There is no Vite and no server rendering yet. `effect/ui` also has a Vite plugin (`HtmlServerVite`) for server rendering and hot reloading, if that is wanted later.
+- `WebAssets` bundles the browser entry with Bun's bundler when the service starts, and serves it. There is no Vite and no server rendering yet. `effect/ui` also has a Vite plugin (`HtmlServerVite`) for server rendering and hot reloading, if that is wanted later.
 - **Next:** the shell: a tree of packages, modules and symbols, a command palette, resizable panes.
 - Third-party widgets attach through `Mount` or as custom elements, so a visualization library needs a core that works without a framework, not a React wrapper. Candidates, chosen per view:
   - **Graphs:** our own SVG over a layout from Effect's `Graph` or ELK, Cytoscape.js, or sigma.js for very large graphs.
@@ -182,19 +184,19 @@ A small, fixed set of tokens, as CSS custom properties, which every style uses. 
 
 ## Entry points
 
-Two processes, each an Effect CLI command of its own, which share the config file and the data directory. There is no one command line over both, and each file is named for what it starts.
+Two commands, each an Effect CLI command of its own and each named for what it starts. One is the service and the other is a client of it.
 
-- **`apps/cli`** (`bun run analyze <project>`): resolves the project, runs the AnalysisPipeline and prints its report. Its log goes to stderr, which leaves stdout to the report.
-- **`apps/server`** (`bun run serve`): an HTTP server with ViewerApi at its own path and the web app at every other address. It provides the AnalysisPipeline too, for the analyses the web app asks for.
-- Whoever can reach the server's port can analyse a configured project and remove what is stored. That is the tailnet, and the data is a cache.
+- **`apps/server`** (`bun run serve`): the service. An HTTP server with the actions at their own path and the web app at every other address. It reads the config file, and it is the only process that reads a checkout or the data directory.
+- **`apps/cli`** (`bun run analyze <project>`): asks the service to analyse a project and prints the report. `--service` says where the service is, and it is `http://localhost:4400` unless told. With no service running it says so and does nothing.
+- Whoever can reach the service's port can analyse a configured project and remove what is stored. That is the tailnet, and the data is a cache.
 - **Next:** `show` a subject as Markdown for agents.
 
 ## Receipts
 
-Every module logs the actions it takes, with what they acted on: what the AnalysisPipeline read from a checkout and computed or found in DataStore, what the server listed and read, and what failed and why.
+Every module logs the actions it takes, with what they acted on: what the AnalysisPipeline read from a checkout and computed or found in DataStore, what the service listed and read, and what failed and why.
 
 - An action is one `Effect.logInfo` line, annotated with `module` and with what it acted on, such as `project`, `revision` and `kind`. A module's functions are `Effect.fn("Module.function")` spans.
-- **Now:** the lines go to the console of the process that wrote them, and nothing keeps them.
+- **Now:** the lines go to the console of the service, and nothing keeps them.
 - AnalysisPipeline and DataStore each log the same step from their own side (`result computed` and `result stored`). That is two lines per result, and it may be worth giving one of them the say.
 
 ## Prior art
@@ -218,4 +220,6 @@ Its view code is tightly coupled to its analysis. Here the two meet only at stor
 - When a result is large enough that a view should not download it whole.
 - ProjectConfig's input format, and where the data directory belongs.
 - Whether the receipts need to outlast the console.
+- Whether the service should restart itself when its code changes, since a client can otherwise be newer than it.
+- Whether `analyze` should start a service when none is running.
 - The dev setup: Bun's bundler as now, or Vite for hot reloading and server rendering.

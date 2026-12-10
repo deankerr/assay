@@ -1,9 +1,10 @@
 import * as Revision from "@module-viewer/domain/Revision";
+import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
 import { Effect, Schema } from "effect";
+import { RpcClientError } from "effect/rpc";
 import { Command } from "effect/ui";
 
 import { StoredTag } from "../queries/StoredTag.ts";
-import * as ViewerClient from "../services/ViewerClient.ts";
 
 // Removes everything stored for a project at each of the revisions.
 export class DeleteRevisions extends Command.Service<DeleteRevisions>()(
@@ -13,19 +14,19 @@ export class DeleteRevisions extends Command.Service<DeleteRevisions>()(
       project: Schema.String,
       revisions: Schema.Array(Revision.Revision),
     },
-    error: ViewerClient.RequestFailed,
+    error: RpcClientError.RpcClientError,
     invalidates: () => [StoredTag],
     success: Schema.Void,
   }
 ) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const viewer = yield* ViewerClient.ViewerClient;
+      const actions = yield* ProjectActions.Client;
 
       return ({ project, revisions }) =>
         Effect.forEach(
           revisions,
-          (revision) => viewer.deleteRevision({ project, revision }),
+          (revision) => actions.DeleteRevision({ project, revision }),
           { discard: true }
         );
     })

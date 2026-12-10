@@ -2,13 +2,15 @@ import * as AnalysisPipeline from "@module-viewer/analysis-pipeline";
 import * as DataStore from "@module-viewer/data-store";
 import * as ResultKind from "@module-viewer/domain/ResultKind";
 import * as ProjectConfig from "@module-viewer/project-config";
-import * as ViewerApi from "@module-viewer/viewer-api";
-import { Array, Effect, Option, Semaphore } from "effect";
+import { Array, Effect, Layer, Option, Semaphore } from "effect";
+import { RpcTest } from "effect/rpc";
 
-// `ViewerApi` over the configured projects, `DataStore` and the
+import * as ProjectActions from "./ProjectActions.ts";
+
+// What each action does, over the configured projects, `DataStore` and the
 // `AnalysisPipeline`. Each of those logs what it does, so the handlers only
 // log what is theirs.
-export const layer = ViewerApi.ViewerApi.toLayer(
+export const layer = ProjectActions.ProjectActions.toLayer(
   Effect.gen(function* () {
     const store = yield* DataStore.DataStore;
     const config = yield* ProjectConfig.ProjectConfig;
@@ -20,11 +22,13 @@ export const layer = ViewerApi.ViewerApi.toLayer(
       Array.map(config.projects, ({ name }) => [name, Semaphore.makeUnsafe(1)])
     );
 
-    return ViewerApi.ViewerApi.of({
-      AnalyzeProject: Effect.fn("ViewerApi.AnalyzeProject")(function* ({
+    return ProjectActions.ProjectActions.of({
+      AnalyzeProject: Effect.fn("ProjectActions.AnalyzeProject")(function* ({
         project: name,
       }) {
-        const unknown = () => new ViewerApi.ProjectUnknown({ project: name });
+        const unknown = () =>
+          new ProjectActions.ProjectUnknown({ project: name });
+
         const project = yield* Effect.mapError(config.project(name), unknown);
 
         const turn = yield* Effect.fromOption(
@@ -36,16 +40,16 @@ export const layer = ViewerApi.ViewerApi.toLayer(
           Effect.catchTags({
             CheckoutError: ({ reason }) =>
               Effect.fail(
-                new ViewerApi.AnalysisFailed({ project: name, reason })
+                new ProjectActions.AnalysisFailed({ project: name, reason })
               ),
             DataStoreError: Effect.die,
           })
         );
       }),
-      DeleteRevision: Effect.fn("ViewerApi.DeleteRevision")((address) =>
+      DeleteRevision: Effect.fn("ProjectActions.DeleteRevision")((address) =>
         Effect.orDie(store.remove(address))
       ),
-      ListProjects: Effect.fn("ViewerApi.ListProjects")(
+      ListProjects: Effect.fn("ProjectActions.ListProjects")(
         function* () {
           return yield* Effect.forEach(config.projects, ({ name }) =>
             Effect.map(Effect.orDie(store.entries(name)), (results) => ({
@@ -57,13 +61,13 @@ export const layer = ViewerApi.ViewerApi.toLayer(
         Effect.tap((projects) =>
           Effect.logInfo("Projects listed").pipe(
             Effect.annotateLogs({
-              module: "ViewerApi",
+              module: "ProjectActions",
               projects: projects.length,
             })
           )
         )
       ),
-      ReadResult: Effect.fn("ViewerApi.ReadResult")(
+      ReadResult: Effect.fn("ProjectActions.ReadResult")(
         ({ kind, project, revision, version }) =>
           Effect.orDie(
             store.get(ResultKind.undecoded({ id: kind, version }), {
@@ -74,4 +78,28 @@ export const layer = ViewerApi.ViewerApi.toLayer(
       ),
     });
   })
+);
+
+// The handlers over the services a config file describes: its projects, the
+// files in its data directory, and the pipeline that analyses a checkout.
+// This is the one place the services are put together.
+export const layerConfigured = (configPath: string) => {
+  const store = Layer.unwrap(
+    Effect.map(ProjectConfig.ProjectConfig, ({ dataDirectory }) =>
+      DataStore.DataStore.layerFiles({ directory: dataDirectory })
+    )
+  );
+
+  return layer.pipe(
+    Layer.provide(AnalysisPipeline.AnalysisPipeline.layer),
+    Layer.provide(store),
+    Layer.provide(ProjectConfig.ProjectConfig.layerFile(configPath))
+  );
+};
+
+// The actions called in the process that has the handlers, with no transport
+// between them.
+export const layerClient = Layer.effect(
+  ProjectActions.Client,
+  RpcTest.makeClient(ProjectActions.ProjectActions)
 );

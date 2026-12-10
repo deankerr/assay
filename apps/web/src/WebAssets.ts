@@ -1,4 +1,4 @@
-import * as ViewerApi from "@module-viewer/viewer-api";
+import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
 import { Array, Effect, Schema, String, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
@@ -93,7 +93,7 @@ const isUnder = (path: string, url: string): boolean =>
   String.startsWith(`${path}?`)(url);
 
 // Adds the app to an `HttpRouter`: its files under `/assets`, and its page at
-// every other address a browser may ask for. `ViewerApi`'s path is left to the
+// every other address a browser may ask for. The path of the actions is left to the
 // RPC routes.
 export const layer = HttpRouter.use((router) =>
   Effect.gen(function* () {
@@ -119,7 +119,9 @@ export const layer = HttpRouter.use((router) =>
     );
     yield* router.add("GET", `${assetsPath}/*`, notFound);
     yield* router.add("GET", "*", (request) =>
-      Effect.succeed(isUnder(ViewerApi.path, request.url) ? notFound : page)
+      Effect.succeed(
+        isUnder(ProjectActions.path, request.url) ? notFound : page
+      )
     );
   })
 );
