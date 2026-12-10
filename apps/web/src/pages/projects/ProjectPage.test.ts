@@ -82,7 +82,7 @@ describe("ProjectPage", () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ProjectPageTest, { project: "blog" });
 
-      yield* play.expect(Locator.text("bun run viewer analyze blog")).toExist();
+      yield* play.expect(Locator.text("bun run analyze blog")).toExist();
       yield* play.expect(view("Line counts")).toBeAbsent();
       yield* play.expect(Locator.attr("data-missing")).toHaveCount(3);
     }).pipe(Effect.provide(stored))

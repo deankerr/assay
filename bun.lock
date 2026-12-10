@@ -22,7 +22,7 @@
     "apps/cli": {
       "name": "@module-viewer/cli",
       "bin": {
-        "module-viewer": "./src/main.ts",
+        "analyze": "./src/analyze.ts",
       },
       "dependencies": {
         "@effect/platform-bun": "catalog:",

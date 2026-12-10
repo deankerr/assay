@@ -12,8 +12,8 @@ Projects are listed in `module-viewer.jsonc`.
 
 ```bash
 bun install
-bun run viewer analyze iirc-network   # analyse a project and store the results in data/
-bun run serve                         # serve the web app over the stored results
+bun run analyze iirc-network   # analyse a project and store the results in data/
+bun run serve                  # serve the web app over the stored results
 ```
 
 ## Commands

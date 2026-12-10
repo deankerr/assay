@@ -6,20 +6,14 @@ import * as ProjectConfig from "@module-viewer/project-config";
 import { Console, Effect, Layer, Logger } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
-const viewer = Command.make("module-viewer").pipe(
-  Command.withSharedFlags({
+const analyze = Command.make(
+  "analyze",
+  {
     config: Flag.String("config").pipe(
       Flag.withAlias("c"),
       Flag.withDescription("The file that lists the projects"),
       Flag.withDefault("module-viewer.jsonc")
     ),
-  }),
-  Command.withDescription("Analyses the projects of a config file")
-);
-
-const analyze = Command.make(
-  "analyze",
-  {
     project: Argument.String("project").pipe(
       Argument.withDescription("A project named in the config file")
     ),
@@ -60,8 +54,7 @@ const services = (configPath: string) => {
 };
 
 BunRuntime.runMain(
-  viewer.pipe(
-    Command.withSubcommands([analyze]),
+  analyze.pipe(
     Command.provide(({ config }) => services(config)),
     Command.run({ version: "0.0.0" }),
     Effect.provide(BunServices.layer)

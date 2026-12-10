@@ -174,9 +174,9 @@ A small, fixed set of tokens, as CSS custom properties, which every style uses. 
 
 ## Entry points
 
-Two processes, each an Effect CLI command, which share the config file and the data directory.
+Two processes, each an Effect CLI command of its own, which share the config file and the data directory. There is no one command line over both, and each file is named for what it starts.
 
-- **`apps/cli`** (`bun run viewer`): `analyze <project>` resolves the project, runs the AnalysisPipeline and prints its report. Its log goes to stderr, which leaves stdout to the report.
+- **`apps/cli`** (`bun run analyze <project>`): resolves the project, runs the AnalysisPipeline and prints its report. Its log goes to stderr, which leaves stdout to the report.
 - **`apps/server`** (`bun run serve`): an HTTP server with ViewerApi at its own path and the web app at every other address.
 - **Next:** `show` a subject as Markdown for agents, and analysis asked for by the server, which is when it would provide the AnalysisPipeline too.
 

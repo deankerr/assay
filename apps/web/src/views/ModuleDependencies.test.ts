@@ -182,7 +182,7 @@ describe("ModuleDependencies page", () => {
       yield* play
         .expect(HtmlLocator.role("alert"))
         .toHaveText(/not stored: import-graph\./u);
-      yield* play.expect(Locator.text("bun run viewer analyze docs")).toExist();
+      yield* play.expect(Locator.text("bun run analyze docs")).toExist();
       yield* play.expect(nodes).toHaveCount(0);
     }).pipe(Effect.provide(analysed))
   );
