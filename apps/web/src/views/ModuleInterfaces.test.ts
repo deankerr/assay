@@ -71,11 +71,11 @@ describe("ModuleInterfaces page", () => {
         .toHaveText(/3 exported\s*2 local\s*1,200/u);
       yield* play
         .expect(row(/^OrderNotFound/u))
-        .toHaveText(/class\s*Schema\.TaggedError\s*26\s*5/u);
+        .toHaveText(/class\s*Schema\.TaggedError\s*5$/u);
       yield* play
         .expect(row(/^total/u))
-        .toHaveText(/const\s*Effect\.fn\s*40\s*51/u);
-      yield* play.expect(row(/^Tax/u)).toHaveText(/interface\s*1\s*4/u);
+        .toHaveText(/const\s*Effect\.fn\s*51$/u);
+      yield* play.expect(row(/^Tax/u)).toHaveText(/interface\s*4$/u);
       yield* play.expect(row(/^rate/u)).toHaveText(/const\s*Rates\.standard/u);
       yield* play.expect(row(/^price/u)).toHaveText(/const\s*function/u);
     }).pipe(Effect.provide(analysed))
@@ -119,13 +119,11 @@ describe("ModuleInterfaces page", () => {
       yield* play
         .expect(local("Order", 2))
         .toHaveAttribute("aria-expanded", "true");
-      yield* play
-        .expect(row(/^round/u))
-        .toHaveText(/const\s*function\s*92\s*4/u);
+      yield* play.expect(row(/^round/u)).toHaveText(/const\s*function\s*4$/u);
       yield* play
         .expect(row(/^defaults/u))
         .toHaveAttribute("data-side", "local");
-      yield* play.expect(row(/^defaults/u)).toHaveText(/object\s*1097\s*5/u);
+      yield* play.expect(row(/^defaults/u)).toHaveText(/object\s*5$/u);
       yield* play.expect(row(/^Row/u)).toBeAbsent();
 
       yield* play.click(local("Order", 2));

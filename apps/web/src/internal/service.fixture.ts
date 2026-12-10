@@ -113,7 +113,7 @@ const symbols: typeof ModuleSymbols.ModuleSymbols.Type = {
           origin: call("Effect.fn"),
         }),
         symbol("round", "const", [92, 95], { origin: { _tag: "Function" } }),
-        symbol("defaults", "const", [1097, 1101], {
+        symbol("defaults", "const", [97, 101], {
           origin: { _tag: "Object" },
         }),
       ],

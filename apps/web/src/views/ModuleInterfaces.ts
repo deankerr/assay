@@ -90,8 +90,6 @@ const SymbolRow = (
         .class("interfaces-made")
         .attr("data-written", symbol.madeWith.asWritten ? "" : undefined)
         .children(symbol.madeWith.text),
-      // A place in the file, not an amount, so it is not grouped by thousands.
-      h.td.class("number").children(`${symbol.line}`),
       h.td.class("number").children(count(symbol.lines))
     );
 
@@ -109,7 +107,7 @@ const ModuleRows = (h: Html.H<Message>, module: Module, open: boolean) => [
           module.public && h.span.class("tag").children("public")
         ),
       h.td
-        .attr("colspan", "3")
+        .attr("colspan", "2")
         .class("interfaces-sides")
         .children(
           h.span.children(`${count(module.exported.length)} exported`),
@@ -159,7 +157,7 @@ const PackageRows = (
                 .class("interfaces-package-directory")
                 .children(pkg.directory)
             ),
-          h.td.attr("colspan", "3").children(sides(pkg)),
+          h.td.attr("colspan", "2").children(sides(pkg)),
           h.td
             .class("interfaces-modules")
             .children(plural(pkg.modules.length, "module", "modules"))
@@ -184,7 +182,6 @@ const InterfacesTable = (
         h.th.attr("scope", "col").children("Symbol"),
         h.th.attr("scope", "col").children("Kind"),
         h.th.attr("scope", "col").children("Made with"),
-        h.th.attr("scope", "col").class("number").children("Line"),
         h.th.attr("scope", "col").class("number").children("Lines")
       )
     ),
@@ -197,7 +194,7 @@ const InterfacesTable = (
     h.tfoot(
       h.tr(
         h.th.attr("scope", "row").children("Project"),
-        h.td.attr("colspan", "3").children(sides(interfaces)),
+        h.td.attr("colspan", "2").children(sides(interfaces)),
         h.td
       )
     )
