@@ -19,6 +19,7 @@ const inventory: typeof PackageInventory.PackageInventory.Type = {
         { lines: 30, path: "packages/shop/src/Order.test.ts" },
         { lines: 8, path: "packages/shop/src/Whole.ts" },
         { lines: 3, path: "packages/shop/src/main.ts" },
+        { lines: 20, path: "packages/shop/src/generated.d.ts" },
       ],
       name: "@acme/shop",
     },
@@ -135,6 +136,8 @@ const graph: typeof ImportGraph.ImportGraph.Type = {
     // An import of the file itself, and one by a name it is not exported as.
     importing("shop/src/Order.ts", "Order.ts", ["NotFound"]),
     importing("shop/src/main.ts", "Order.ts", ["renamed"]),
+    // A declaration file takes all of a module, which is no use of it.
+    importing("shop/src/generated.d.ts", "Order/pricing.ts", ["*"]),
     {
       from: "packages/shop/src/Order/tax.ts",
       members: [],
@@ -158,7 +161,7 @@ const written = (declared: ReadonlyArray<typeof Interfaces.Declared.Type>) =>
   );
 
 describe("Interfaces.derive", () => {
-  it("lists the modules of each package that has files, tests left out", () => {
+  it("lists the modules of each package, tests and declarations left out", () => {
     assert.deepStrictEqual(
       Array.map(interfaces.packages, (pkg) => [
         pkg.name,
@@ -167,9 +170,15 @@ describe("Interfaces.derive", () => {
       [
         [
           "@acme/shop",
-          ["Order", "Order/pricing", "Order/tax", "Whole", "main"],
+          [
+            "Order.ts",
+            "Order/pricing.ts",
+            "Order/tax.ts",
+            "Whole.ts",
+            "main.ts",
+          ],
         ],
-        ["@acme/web", ["App"]],
+        ["@acme/web", ["App.ts"]],
       ]
     );
   });
@@ -199,18 +208,21 @@ describe("Interfaces.derive", () => {
         module.lines,
       ]),
       [
-        ["Order", true, 100],
-        ["Order/pricing", false, 40],
-        ["Order/tax", false, 10],
-        ["Whole", false, 8],
-        ["main", false, 3],
-        ["App", false, 50],
+        ["Order.ts", true, 100],
+        ["Order/pricing.ts", false, 40],
+        ["Order/tax.ts", false, 10],
+        ["Whole.ts", false, 8],
+        ["main.ts", false, 3],
+        ["App.ts", false, 50],
       ]
     );
   });
 
   it("has a module with nothing declared, with nothing on either side", () => {
-    const main = Array.findFirst(modules, (module) => module.name === "main");
+    const main = Array.findFirst(
+      modules,
+      (module) => module.name === "main.ts"
+    );
 
     assert.deepStrictEqual(
       Option.map(main, ({ exported: on, local }) => [on, local]),
@@ -266,12 +278,12 @@ describe("Interfaces.derive", () => {
         ({ name, usage }) => `${name}: ${usage.modules} ${usage.reach}`
       ),
       [
-        "Order: 2 project",
-        "Order/pricing: 1 package",
-        "Order/tax: 1 directory",
-        "Whole: 1 directory",
-        "main: 0 nowhere",
-        "App: 0 nowhere",
+        "Order.ts: 2 project",
+        "Order/pricing.ts: 1 package",
+        "Order/tax.ts: 1 directory",
+        "Whole.ts: 1 directory",
+        "main.ts: 0 nowhere",
+        "App.ts: 0 nowhere",
       ]
     );
   });
@@ -307,12 +319,12 @@ describe("Interfaces.select", () => {
   it("shows every module with what it exports when nothing is asked", () => {
     assert.deepStrictEqual(shown({}), {
       modules: [
-        "Order: Order Order NotFound renamed",
-        "Order/pricing: price spare",
-        "Order/tax: rate",
-        "Whole: part",
-        "main: ",
-        "App: ",
+        "Order.ts: Order Order NotFound renamed",
+        "Order/pricing.ts: price spare",
+        "Order/tax.ts: rate",
+        "Whole.ts: part",
+        "main.ts: ",
+        "App.ts: ",
       ],
       symbols: 8,
     });
@@ -320,20 +332,20 @@ describe("Interfaces.select", () => {
 
   it("adds what modules keep to themselves when that is asked", () => {
     assert.deepStrictEqual(shown({ local: true }).modules.slice(0, 1), [
-      "Order: Order Order NotFound renamed (helper) (limit) (defaults) (odd)",
+      "Order.ts: Order Order NotFound renamed (helper) (limit) (defaults) (odd)",
     ]);
   });
 
   it("keeps the symbols a name is found in, or in their module's", () => {
     assert.deepStrictEqual(shown({ text: " PRIC " }), {
-      modules: ["Order/pricing: price spare"],
+      modules: ["Order/pricing.ts: price spare"],
       symbols: 2,
     });
     assert.deepStrictEqual(shown({ local: true, text: "o" }).modules, [
-      "Order: Order Order NotFound renamed (helper) (limit) (defaults) (odd)",
-      "Order/pricing: price spare",
-      "Order/tax: rate",
-      "Whole: part",
+      "Order.ts: Order Order NotFound renamed (helper) (limit) (defaults) (odd)",
+      "Order/pricing.ts: price spare",
+      "Order/tax.ts: rate",
+      "Whole.ts: part",
     ]);
     assert.deepStrictEqual(shown({ text: "nothing has this" }), {
       modules: [],
@@ -343,7 +355,7 @@ describe("Interfaces.select", () => {
 
   it("keeps one kind", () => {
     assert.deepStrictEqual(shown({ kind: Option.some("class") }), {
-      modules: ["Order: NotFound"],
+      modules: ["Order.ts: NotFound"],
       symbols: 1,
     });
   });
@@ -351,10 +363,10 @@ describe("Interfaces.select", () => {
   it("keeps what is used from one place, which nothing local is", () => {
     assert.deepStrictEqual(
       shown({ local: true, reach: Option.some("nowhere") }),
-      { modules: ["Order/pricing: spare"], symbols: 1 }
+      { modules: ["Order/pricing.ts: spare"], symbols: 1 }
     );
     assert.deepStrictEqual(shown({ reach: Option.some("tests") }).modules, [
-      "Order: NotFound",
+      "Order.ts: NotFound",
     ]);
   });
 

@@ -53,17 +53,19 @@ describe("LineCounts page", () => {
         )
         .toHaveText(/@shop\/core\s*packages\/core\s*1,265\s*300\s*3 modules/u);
       yield* play
-        .expect(HtmlLocator.role("rowheader", { name: "Order/pricing" }))
+        .expect(HtmlLocator.role("rowheader", { name: "Order/pricing.ts" }))
         .toExist();
       yield* play.expect(Locator.attr("title")).toBeAbsent();
       yield* play
         .expect(Locator.text("public", { exact: true }))
         .toHaveCount(2);
       yield* play
-        .expect(HtmlLocator.role("meter", { name: "Lines of Order" }))
+        .expect(HtmlLocator.role("meter", { name: "Lines of Order.ts" }))
         .toHaveAttribute("aria-valuetext", "1,200");
       yield* play
-        .expect(HtmlLocator.role("meter", { name: "Test lines of Checkout" }))
+        .expect(
+          HtmlLocator.role("meter", { name: "Test lines of Checkout.ts" })
+        )
         .toHaveAttribute("aria-valuetext", "60");
     }).pipe(Effect.provide(analysed))
   );

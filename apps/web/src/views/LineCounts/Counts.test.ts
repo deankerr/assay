@@ -17,6 +17,7 @@ const inventory: typeof PackageInventory.PackageInventory.Type = {
         { lines: 20, path: "packages/shop/src/Cart.tsx" },
         { lines: 5, path: "packages/shop/src/checkout.test.ts" },
         { lines: 12, path: "packages/shop/scripts/seed.ts" },
+        { lines: 9, path: "packages/shop/src/env.d.ts" },
       ],
       name: "@acme/shop",
     },
@@ -48,28 +49,28 @@ describe("Counts.derive", () => {
           modules: [
             {
               lines: 20,
-              name: "Cart",
+              name: "Cart.tsx",
               path: "packages/shop/src/Cart.tsx",
               public: false,
               testLines: 7,
             },
             {
               lines: 100,
-              name: "Order",
+              name: "Order.ts",
               path: "packages/shop/src/Order.ts",
               public: true,
               testLines: 30,
             },
             {
               lines: 40,
-              name: "Order/pricing",
+              name: "Order/pricing.ts",
               path: "packages/shop/src/Order/pricing.ts",
               public: false,
               testLines: 0,
             },
             {
               lines: 12,
-              name: "scripts/seed",
+              name: "scripts/seed.ts",
               path: "packages/shop/scripts/seed.ts",
               public: false,
               testLines: 0,
@@ -85,7 +86,7 @@ describe("Counts.derive", () => {
           modules: [
             {
               lines: 3,
-              name: "main",
+              name: "main.ts",
               path: "packages/tools/src/main.ts",
               public: false,
               testLines: 0,

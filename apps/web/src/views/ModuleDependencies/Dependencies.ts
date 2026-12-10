@@ -5,7 +5,7 @@ import { Array, Graph, Option, Order, Record, Schema, pipe } from "effect";
 import * as SourceModule from "../internal/SourceModule.ts";
 import * as Condensation from "./Condensation.ts";
 
-// A source file that is not a test.
+// A source file that is not a test or a declaration file.
 export const Module = Schema.Struct({
   // 0 for a module that imports no other module of the project, otherwise one
   // more than the deepest module it imports. Modules that import each other in

@@ -52,13 +52,13 @@ const Exported = Schema.Struct({
   usage: Usage,
 });
 
-// A source file that is not a test, with what it declares on each side of
-// its interface.
+// A source file that is not a test or a declaration file, with what it
+// declares on each side of its interface.
 const Module = Schema.Struct({
   exported: Schema.Array(Exported),
   lines: Schema.Int,
   local: Schema.Array(Declared),
-  // The path below the package's `src/`, without its extension.
+  // The path below the package's `src/`.
   name: Schema.String,
   path: Schema.String,
   // Listed in the package's `exports`.
@@ -148,11 +148,12 @@ export const derive = (
     Array.map(symbols.modules, (module) => [module.path, module.symbols])
   );
 
-  // Where each file of the project is, and whether it is a test.
+  // Where each file of the project is, and whether it is a test. A
+  // declaration file has no place: what it imports is not counted as used.
   const places = new Map(
     Array.flatMap(inventory.packages, (pkg) =>
       Array.map(
-        pkg.files,
+        Array.filter(pkg.files, (file) => !SourceModule.isDeclaration(file)),
         (file) =>
           [
             file.path,

@@ -3,11 +3,10 @@ import { Array, Number, Option, Order, Record, Schema, pipe } from "effect";
 
 import * as SourceModule from "../internal/SourceModule.ts";
 
-// A source file that is not a test.
+// A source file that is not a test or a declaration file.
 export const Module = Schema.Struct({
   lines: Schema.Int,
-  // The path below the package's `src/`, without its extension, such as
-  // `Order/pricing`.
+  // The path below the package's `src/`, such as `Order/pricing.ts`.
   name: Schema.String,
   path: Schema.String,
   // Listed in the package's `exports`.

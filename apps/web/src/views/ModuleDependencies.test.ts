@@ -16,7 +16,7 @@ const ModuleDependenciesPageTest = ModuleDependencies.PageNoDeps.pipe(
 const analysed = fixtures.served.pipe(Layer.provideMerge(TestHost.layer()));
 
 const node = (name: string) =>
-  HtmlLocator.role("button", { name: new RegExp(`^${name} in `, "u") });
+  HtmlLocator.role("button", { name: new RegExp(`^${name}\\.ts in `, "u") });
 
 const nodes = Locator.className("graph-node");
 
@@ -66,7 +66,7 @@ describe("ModuleDependencies page", () => {
       yield* play
         .expect(details)
         .toHaveText(
-          /Order\s*@shop\/core\s*1,200 lines\s*imports 2\s*imported by 1/u
+          /Order\.ts\s*@shop\/core\s*1,200 lines\s*imports 2\s*imported by 1/u
         );
       yield* play
         .expect(node("Order"))
@@ -100,7 +100,9 @@ describe("ModuleDependencies page", () => {
       yield* play
         .expect(node("Order/tax"))
         .toHaveAttribute("aria-pressed", "true");
-      yield* play.expect(details).toHaveText(/in a cycle with Order\/pricing/u);
+      yield* play
+        .expect(details)
+        .toHaveText(/in a cycle with Order\/pricing\.ts/u);
 
       yield* play.fire(node("Checkout"), "pointerenter", {
         pointerType: "mouse",

@@ -21,6 +21,7 @@ const inventory: typeof PackageInventory.PackageInventory.Type = {
           "packages/shop/src/Order.test.ts",
           "packages/shop/src/Order/pricing.ts",
           "packages/shop/src/Money.ts",
+          "packages/shop/src/env.d.ts",
         ],
         file
       ),
@@ -51,6 +52,7 @@ const importing = (
 });
 
 // App -> Cart <-> Order -> Order/pricing -> Money: a cycle on top of a chain.
+// What a test or a declaration file imports, or is imported by, is no edge.
 const imports: typeof ImportGraph.ImportGraph.Type = {
   imports: [
     importing("App.ts", "Cart.ts", ["*"]),
@@ -63,6 +65,8 @@ const imports: typeof ImportGraph.ImportGraph.Type = {
     importing("Order.ts", "Order.ts", ["self"]),
     importing("Order.test.ts", "App.ts", ["App"]),
     importing("Money.ts", "Order.test.ts", ["fixture"]),
+    importing("env.d.ts", "Money.ts", ["*"]),
+    importing("Money.ts", "env.d.ts", ["Env"], true),
     {
       from: "packages/shop/src/Money.ts",
       members: [],
@@ -130,12 +134,12 @@ describe("Dependencies.derive", () => {
         ]
       ),
       [
-        ["@acme/kit:Lonely", { depth: 0, fanIn: 0, fanOut: 0 }],
-        ["@acme/shop:App", { depth: 3, fanIn: 0, fanOut: 1 }],
-        ["@acme/shop:Cart", { depth: 2, fanIn: 2, fanOut: 1 }],
-        ["@acme/shop:Money", { depth: 0, fanIn: 1, fanOut: 0 }],
-        ["@acme/shop:Order", { depth: 2, fanIn: 1, fanOut: 2 }],
-        ["@acme/shop:Order/pricing", { depth: 1, fanIn: 1, fanOut: 1 }],
+        ["@acme/kit:Lonely.ts", { depth: 0, fanIn: 0, fanOut: 0 }],
+        ["@acme/shop:App.ts", { depth: 3, fanIn: 0, fanOut: 1 }],
+        ["@acme/shop:Cart.ts", { depth: 2, fanIn: 2, fanOut: 1 }],
+        ["@acme/shop:Money.ts", { depth: 0, fanIn: 1, fanOut: 0 }],
+        ["@acme/shop:Order.ts", { depth: 2, fanIn: 1, fanOut: 2 }],
+        ["@acme/shop:Order/pricing.ts", { depth: 1, fanIn: 1, fanOut: 1 }],
       ]
     );
   });

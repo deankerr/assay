@@ -64,12 +64,12 @@ describe("ModuleInterfaces page", () => {
           /@shop\/core\s*packages\/core\s*3 modules · 6 exported · 2 local\s*1,265/u
         );
       yield* play
-        .expect(HtmlLocator.role("rowheader", { name: /^Order\/pricing/u }))
+        .expect(HtmlLocator.role("rowheader", { name: /^Order\/pricing\.ts/u }))
         .toExist();
       yield* play.expect(Locator.attr("title")).toBeAbsent();
       yield* play.expect(Locator.className("interfaces-module")).toHaveCount(4);
       yield* play
-        .expect(row(/^Order\s*public/u))
+        .expect(row(/^Order\.ts\s*public/u))
         .toHaveText(/3 exported · 2 local\s*1\s*other packages\s*1,200$/u);
       yield* play
         .expect(row(/^OrderNotFound/u))
@@ -104,7 +104,7 @@ describe("ModuleInterfaces page", () => {
         .expect(row(/^Checkout\s*const/u))
         .toHaveText(/0\s*nowhere\s*189$/u);
       yield* play
-        .expect(row(/^Order\/tax/u))
+        .expect(row(/^Order\/tax\.ts/u))
         .toHaveText(/2 exported · 0 local\s*2\s*own package\s*25$/u);
     }).pipe(Effect.provide(analysed))
   );
