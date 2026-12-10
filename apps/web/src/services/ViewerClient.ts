@@ -1,3 +1,4 @@
+import type * as RunReport from "@module-viewer/domain/RunReport";
 import * as ViewerApi from "@module-viewer/viewer-api";
 import { Context, Effect, Layer, Schema } from "effect";
 import type { Option } from "effect";
@@ -26,6 +27,17 @@ export class ViewerClient extends Context.Service<
     readResult(
       request: typeof ViewerApi.ResultRequest.Type
     ): Effect.Effect<Option.Option<Schema.Json>, RequestFailed>;
+    // Analyses the project's checkout as it is now and stores the results.
+    analyze(
+      project: string
+    ): Effect.Effect<
+      typeof RunReport.RunReport.Type,
+      typeof ViewerApi.AnalyzeError.Type | RequestFailed
+    >;
+    // Removes everything stored for a project at a revision.
+    deleteRevision(
+      request: typeof ViewerApi.RevisionRequest.Type
+    ): Effect.Effect<void, RequestFailed>;
   }
 >()("web/ViewerClient") {}
 
@@ -40,6 +52,14 @@ export const layerHttp = Layer.effect(
     const client = yield* RpcClient.make(ViewerApi.ViewerApi);
 
     return ViewerClient.of({
+      analyze: (project) =>
+        client
+          .AnalyzeProject({ project })
+          .pipe(Effect.catchTag("RpcClientError", requestFailed)),
+      deleteRevision: (request) =>
+        client
+          .DeleteRevision(request)
+          .pipe(Effect.catchTag("RpcClientError", requestFailed)),
       listProjects: client
         .ListProjects()
         .pipe(Effect.catchTag("RpcClientError", requestFailed)),

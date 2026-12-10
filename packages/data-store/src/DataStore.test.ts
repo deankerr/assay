@@ -143,6 +143,39 @@ const describeStore = <E>(
         assert.deepStrictEqual(yield* data.entries("empty"), []);
       })
     );
+
+    it.effect("removes every result of a revision and nothing else", () =>
+      Effect.gen(function* () {
+        const data = yield* DataStore.DataStore;
+        const old = { project: "app", revision: "old" };
+        const kept = { project: "app", revision: "kept" };
+        const elsewhere = { project: "elsewhere", revision: "old" };
+
+        yield* data.put(tally, old, { countedAt, total: 1 });
+        yield* data.put(tallyNext, old, { countedAt, total: 2 });
+        yield* data.put(other, old, { name: "" });
+        yield* data.put(tally, kept, { countedAt, total: 3 });
+        yield* data.put(tally, elsewhere, { countedAt, total: 4 });
+
+        yield* data.remove(old);
+        // Removing what is not stored is not an error.
+        yield* data.remove(old);
+        yield* data.remove({ project: "empty", revision: "old" });
+
+        assert.deepStrictEqual(yield* data.get(tally, old), Option.none());
+        assert.deepStrictEqual(
+          Array.map(yield* data.entries("app"), (entry) => entry.revision),
+          ["kept"]
+        );
+        assert.deepStrictEqual(
+          Array.map(
+            yield* data.entries("elsewhere"),
+            (entry) => entry.revision
+          ),
+          ["old"]
+        );
+      })
+    );
   });
 };
 

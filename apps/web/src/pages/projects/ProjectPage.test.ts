@@ -4,17 +4,27 @@ import { Component } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
+import { AnalyzeProject } from "../../commands/AnalyzeProject.ts";
+import { DeleteRevisions } from "../../commands/DeleteRevisions.ts";
 import { ListProjects } from "../../queries/ListProjects.ts";
 import * as fixtures from "../../services/ViewerClient.fixture.ts";
 import { ProjectPageNoDeps } from "./ProjectPage.ts";
 
 const ProjectPageTest = ProjectPageNoDeps.pipe(
-  Component.provide(ListProjects.layer)
+  Component.provide(
+    Layer.mergeAll(
+      ListProjects.layer,
+      AnalyzeProject.layer,
+      DeleteRevisions.layer
+    )
+  )
 );
 
-const stored = fixtures
-  .viewer({ listProjects: Effect.succeed(fixtures.projects) })
-  .pipe(Layer.provideMerge(TestHost.layer()));
+// The page over what a server holds, which analysing and deleting change.
+const stored = fixtures.analysed.pipe(Layer.provideMerge(TestHost.layer()));
+
+const button = (name: string) => HtmlLocator.role("button", { name });
+const nothingStored = Locator.text("Nothing is stored for this project yet.");
 
 const crumb = (name: string) =>
   Locator.inside(
@@ -55,14 +65,18 @@ describe("ProjectPage", () => {
     }).pipe(Effect.provide(stored))
   );
 
-  it.effect("lists what is stored, with its revision and when", () =>
+  it.effect("lists what is stored by revision, with its results", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ProjectPageTest, { project: "shop" });
 
       yield* play
-        .expect(HtmlLocator.role("row", { name: /^import-graph/u }))
-        .toHaveText(/v1\s*3f2a9c1\s*2026-12-09 14:32 UTC/u);
-      yield* play.expect(Locator.text("3f2a9c1")).toHaveCount(2);
+        .expect(HtmlLocator.role("row", { name: /^3f2a9c1/u }))
+        .toHaveText(
+          /import-graph v1\s*package-inventory v1\s*2026-12-09 14:32 UTC/u
+        );
+      yield* play
+        .expect(Locator.text("3f2a9c1"))
+        .toHaveAttribute("title", fixtures.revision);
     }).pipe(Effect.provide(stored))
   );
 
@@ -78,13 +92,85 @@ describe("ProjectPage", () => {
     }).pipe(Effect.provide(stored))
   );
 
-  it.effect("says how to analyse a project with nothing stored", () =>
+  it.effect("says when nothing is stored for the project", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ProjectPageTest, { project: "blog" });
 
-      yield* play.expect(Locator.text("bun run analyze blog")).toExist();
+      yield* play.expect(nothingStored).toExist();
+      yield* play.expect(button("Delete all")).toBeAbsent();
       yield* play.expect(view("Line counts")).toBeAbsent();
       yield* play.expect(Locator.attr("data-missing")).toHaveCount(3);
+    }).pipe(Effect.provide(stored))
+  );
+
+  it.effect("analyses the project and shows what it stored", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ProjectPageTest, { project: "blog" });
+
+      yield* play.click(button("Analyse"));
+
+      yield* play
+        .expect(HtmlLocator.role("status"))
+        .toHaveText("Analysed at 9c1d5e6: 2 results computed.");
+      yield* play
+        .expect(HtmlLocator.role("row", { name: /^9c1d5e6/u }))
+        .toHaveText(/import-graph v1\s*package-inventory v1/u);
+      yield* play
+        .expect(view("Module dependencies"))
+        .toHaveAttribute("href", "/projects/blog/views/module-dependencies");
+      yield* play.expect(nothingStored).toBeAbsent();
+    }).pipe(Effect.provide(stored))
+  );
+
+  it.effect("says why a project could not be analysed", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ProjectPageTest, { project: "docs" });
+
+      yield* play.click(button("Analyse"));
+
+      yield* play
+        .expect(HtmlLocator.role("alert"))
+        .toHaveText(
+          "The checkout could not be read: /work/docs is not a git checkout"
+        );
+      yield* play.expect(view("Module dependencies")).toBeAbsent();
+    }).pipe(Effect.provide(stored))
+  );
+
+  it.effect("deletes what is stored for one revision", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ProjectPageTest, { project: "shop" });
+
+      yield* play.click(button("Analyse"));
+      yield* play
+        .expect(Locator.attr("title", fixtures.analysedRevision))
+        .toHaveText("9c1d5e6");
+      yield* play.click(button("Delete revision 3f2a9c1"));
+
+      yield* play
+        .expect(HtmlLocator.role("status"))
+        .toHaveText("Deleted 1 revision.");
+      yield* play
+        .expect(HtmlLocator.role("row", { name: /^3f2a9c1/u }))
+        .toBeAbsent();
+      yield* play
+        .expect(HtmlLocator.role("row", { name: /^9c1d5e6/u }))
+        .toExist();
+    }).pipe(Effect.provide(stored))
+  );
+
+  it.effect("deletes everything stored for the project", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ProjectPageTest, { project: "shop" });
+
+      yield* play.click(button("Analyse"));
+      yield* play.click(button("Delete all"));
+
+      yield* play
+        .expect(HtmlLocator.role("status"))
+        .toHaveText("Deleted 2 revisions.");
+      yield* play.expect(nothingStored).toExist();
+      yield* play.expect(view("Line counts")).toBeAbsent();
     }).pipe(Effect.provide(stored))
   );
 

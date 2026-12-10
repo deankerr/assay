@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import { BunHttpServer, BunRuntime, BunServices } from "@effect/platform-bun";
+import * as AnalysisPipeline from "@module-viewer/analysis-pipeline";
 import * as DataStore from "@module-viewer/data-store";
 import * as ProjectConfig from "@module-viewer/project-config";
 import * as ViewerApi from "@module-viewer/viewer-api";
@@ -11,8 +12,8 @@ import { RpcServer } from "effect/rpc";
 
 import * as ViewerApiHandlers from "./ViewerApiHandlers.ts";
 
-// What serving needs: the projects there are, and the files their results
-// are kept in. Nothing here reads a checkout or runs an analysis.
+// What serving needs: the projects there are, the files their results are
+// kept in, and the pipeline that analyses a project when the web app asks.
 const services = (configPath: string) => {
   const store = Layer.unwrap(
     Effect.map(ProjectConfig.ProjectConfig, ({ dataDirectory }) =>
@@ -20,7 +21,8 @@ const services = (configPath: string) => {
     )
   );
 
-  return store.pipe(
+  return AnalysisPipeline.AnalysisPipeline.layer.pipe(
+    Layer.provideMerge(store),
     Layer.provideMerge(ProjectConfig.ProjectConfig.layerFile(configPath))
   );
 };

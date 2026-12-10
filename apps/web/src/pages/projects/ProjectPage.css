@@ -17,3 +17,30 @@
     }
   }
 }
+
+.data-actions {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+}
+
+.data-outcome {
+  margin: 0;
+  color: var(--color-muted-foreground);
+
+  &[data-tone="danger"] {
+    color: var(--color-status-danger);
+  }
+}
+
+.stored-results span + span::before {
+  margin-inline: var(--space-2);
+  color: var(--color-muted-foreground);
+  content: "·";
+}
+
+.stored-actions {
+  inline-size: 0;
+  text-align: end;
+}

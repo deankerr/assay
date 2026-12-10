@@ -7,6 +7,7 @@ import { Meter } from "effect/ui/kit";
 import { count, plural } from "../components/format.ts";
 import * as PackagePalette from "../components/PackagePalette.ts";
 import { ViewFrame } from "../components/ViewFrame.ts";
+import { StoredTag } from "../queries/StoredTag.ts";
 import * as ViewData from "../queries/ViewData.ts";
 import * as ViewerClient from "../services/ViewerClient.ts";
 import * as Counts from "./LineCounts/Counts.ts";
@@ -28,6 +29,7 @@ export class Data extends Query.Service<Data>()("web/LineCounts", {
   error: ViewData.Failure,
   staleTime: "10 seconds",
   success: ViewData.of(Counts.Counts),
+  tags: [StoredTag],
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {

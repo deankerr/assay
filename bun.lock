@@ -39,6 +39,7 @@
       },
       "dependencies": {
         "@effect/platform-bun": "catalog:",
+        "@module-viewer/analysis-pipeline": "workspace:*",
         "@module-viewer/data-store": "workspace:*",
         "@module-viewer/domain": "workspace:*",
         "@module-viewer/project-config": "workspace:*",

@@ -1,10 +1,10 @@
 import * as DataStore from "@module-viewer/data-store";
 import type * as Project from "@module-viewer/domain/Project";
 import type * as ResultKind from "@module-viewer/domain/ResultKind";
-import * as Revision from "@module-viewer/domain/Revision";
+import type * as RunReport from "@module-viewer/domain/RunReport";
 import * as ImportGraph from "@module-viewer/results/ImportGraph";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import type { FileSystem, Path } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
@@ -13,21 +13,6 @@ import * as ImportGraphAnalysis from "./AnalysisPipeline/ImportGraphAnalysis.ts"
 import * as PackageInventoryAnalysis from "./AnalysisPipeline/PackageInventoryAnalysis.ts";
 
 export { CheckoutError } from "./AnalysisPipeline/Checkout.ts";
-
-export const Outcome = Schema.Literals(["computed", "reused"]);
-
-// What one run did for each kind of result.
-export const RunReport = Schema.Struct({
-  project: Schema.String,
-  results: Schema.Array(
-    Schema.Struct({
-      kind: Schema.String,
-      outcome: Outcome,
-      version: Schema.Int,
-    })
-  ),
-  revision: Revision.Revision,
-});
 
 export class AnalysisPipeline extends Context.Service<
   AnalysisPipeline,
@@ -38,7 +23,7 @@ export class AnalysisPipeline extends Context.Service<
     run(
       project: typeof Project.Project.Type
     ): Effect.Effect<
-      typeof RunReport.Type,
+      typeof RunReport.RunReport.Type,
       Checkout.CheckoutError | DataStore.DataStoreError
     >;
   }
@@ -71,7 +56,7 @@ export class AnalysisPipeline extends Context.Service<
           onSome: Effect.succeed,
         });
 
-        const outcome: typeof Outcome.Type = Option.isSome(stored)
+        const outcome: typeof RunReport.Outcome.Type = Option.isSome(stored)
           ? "reused"
           : "computed";
 

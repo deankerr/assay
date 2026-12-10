@@ -15,8 +15,9 @@ The system has two sides that meet at the DataStore. One side reads a checkout a
 ```
  checkout ──► AnalysisPipeline ──► DataStore ──► server ──► web
               (reads, analyses)    (files)       (hands    (a view reads results,
-                                                  results   derives and draws)
-                                                  on)
+                      ▲                           results   derives and draws)
+                      │                           on)             │
+                      └──────────── analyse, when asked ──────────┘
                       └─────────── results ───────────┘
  └────────── apps/cli ───────────┘             └─ apps/server ─┘
 ```
@@ -24,12 +25,14 @@ The system has two sides that meet at the DataStore. One side reads a checkout a
 ```
 apps/                  entry points: each composes what it runs, and nothing imports one
   cli/                 `analyze`: runs the AnalysisPipeline over a checkout
-  server/              serves what is stored, and the web app. It knows no result and no view
+  server/              serves what is stored, and the web app, and analyses or removes
+                       when the web app asks. It knows no result and no view
   web/                 the browser app
     views/             none to many: one module per view
 
 packages/
-  domain/              the terms the rest is written in: Project, Revision, ResultKind, ResultEntry
+  domain/              the terms the rest is written in: Project, Revision, ResultKind,
+                       ResultEntry, RunReport
   results/             the contract: what each analysis stores (PackageInventory, ImportGraph)
 
   analysis-pipeline/   the writing side: the checkout reader and every analysis are its internals
@@ -43,7 +46,7 @@ packages/
 - **The writing side** is one module, `AnalysisPipeline`. What it reads from a checkout is decided by what its analyses need, so reading and analysing are one package and not a seam between two. Inside it the analyses stay pure functions of what was read.
 - **The reading side** is a view: one module in `apps/web/src/views` that names the results it reads, derives what it shows from them and draws it. Nothing outside that module changes when a view is added, apart from the one list of views.
 - **Services** (`DataStore`, `ProjectConfig`, `AnalysisPipeline`) are one package each. A consumer imports a service for its interface, and an app provides the layer behind it.
-- **Apps** wire. `cli` provides the files results are kept in and runs the pipeline. `server` provides the same files and never reads a checkout or runs an analysis. They share the data directory and nothing else, so neither needs the other to be running.
+- **Apps** wire. `cli` and `server` both provide the files results are kept in and the pipeline: one analyses when it is run, the other when the web app asks. They share the data directory and nothing else, so neither needs the other to be running.
 - **The browser** must not import server code. `web` reaches `domain`, `results` and `viewer-api`, none of which has any.
 
 ## Concepts
@@ -63,13 +66,13 @@ The first version does one thing end to end: compute some data from a checkout, 
 
 - Two analyses: `PackageInventory` and `ImportGraph`.
 - Two views, both about a whole project: `LineCounts` and `ModuleDependencies`.
-- The web app never asks for an analysis. It shows what is stored, and says so when nothing is.
+- The web app shows what is stored, and says so when nothing is. A project's page can have it analysed, and can remove what is stored for a revision.
 - A project is a checkout on disk. `iirc-network` is read from a clone kept for this purpose, `../iirc-network-analysis`, so work in the main checkout cannot disturb an analysis.
 
 Left for later, each behind an interface that already exists:
 
 - Reading a revision from git objects instead of the working tree (`AnalysisPipeline`).
-- Analysis on demand, progress streams and the receipts RPC (`ViewerApi`).
+- Progress streamed while an analysis runs, and the receipts RPC (`ViewerApi`).
 - Per-file results keyed by blob id (`AnalysisPipeline`, `DataStore`).
 - Subjects smaller than a project.
 
@@ -86,7 +89,8 @@ This is the most flexible part of the system. It can read a config file, CLI fla
 
 Stores and retrieves results. A result is addressed by its kind, the project and the revision it was computed from, and is encoded and decoded through the kind's Schema. Nothing outside it knows where or how results are kept.
 
-- It offers `get` and `put` at an address, and `entries` for everything stored about a project. Which revision to read is not its decision: a caller picks one from the entries.
+- It offers `get` and `put` at an address, `entries` for everything stored about a project, and `remove` for everything stored at one revision of it, of every kind and version. Which revision to read is not its decision: a caller picks one from the entries.
+- Removing is by revision because a view needs every result it reads from one revision, so part of a revision is of no use.
 - **Now:** JSON files in the data directory, which agents can read with `jq`. An in-memory layer serves tests.
 - Layout, naming and clean-up of old entries are internal.
 - Alternatives such as SQLite can be added behind the same interface.
@@ -134,12 +138,14 @@ The page drives everything down to the read: it asks for the results it needs, d
 
 ## ViewerApi
 
-An Effect RPC group between the server and the web app, in a package of its own so that the browser depends on the contract and not on what serves it. It is the read side of DataStore, with the list of projects. Its handlers are in `apps/server` and only wire.
+An Effect RPC group between the server and the web app, in a package of its own so that the browser depends on the contract and not on what serves it. It is the list of projects, the read side of DataStore, and the two things that change what is stored. Its handlers are in `apps/server` and only wire.
 
 - **Now:** `ListProjects`, with what is stored for each, and `ReadResult`, which gives one stored result as JSON, by the id and version of its kind, the project and the revision. The server does not decode a result or know its kind. The web app decodes it through the kind's Schema, as DataStore does when it reads a file (`ResultKind.json` is the one codec for both).
+- `AnalyzeProject` runs the AnalysisPipeline for a project by name and gives its report. The server resolves the name, so a client never names a path. It waits for the run, and runs one analysis of a project at a time. It fails with `ProjectUnknown`, or with `AnalysisFailed` when the checkout cannot be read.
+- `DeleteRevision` removes everything stored for a project at one revision.
 - Adding an analysis or a view changes neither the contract nor the server.
 - The contract carries its own mount point: the path, HTTP as the protocol, and the serialization, so the server and every client agree.
-- **Next:** analysis asked for from the web app, with progress streamed while the AnalysisPipeline works, and receipts.
+- **Next:** progress streamed while the AnalysisPipeline works, and receipts.
 - The CLI and, later, an MCP server (`effect/ai`'s `McpServer`) can use the same contract.
 
 ## WebApp
@@ -148,10 +154,12 @@ An `effect/ui` app using the kit's unstyled, accessible components, served by an
 
 - **Now:** three kinds of page, one for each thing there can be none or many of, with the address saying which:
   - `/` lists the projects.
-  - `/projects/:project` lists a project's views and its stored data.
+  - `/projects/:project` lists a project's views and its stored data by revision. It has the two actions: analyse the project, and delete a revision or all of them.
   - `/projects/:project/views/:view` is one view of a project. An id that is no view's is a page not found.
 - Every page draws itself in a `PageFrame`: a bar with a breadcrumb `Trail` from the projects down to the page, and below it the only part that scrolls. Each crumb above the page is a link, and the page itself is the heading. A view's page (`ViewFrame`) adds the revision and a summary to the bar.
 - Every list is a `Listing` and says so with a `Notice` when it is empty, so the three read alike.
+- An action is an `effect/ui` Command (`AnalyzeProject`, `DeleteRevisions`). Each invalidates `StoredTag`, which every query of what is stored carries, so the page shows the change without being told what changed.
+- A view with nothing to show links to its project's page, where it can be analysed.
 - Both views are drawn as our own HTML and SVG, styled by tokens.
 - **Next:** switching between the siblings of a crumb (another project, view or revision) without going up a level, and a page for one stored result.
 - `WebAssets` bundles the browser entry with Bun's bundler when the server starts, and serves it. There is no Vite and no server rendering yet. `effect/ui` also has a Vite plugin (`HtmlServerVite`) for server rendering and hot reloading, if that is wanted later.
@@ -177,8 +185,9 @@ A small, fixed set of tokens, as CSS custom properties, which every style uses. 
 Two processes, each an Effect CLI command of its own, which share the config file and the data directory. There is no one command line over both, and each file is named for what it starts.
 
 - **`apps/cli`** (`bun run analyze <project>`): resolves the project, runs the AnalysisPipeline and prints its report. Its log goes to stderr, which leaves stdout to the report.
-- **`apps/server`** (`bun run serve`): an HTTP server with ViewerApi at its own path and the web app at every other address.
-- **Next:** `show` a subject as Markdown for agents, and analysis asked for by the server, which is when it would provide the AnalysisPipeline too.
+- **`apps/server`** (`bun run serve`): an HTTP server with ViewerApi at its own path and the web app at every other address. It provides the AnalysisPipeline too, for the analyses the web app asks for.
+- Whoever can reach the server's port can analyse a configured project and remove what is stored. That is the tailnet, and the data is a cache.
+- **Next:** `show` a subject as Markdown for agents.
 
 ## Receipts
 

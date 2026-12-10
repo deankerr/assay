@@ -1,5 +1,6 @@
 import * as ResultKind from "@module-viewer/domain/ResultKind";
 import * as Revision from "@module-viewer/domain/Revision";
+import * as ViewerApi from "@module-viewer/viewer-api";
 import { Array, Effect, Schema } from "effect";
 
 import * as ViewerClient from "../services/ViewerClient.ts";
@@ -8,12 +9,6 @@ import * as ViewKind from "../views/ViewKind.ts";
 // What a view shows is derived in the browser, from the stored results it
 // reads. This is the part every view's query shares: finding the revision to
 // show, and reading the results of that revision.
-
-// The project is not one the server is configured with.
-class ProjectUnknown extends Schema.TaggedError<
-  ProjectUnknown,
-  { readonly brand: unique symbol }
->()("ProjectUnknown", { project: Schema.String }) {}
 
 // No revision of the project has every result the view reads, so there is
 // nothing to show until it is analysed. `missing` holds the ids of the kinds
@@ -30,7 +25,7 @@ export class ViewUnavailable extends Schema.TaggedError<
 // Why a view has nothing to show.
 export const Failure = Schema.Union([
   ViewUnavailable,
-  ProjectUnknown,
+  ViewerApi.ProjectUnknown,
   ViewerClient.RequestFailed,
 ]);
 
@@ -66,7 +61,7 @@ export const loader = Effect.fnUntraced(function* (view: ViewKind.ViewKind) {
         yield* viewer.listProjects,
         ({ name }) => name === project
       ),
-      () => new ProjectUnknown({ project })
+      () => new ViewerApi.ProjectUnknown({ project })
     );
 
     const revision = yield* Effect.mapError(

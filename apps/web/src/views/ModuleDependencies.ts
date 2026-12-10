@@ -7,6 +7,7 @@ import { Html, HtmlSubscription } from "effect/ui/html";
 import { count, plural } from "../components/format.ts";
 import * as PackagePalette from "../components/PackagePalette.ts";
 import { ViewFrame } from "../components/ViewFrame.ts";
+import { StoredTag } from "../queries/StoredTag.ts";
 import * as ViewData from "../queries/ViewData.ts";
 import * as ViewerClient from "../services/ViewerClient.ts";
 import * as Dependencies from "./ModuleDependencies/Dependencies.ts";
@@ -30,6 +31,7 @@ export class Data extends Query.Service<Data>()("web/ModuleDependencies", {
   error: ViewData.Failure,
   staleTime: "10 seconds",
   success: ViewData.of(Dependencies.Dependencies),
+  tags: [StoredTag],
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {

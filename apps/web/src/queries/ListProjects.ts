@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { Query } from "effect/ui";
 
 import * as ViewerClient from "../services/ViewerClient.ts";
+import { StoredTag } from "./StoredTag.ts";
 
 export class ListProjects extends Query.Service<ListProjects>()(
   "web/ListProjects",
@@ -10,6 +11,7 @@ export class ListProjects extends Query.Service<ListProjects>()(
     error: ViewerClient.RequestFailed,
     staleTime: "10 seconds",
     success: ViewerApi.Projects,
+    tags: [StoredTag],
   }
 ) {
   static readonly layer = this.toLayer(

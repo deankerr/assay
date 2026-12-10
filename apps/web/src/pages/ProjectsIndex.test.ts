@@ -47,7 +47,7 @@ describe("ProjectsIndex page", () => {
       yield* play.expect(row("docs")).toHaveText(/1 view\s*1 result/u);
       yield* play
         .expect(row("blog"))
-        .toHaveText(/0 views\s*0 results.*bun run analyze blog/u);
+        .toHaveText(/0 views\s*0 results\s*Not yet/u);
     }).pipe(Effect.provide(stored))
   );
 

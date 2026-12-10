@@ -43,6 +43,10 @@ interface Files {
   readonly read: (
     key: string
   ) => Effect.Effect<Option.Option<string>, PlatformError.PlatformError>;
+  // Nothing happens when the key is not kept.
+  readonly remove: (
+    key: string
+  ) => Effect.Effect<void, PlatformError.PlatformError>;
   readonly write: (
     key: string,
     text: string
@@ -80,6 +84,10 @@ const fileKey = (kind: ResultKind.Identity, address: Address) =>
 // How many names deep a result file is beneath a project's directory: the
 // kind, the version, the file.
 const fileDepth = 3;
+
+const isResultFile = (name: string) =>
+  String.endsWith(".json")(name) &&
+  Array.length(String.split(name, "/")) === fileDepth;
 
 const StoredEntry = Schema.fromJsonString(
   Schema.Struct({ entry: ResultEntry.ResultEntry })
@@ -136,12 +144,7 @@ const make = (files: Files): DataStore["Service"] => {
       const names = yield* files.list(directory);
 
       const found = yield* Effect.forEach(
-        Array.filter(
-          names,
-          (name) =>
-            String.endsWith(".json")(name) &&
-            Array.length(String.split(name, "/")) === fileDepth
-        ),
+        Array.filter(names, isResultFile),
         Effect.fnUntraced(function* (name) {
           const key = `${directory}/${name}`;
           const text = yield* files.read(key);
@@ -216,6 +219,28 @@ const make = (files: Files): DataStore["Service"] => {
         Effect.annotateLogs(described(kind, address, key))
       );
     }, receipts("put")),
+    remove: Effect.fn("DataStore.remove")(function* (address: Address) {
+      const directory = projectDirectory(address.project);
+      const file = `/${segment(address.revision)}.json`;
+
+      const names = Array.filter(
+        yield* files.list(directory),
+        (name) => isResultFile(name) && String.endsWith(file)(name)
+      );
+
+      yield* Effect.forEach(
+        names,
+        (name) => files.remove(`${directory}/${name}`),
+        { discard: true }
+      );
+      yield* Effect.logInfo("revision removed").pipe(
+        Effect.annotateLogs({
+          project: address.project,
+          results: Array.length(names),
+          revision: address.revision,
+        })
+      );
+    }, receipts("remove")),
   });
 };
 
@@ -235,6 +260,9 @@ export class DataStore extends Context.Service<
       address: Address,
       value: A
     ): Effect.Effect<void, DataStoreError>;
+    // Removes everything stored for a project at a revision: every kind, at
+    // every version.
+    remove(address: Address): Effect.Effect<void, DataStoreError>;
     // Everything stored for a project, newest first.
     entries(
       project: string
@@ -271,6 +299,10 @@ export class DataStore extends Context.Service<
               Effect.asSome,
               Effect.catchIf(isNotFound, () => Effect.succeedNone)
             ),
+          remove: (key) =>
+            fs
+              .remove(locate(key))
+              .pipe(Effect.catchIf(isNotFound, () => Effect.void)),
           // Written beside its place and then renamed, so a reader never sees
           // half a file.
           write: (key, text) =>
@@ -310,6 +342,10 @@ export class DataStore extends Context.Service<
         ),
       locate: (key) => `memory:${key}`,
       read: (key) => Effect.sync(() => Option.fromUndefinedOr(texts.get(key))),
+      remove: (key) =>
+        Effect.sync(() => {
+          texts.delete(key);
+        }),
       write: (key, text) =>
         Effect.sync(() => {
           texts.set(key, text);

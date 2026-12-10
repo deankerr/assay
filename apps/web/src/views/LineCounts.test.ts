@@ -76,7 +76,9 @@ describe("LineCounts page", () => {
       yield* play
         .expect(HtmlLocator.role("alert"))
         .toHaveText(/not stored: package-inventory\./u);
-      yield* play.expect(Locator.text("bun run analyze blog")).toExist();
+      yield* play
+        .expect(HtmlLocator.role("link", { name: "Analyse blog on its page" }))
+        .toHaveAttribute("href", "/projects/blog");
       yield* play.expect(Locator.tag("table")).toBeAbsent();
     }).pipe(Effect.provide(analysed))
   );

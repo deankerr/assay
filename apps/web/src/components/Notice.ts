@@ -3,7 +3,7 @@ import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
 import type * as ViewData from "../queries/ViewData.ts";
-import { Command, analyzeCommand } from "./Command.ts";
+import { AppRoute } from "../routes.ts";
 
 import "./Notice.css";
 
@@ -39,7 +39,8 @@ export const UnknownProject = <M>(h: Html.H<M>, project: string) =>
     tone: "warning",
   });
 
-// A view that cannot be shown says what is not stored, and how to store it.
+// A view that cannot be shown says what is not stored, and where to have it
+// analysed.
 // Only a request that could not be answered is a failure.
 export const Failure = <M, A>(
   h: Html.H<M>,
@@ -69,7 +70,11 @@ export const Failure = <M, A>(
           }).children(
             h.p
               .class("notice-detail")
-              .children("Analyse it with ", Command(h, analyzeCommand(project)))
+              .children(
+                h.a
+                  .attr("href", AppRoute.Project.href({ params: { project } }))
+                  .children(`Analyse ${project} on its page`)
+              )
           ),
       }),
   });

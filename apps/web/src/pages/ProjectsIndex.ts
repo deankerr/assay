@@ -4,7 +4,6 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, Head } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Command, analyzeCommand } from "../components/Command.ts";
 import { plural } from "../components/format.ts";
 import { Listing } from "../components/Listing.ts";
 import { Empty, Failure, Loading } from "../components/Notice.ts";
@@ -43,10 +42,7 @@ const ProjectRow = <M>(h: Html.H<M>, project: Project) =>
     h.td(plural(project.results.length, "result", "results")),
     h.td(
       Array.match(project.results, {
-        onEmpty: () => [
-          "Not yet. Run ",
-          Command(h, analyzeCommand(project.name)),
-        ],
+        onEmpty: () => h.span.class("listing-muted").children("Not yet"),
         onNonEmpty: (results) => Stored(h, Array.headNonEmpty(results)),
       })
     )
