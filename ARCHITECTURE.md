@@ -146,7 +146,7 @@ The actions as an Effect RPC group, what the service does for each, and the one 
 - Adding an analysis or a view changes no action.
 - The group carries its own mount point: the path, HTTP as the protocol, and the serialization, so the service and every client agree.
 - A client that cannot reach the service fails with Effect's `RpcClientError`, and each client says so in its own words.
-- A service keeps the code it started with. A client built from newer code can ask for an action the running service does not have, and the answer is a defect, not an error a client reads. Restarting the service is the fix for now.
+- A service keeps the code it started with. A client built from newer code can ask for an action the running service does not have, and the answer is a defect, not an error a client reads. `bun run dev` restarts the service when its code changes, which keeps the two in step while working on it.
 - **Next:** progress streamed while the AnalysisPipeline works, and receipts.
 - **Later:** an MCP server (`effect/ai`'s `McpServer`) as one more client, or as a second way into the same handlers.
 
@@ -187,6 +187,7 @@ A small, fixed set of tokens, as CSS custom properties, which every style uses. 
 Two commands, each an Effect CLI command of its own and each named for what it starts. One is the service and the other is a client of it.
 
 - **`apps/server`** (`bun run serve`): the service. An HTTP server with the actions at their own path and the web app at every other address. It reads the config file, and it is the only process that reads a checkout or the data directory.
+- **`bun run dev`** is the service under Bun's watch mode. It type checks what the service imports and restarts on a change to any source file of the service or the web app, in about half a second. While a type error stands, no service is running. It does not see a change to a stylesheet or to the config file, and it does not type check the web app, which only `bun run check` does. `tsconfig.dev.json` is what makes it work, and says why.
 - **`apps/cli`** (`bun run analyze <project>`): asks the service to analyse a project and prints the report. `--service` says where the service is, and it is `http://localhost:4400` unless told. With no service running it says so and does nothing.
 - Whoever can reach the service's port can analyse a configured project and remove what is stored. That is the tailnet, and the data is a cache.
 - **Next:** `show` a subject as Markdown for agents.
@@ -220,6 +221,6 @@ Its view code is tightly coupled to its analysis. Here the two meet only at stor
 - When a result is large enough that a view should not download it whole.
 - ProjectConfig's input format, and where the data directory belongs.
 - Whether the receipts need to outlast the console.
-- Whether the service should restart itself when its code changes, since a client can otherwise be newer than it.
+- How `bun run dev` can see a stylesheet or the config file change, and whether the browser should reload itself after a restart.
 - Whether `analyze` should start a service when none is running.
 - The dev setup: Bun's bundler as now, or Vite for hot reloading and server rendering.

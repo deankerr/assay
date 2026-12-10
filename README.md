@@ -13,6 +13,7 @@ Projects are listed in `module-viewer.jsonc`.
 ```bash
 bun install
 bun run serve                  # the service: performs the actions and serves the web app
+bun run dev                    # the same, restarted whenever its code or the web app's changes
 bun run analyze iirc-network   # ask the running service to analyse a project
 ```
 
