@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./ImportGraph": "./src/ImportGraph.ts",
+    "./ModuleSymbols": "./src/ModuleSymbols.ts",
     "./PackageInventory": "./src/PackageInventory.ts"
   },
   "dependencies": {

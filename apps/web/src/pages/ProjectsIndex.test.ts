@@ -41,7 +41,7 @@ describe("ProjectsIndex page", () => {
 
       yield* play
         .expect(row("shop"))
-        .toHaveText(/2 views\s*2 results\s*3f2a9c1\s*2026-12-09 14:32 UTC/u);
+        .toHaveText(/3 views\s*3 results\s*3f2a9c1\s*2026-12-09 14:32 UTC/u);
       yield* play.expect(row("docs")).toHaveText(/1 view\s*1 result/u);
       yield* play
         .expect(row("blog"))

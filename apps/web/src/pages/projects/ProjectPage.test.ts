@@ -72,7 +72,7 @@ describe("ProjectPage", () => {
       yield* play
         .expect(HtmlLocator.role("row", { name: /^3f2a9c1/u }))
         .toHaveText(
-          /import-graph v1\s*package-inventory v1\s*2026-12-09 14:32 UTC/u
+          /import-graph v1\s*package-inventory v1\s*module-symbols v1\s*2026-12-09 14:32 UTC/u
         );
       yield* play
         .expect(Locator.text("3f2a9c1"))
@@ -86,9 +86,14 @@ describe("ProjectPage", () => {
 
       yield* play.expect(view("Line counts")).toExist();
       yield* play.expect(view("Module dependencies")).toBeAbsent();
+      yield* play.expect(view("Module interfaces")).toBeAbsent();
       yield* play
-        .expect(Locator.attr("data-missing"))
-        .toHaveText("import-graph");
+        .expect(HtmlLocator.role("row", { name: /^Module dependencies/u }))
+        .toHaveText(/import-graph/u);
+      yield* play.expect(Locator.attr("data-missing")).toHaveCount(2);
+      yield* play
+        .expect(HtmlLocator.role("row", { name: /^Module interfaces/u }))
+        .toHaveText(/package-inventory\s*module-symbols/u);
     }).pipe(Effect.provide(stored))
   );
 
@@ -99,7 +104,7 @@ describe("ProjectPage", () => {
       yield* play.expect(nothingStored).toExist();
       yield* play.expect(button("Delete all")).toBeAbsent();
       yield* play.expect(view("Line counts")).toBeAbsent();
-      yield* play.expect(Locator.attr("data-missing")).toHaveCount(3);
+      yield* play.expect(Locator.attr("data-missing")).toHaveCount(5);
     }).pipe(Effect.provide(stored))
   );
 
@@ -111,10 +116,12 @@ describe("ProjectPage", () => {
 
       yield* play
         .expect(HtmlLocator.role("status"))
-        .toHaveText("Analysed at 9c1d5e6: 2 results computed.");
+        .toHaveText("Analysed at 9c1d5e6: 3 results computed.");
       yield* play
         .expect(HtmlLocator.role("row", { name: /^9c1d5e6/u }))
-        .toHaveText(/import-graph v1\s*package-inventory v1/u);
+        .toHaveText(
+          /import-graph v1\s*package-inventory v1\s*module-symbols v1/u
+        );
       yield* play
         .expect(view("Module dependencies"))
         .toHaveAttribute("href", "/projects/blog/views/module-dependencies");

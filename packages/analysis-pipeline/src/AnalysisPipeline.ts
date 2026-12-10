@@ -3,6 +3,7 @@ import type * as Project from "@module-viewer/domain/Project";
 import type * as ResultKind from "@module-viewer/domain/ResultKind";
 import type * as Revision from "@module-viewer/domain/Revision";
 import * as ImportGraph from "@module-viewer/results/ImportGraph";
+import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
 import { Context, Effect, Layer, Option } from "effect";
 import type { FileSystem, Path } from "effect";
@@ -10,6 +11,7 @@ import type { ChildProcessSpawner } from "effect/process";
 
 import * as Checkout from "./AnalysisPipeline/Checkout.ts";
 import * as ImportGraphAnalysis from "./AnalysisPipeline/ImportGraphAnalysis.ts";
+import * as ModuleSymbolsAnalysis from "./AnalysisPipeline/ModuleSymbolsAnalysis.ts";
 import * as PackageInventoryAnalysis from "./AnalysisPipeline/PackageInventoryAnalysis.ts";
 
 export { CheckoutError } from "./AnalysisPipeline/Checkout.ts";
@@ -103,9 +105,13 @@ export class AnalysisPipeline extends Context.Service<
           ImportGraphAnalysis.run(snapshot, inventory.value)
         );
 
+        const symbols = yield* upToDate(ModuleSymbols.kind, address, () =>
+          ModuleSymbolsAnalysis.run(snapshot, inventory.value)
+        );
+
         return {
           project: project.name,
-          results: [inventory.result, imports.result],
+          results: [inventory.result, imports.result, symbols.result],
           revision: snapshot.revision,
         };
       });

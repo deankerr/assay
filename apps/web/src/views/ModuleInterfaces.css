@@ -1,0 +1,125 @@
+.interfaces {
+  inline-size: 100%;
+  border: var(--line-hairline) solid var(--color-border);
+  border-collapse: collapse;
+  background: var(--color-surface);
+
+  & th,
+  & td {
+    block-size: var(--size-row);
+    padding: 0 var(--space-3);
+    font-weight: var(--weight-normal);
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  & .number {
+    text-align: end;
+  }
+
+  /*
+   * Above the rows that scroll under it. Its rule is a shadow because a
+   * collapsed border stays with the table and does not stick.
+   */
+  & thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    box-shadow: inset 0 calc(-1 * var(--line-hairline)) 0
+      var(--color-border-strong);
+    background: var(--color-surface);
+    color: var(--color-muted-foreground);
+    font-size: var(--text-xs);
+  }
+
+  & tfoot :is(th, td) {
+    border-block-start: var(--line-hairline) solid var(--color-border-strong);
+    font-weight: var(--weight-strong);
+  }
+}
+
+.interfaces-package :is(th, td) {
+  border-block-start: var(--line-hairline) solid var(--color-border);
+  background: var(--color-background);
+  font-weight: var(--weight-medium);
+}
+
+.interfaces-package-name {
+  margin-inline: var(--space-2) var(--space-3);
+  font-weight: var(--weight-strong);
+}
+
+.interfaces-package-directory,
+.interfaces-modules {
+  color: var(--color-muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.interfaces-package-directory {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-normal);
+}
+
+/* A module's row stands a little apart from the symbols of the one above. */
+.interfaces-module {
+  & :is(th, td) {
+    border-block-start: var(--line-hairline) solid var(--color-border);
+  }
+
+  & th {
+    padding-inline-start: calc(
+      var(--space-3) + var(--size-mark) + var(--space-2)
+    );
+  }
+}
+
+.interfaces-module-name {
+  margin-inline-end: var(--space-2);
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
+}
+
+.interfaces-sides {
+  color: var(--color-muted-foreground);
+  font-size: var(--text-xs);
+
+  & > * + * {
+    margin-inline-start: var(--space-3);
+  }
+
+  & .button {
+    font-size: inherit;
+  }
+}
+
+.interfaces-none {
+  opacity: var(--opacity-recessive);
+}
+
+.interfaces-symbol {
+  font-size: var(--text-xs);
+
+  &:hover {
+    background: var(--color-muted);
+  }
+
+  & th {
+    padding-inline-start: calc(
+      var(--space-3) + var(--size-mark) + var(--space-2) + var(--space-4)
+    );
+    font-family: var(--font-mono);
+  }
+
+  /* What the module keeps to itself is told apart from what it exports. */
+  &[data-side="local"] :is(th, td) {
+    color: var(--color-muted-foreground);
+  }
+}
+
+.interfaces-kind {
+  color: var(--color-muted-foreground);
+}
+
+.interfaces-made {
+  font-family: var(--font-mono);
+}

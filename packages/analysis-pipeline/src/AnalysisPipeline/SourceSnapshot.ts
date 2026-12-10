@@ -1,5 +1,6 @@
 import * as Revision from "@module-viewer/domain/Revision";
-import { Schema } from "effect";
+import type * as PackageInventory from "@module-viewer/results/PackageInventory";
+import { Array, Order, Schema } from "effect";
 
 export const SourceFile = Schema.Struct({
   content: Schema.String,
@@ -14,3 +15,26 @@ export const SourceSnapshot = Schema.Struct({
   // same files.
   revision: Revision.Revision,
 });
+
+const byPath = Order.mapInput(
+  Order.String,
+  ({ path }: typeof SourceFile.Type) => path
+);
+
+// The source files of the inventory's packages with their contents, in the
+// order of their paths.
+export const sources = (
+  snapshot: typeof SourceSnapshot.Type,
+  inventory: typeof PackageInventory.PackageInventory.Type
+): ReadonlyArray<typeof SourceFile.Type> => {
+  const paths = new Set(
+    Array.flatMap(inventory.packages, ({ files }) =>
+      Array.map(files, ({ path }) => path)
+    )
+  );
+
+  return Array.sort(
+    Array.filter(snapshot.files, ({ path }) => paths.has(path)),
+    byPath
+  );
+};

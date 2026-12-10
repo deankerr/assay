@@ -4,8 +4,9 @@ import type * as Project from "@module-viewer/domain/Project";
 import * as ProjectActionsHandlers from "@module-viewer/project-actions/ProjectActionsHandlers";
 import * as ProjectConfig from "@module-viewer/project-config";
 import * as ImportGraph from "@module-viewer/results/ImportGraph";
+import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
-import { Array, Effect, Layer } from "effect";
+import { Array, Effect, Layer, Option } from "effect";
 import { TestClock } from "effect/testing";
 
 // The service as the app's tests have it: the real actions, called in the
@@ -69,6 +70,84 @@ const imports: typeof ImportGraph.ImportGraph.Type = {
   ],
 };
 
+const symbol = (
+  name: string,
+  kind: typeof ModuleSymbols.Kind.Type,
+  span: readonly [line: number, endLine: number],
+  options: {
+    readonly exported?: boolean;
+    readonly origin?: typeof ModuleSymbols.Origin.Type;
+  } = {}
+): typeof ModuleSymbols.Symbol.Type => ({
+  endLine: span[1],
+  exported: options.exported ?? false,
+  kind,
+  line: span[0],
+  name,
+  origin: Option.fromUndefinedOr(options.origin),
+});
+
+const call = (callee: string) => ({ _tag: "Call" as const, callee });
+
+// Order exports a schema, an error and a function and keeps two helpers.
+// Checkout exports its component and keeps one.
+const symbols: typeof ModuleSymbols.ModuleSymbols.Type = {
+  modules: [
+    {
+      path: "packages/core/src/Order.test.ts",
+      symbols: [symbol("sample", "const", [5, 9], { origin: call("make") })],
+    },
+    {
+      path: order,
+      symbols: [
+        symbol("Order", "const", [10, 24], {
+          exported: true,
+          origin: call("Schema.Struct"),
+        }),
+        symbol("OrderNotFound", "class", [26, 30], {
+          exported: true,
+          origin: call("Schema.TaggedError"),
+        }),
+        symbol("total", "const", [40, 90], {
+          exported: true,
+          origin: call("Effect.fn"),
+        }),
+        symbol("round", "const", [92, 95], { origin: { _tag: "Function" } }),
+        symbol("defaults", "const", [97, 101], { origin: { _tag: "Object" } }),
+      ],
+    },
+    {
+      path: pricing,
+      symbols: [
+        symbol("price", "const", [3, 20], {
+          exported: true,
+          origin: { _tag: "Function" },
+        }),
+      ],
+    },
+    {
+      path: tax,
+      symbols: [
+        symbol("Tax", "interface", [1, 4], { exported: true }),
+        symbol("rate", "const", [6, 6], {
+          exported: true,
+          origin: { _tag: "Reference", name: "Rates.standard" },
+        }),
+      ],
+    },
+    {
+      path: checkout,
+      symbols: [
+        symbol("Checkout", "const", [12, 200], {
+          exported: true,
+          origin: call("Html.component"),
+        }),
+        symbol("Row", "const", [202, 230], { origin: { _tag: "Function" } }),
+      ],
+    },
+  ],
+};
+
 // The revision an analysis finds every checkout at.
 export const analysedRevision = "9c1d5e6b7a8091a2b3c4d5e6f708192a3b4c3f2a";
 
@@ -106,6 +185,11 @@ const seeded = Layer.effectDiscard(
       inventory
     );
     yield* store.put(
+      ModuleSymbols.kind,
+      { project: "shop", revision },
+      symbols
+    );
+    yield* store.put(
       PackageInventory.kind,
       { project: "docs", revision },
       inventory
@@ -113,7 +197,7 @@ const seeded = Layer.effectDiscard(
   })
 ).pipe(Layer.provideMerge(DataStore.DataStore.layerMemory));
 
-// Stores both results at `analysedRevision`, a second after whatever was
+// Stores every result at `analysedRevision`, a second after whatever was
 // stored last. The checkout of `docs` cannot be read.
 const pipeline = Layer.effect(
   AnalysisPipeline.AnalysisPipeline,
@@ -134,12 +218,14 @@ const pipeline = Layer.effect(
         yield* TestClock.adjust("1 second");
         yield* store.put(ImportGraph.kind, address, imports);
         yield* store.put(PackageInventory.kind, address, inventory);
+        yield* store.put(ModuleSymbols.kind, address, symbols);
 
         const report: AnalysisPipeline.RunReport = {
           project: name,
           results: [
             { kind: "package-inventory", outcome: "computed", version: 1 },
             { kind: "import-graph", outcome: "computed", version: 1 },
+            { kind: "module-symbols", outcome: "computed", version: 1 },
           ],
           revision: analysedRevision,
         };

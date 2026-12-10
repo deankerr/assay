@@ -29,7 +29,7 @@ apps/                  entry points, and nothing imports one
 
 packages/
   domain/              the terms the rest is written in: Project, Revision, ResultKind, ResultEntry
-  results/             what each analysis stores (PackageInventory, ImportGraph)
+  results/             what each analysis stores (PackageInventory, ImportGraph, ModuleSymbols)
 
   project-actions/     the actions: what a client may ask, and what the service does for each
   analysis-pipeline/   reads a checkout and writes results: the reader and every analysis are its internals
@@ -61,8 +61,8 @@ packages/
 
 The first version does one thing end to end: compute some data from a checkout, store it, and show it in the web app.
 
-- Two analyses: `PackageInventory` and `ImportGraph`.
-- Two views, both about a whole project: `LineCounts` and `ModuleDependencies`.
+- Three analyses: `PackageInventory`, `ImportGraph` and `ModuleSymbols`.
+- Three views, all about a whole project: `LineCounts`, `ModuleDependencies` and `ModuleInterfaces`.
 - The web app shows what is stored, and says so when nothing is. A project's page can have it analysed, and can remove what is stored for a revision.
 - A project is a checkout on disk. `iirc-network` is read from a clone kept for this purpose, `../iirc-network-analysis`, so work in the main checkout cannot disturb an analysis.
 
@@ -100,12 +100,12 @@ Reads a project's git checkout and brings its results up to date for the revisio
 Its internals, in `AnalysisPipeline/`:
 
 - **`Checkout`** reads the working tree into a `SourceSnapshot`: the revision, and the text files git tracks or does not ignore, with their contents. It spawns git, without optional locks so that it only reads. The revision of a clean tree is its `HEAD` commit. A tree with uncommitted changes gets a revision made from that commit and a hash of its content, so a revision always identifies what was read.
-- **One module per analysis** (`PackageInventoryAnalysis`, `ImportGraphAnalysis`), each a pure `run` from the snapshot, and from the results of the analyses it reads, to a result in `results`. Their tests build a snapshot as a literal and need no checkout.
+- **One module per analysis** (`PackageInventoryAnalysis`, `ImportGraphAnalysis`, `ModuleSymbolsAnalysis`), each a pure `run` from the snapshot, and from the results of the analyses it reads, to a result in `results`. Their tests build a snapshot as a literal and need no checkout.
 
 What is read and how it is analysed are one design. A new analysis that needs something else from the checkout, such as history or installed dependencies, reads it here, beside the analysis that uses it. There is one way to read a project, so there is no interface for swapping it.
 
 - It runs for a project the caller has already resolved, so it needs DataStore and knows nothing of the config.
-- **Now:** the pipeline names its analyses and passes each the results it reads. There are two, so there is no dependency graph yet. It reads the whole tree before asking DataStore anything, though a clean checkout whose results are all stored would need only its commit.
+- **Now:** the pipeline names its analyses and passes each the results it reads. There are three, and two of them read the first, so there is no dependency graph yet. It reads the whole tree before asking DataStore anything, though a clean checkout whose results are all stored would need only its commit.
 - **Next:** an analysis declares its inputs, and the pipeline works out the order. It answers "the result of analysis A on project P at revision R" on demand.
 - Git objects suit most analyses: `git ls-tree` gives the tree, `git cat-file --batch` the contents, and `git log` the history, all without touching the working tree. Each file's blob id is a content hash, so per-file analyses can be keyed by it instead of by commit. Walking through history then recomputes only the files that changed, and a new analysis applies to old commits at the same cost.
 - History is the exception, because its input is the commit graph up to R, not the tree.
@@ -113,7 +113,8 @@ What is read and how it is analysed are one design. A new analysis that needs so
 - Analyses:
   - **PackageInventory** (now): packages and their `exports`, source files and line counts.
   - **ImportGraph** (now): import and re-export statements with their resolved targets, imported names and whether they are type-only, using oxc's parser. Relative specifiers and the project's own packages are resolved here; `oxc-resolver` can take over when a project needs more.
-  - **Symbols:** each module's declarations, exports and re-exports.
+  - **ModuleSymbols** (now): every name declared at the top level of every source file, with its kind, its lines, whether it is exported, and what it is made from as written: the first function a variable's initialiser calls (`Schema.Struct`, `Layer.effect`), or the form of its value, and what a class extends. It knows nothing of Effect or of any project's conventions. A lens can group by what is written without reading the source again. It parses each file again after ImportGraph has, which costs little at this size.
+    - Not in it yet: what a module only re-exports, an `export default` of an expression, and which symbol uses which. Uses inside a module need scopes. Uses across modules mean following `Namespace.member`, since imports here are namespaces.
   - **History:** per-file changes following renames, and which files change together.
 - **Lenses** are analyses about one project's conventions. The first is this template's module rules: a module and its private directory, imports that reach into another module's private directory, and `exports` against top-level modules.
 - **Later:** an Effect lens covering services, layers, schemas, errors and HttpApi endpoints, read through the `effect-tsgo` language service, which needs a checkout with installed dependencies.
@@ -124,7 +125,8 @@ A view is one module in `apps/web/src/views`, such as `LineCounts`. The module e
 
 The page drives everything down to the read: it asks for the results it needs, derives from them in the browser and draws. Deriving and drawing are one concern, written together.
 
-- **Now:** `LineCounts` (from PackageInventory) and `ModuleDependencies` (from PackageInventory and ImportGraph).
+- **Now:** `LineCounts` (from PackageInventory), `ModuleDependencies` (from PackageInventory and ImportGraph) and `ModuleInterfaces` (from PackageInventory and ModuleSymbols).
+- `ModuleInterfaces` lists each module's exported symbols, and its local ones when asked, which is the module's interface beside what is behind it. Its table repeats the styles of the `LineCounts` table. A third table of modules by package would be the time to share them.
 - **A result or a view?** A computation that needs the checkout is an analysis. One that is too slow to redo for each page, or that several views want, is a stored result, which an analysis can compute from other results. Anything else belongs to the view.
 - `Views` is the one list of the views there are. The project pages list from it, the app finds a view's page in it by the id in the address, and it does not compile until every listed view has a page. Adding a view is its module and its two lines there.
 - A view is derived from results of one revision. `ViewKind.available` is the one rule for whether a view can be shown and at which revision: the newest that has every kind the view reads, at the kind's current version. The project pages and the loading of a view both use it, so a link to a view is never offered for something that cannot be shown.

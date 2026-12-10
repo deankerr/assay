@@ -3,11 +3,16 @@ import type { Html } from "effect/ui/html";
 
 import * as LineCounts from "./LineCounts.ts";
 import * as ModuleDependencies from "./ModuleDependencies.ts";
+import * as ModuleInterfaces from "./ModuleInterfaces.ts";
 
 // Every view, in the order they are listed. A view is one module beside this
 // one: it names the results it reads, derives what it shows from them and
 // draws it. Adding one means adding it here, in both places.
-export const kinds = [LineCounts.kind, ModuleDependencies.kind] as const;
+export const kinds = [
+  LineCounts.kind,
+  ModuleDependencies.kind,
+  ModuleInterfaces.kind,
+] as const;
 
 export const find = (id: string) =>
   Array.findFirst(kinds, (kind) => kind.id === id);
@@ -23,5 +28,6 @@ export const Page = <M>(
     Match.when(ModuleDependencies.kind.id, () =>
       ModuleDependencies.Page(h, page)
     ),
+    Match.when(ModuleInterfaces.kind.id, () => ModuleInterfaces.Page(h, page)),
     Match.exhaustive
   );
