@@ -5,11 +5,14 @@ import {
   Order,
   Predicate,
   Record,
+  Result,
   Schema,
   String,
   pipe,
 } from "effect";
+import { Json5 } from "effect/encoding";
 
+import * as ProjectPath from "./ProjectPath.ts";
 import type * as SourceSnapshot from "./SourceSnapshot.ts";
 
 // The shape of `exports` itself and of each entry in it: a target, or an
@@ -22,24 +25,32 @@ const ExportsNode = Schema.Union([
 const Manifest = Schema.fromJsonString(
   Schema.Struct({
     exports: Schema.OptionFromOptionalKey(ExportsNode),
+    imports: Schema.OptionFromOptionalKey(
+      Schema.Record(Schema.String, Schema.Unknown)
+    ),
     name: Schema.OptionFromOptionalKey(Schema.String),
   })
 );
 
+// What of a tsconfig.json says where a name leads.
+const CompilerConfig = Schema.Struct({
+  compilerOptions: Schema.OptionFromOptionalKey(
+    Schema.Struct({
+      baseUrl: Schema.OptionFromOptionalKey(Schema.String),
+      paths: Schema.OptionFromOptionalKey(
+        Schema.Record(Schema.String, Schema.Array(Schema.String))
+      ),
+    })
+  ),
+});
+
 const decodeManifest = Schema.decodeUnknownOption(Manifest);
 const decodeExportsNode = Schema.decodeUnknownOption(ExportsNode);
+const decodeCompilerConfig = Schema.decodeUnknownOption(CompilerConfig);
 
 const manifestFile = "package.json";
+const compilerConfigFile = "tsconfig.json";
 const sourceFile = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
-
-const directoryOf = (path: string) =>
-  Option.match(String.lastIndexOf(path, "/"), {
-    onNone: () => "",
-    onSome: (index) => String.slice(path, 0, index),
-  });
-
-const within = (directory: string, path: string) =>
-  directory === "" ? path : `${directory}/${path}`;
 
 const isSubpath = String.startsWith(".");
 
@@ -64,11 +75,53 @@ const exportsOf = (directory: string, exports: typeof ExportsNode.Type) =>
         Option.flatMap(targetOf),
         Option.filter(String.startsWith("./")),
         Option.map((target) => ({
-          path: within(directory, String.slice(target, 2)),
+          path: ProjectPath.within(directory, String.slice(target, 2)),
           subpath,
         }))
       )
     )
+  );
+
+// The package.json `imports` that lead to a file of the package.
+const importsOf = (directory: string, imports: Record<string, unknown>) =>
+  Array.getSomes(
+    Array.map(Record.toEntries(imports), ([pattern, node]) =>
+      decodeExportsNode(node).pipe(
+        Option.flatMap(targetOf),
+        Option.filter(String.startsWith("./")),
+        Option.flatMap((target) => ProjectPath.resolve(directory, target)),
+        Option.map((path) => ({ path, pattern }))
+      )
+    )
+  );
+
+// The `paths` of a tsconfig.json, each from its `baseUrl` or else from the
+// directory the file is in. The file is JSON with comments and trailing
+// commas. What it inherits with `extends` is not followed.
+const pathsOf = (directory: string, content: string) =>
+  pipe(
+    Result.getSuccess(Json5.parse(content)),
+    Option.flatMap(decodeCompilerConfig),
+    Option.flatMap(({ compilerOptions }) => compilerOptions),
+    Option.match({
+      onNone: () => [],
+      onSome: ({ baseUrl, paths }) =>
+        Array.flatMap(
+          Record.toEntries(Option.getOrElse(paths, () => ({}))),
+          ([pattern, targets]) =>
+            Array.getSomes(
+              Array.map(targets, (target) =>
+                Option.map(
+                  ProjectPath.resolve(
+                    directory,
+                    `${Option.getOrElse(baseUrl, () => ".")}/${target}`
+                  ),
+                  (path) => ({ path, pattern })
+                )
+              )
+            )
+        ),
+    })
   );
 
 const nearest = (
@@ -81,7 +134,7 @@ const nearest = (
 
   return directory === ""
     ? Option.none()
-    : nearest(directories, directoryOf(directory));
+    : nearest(directories, ProjectPath.directoryOf(directory));
 };
 
 type Snapshot = typeof SourceSnapshot.SourceSnapshot.Type;
@@ -96,7 +149,7 @@ const manifestsIn = (snapshot: Snapshot) =>
     Array.filter(snapshot.files, isManifest),
     Array.map(({ content, path }) =>
       Option.map(decodeManifest(content), (manifest) => ({
-        directory: directoryOf(path),
+        directory: ProjectPath.directoryOf(path),
         manifest,
       }))
     ),
@@ -114,13 +167,16 @@ const sourceFilesByPackage = (
   pipe(
     Array.filter(snapshot.files, ({ path }) => sourceFile.test(path)),
     Array.map(({ content, path }) =>
-      Option.map(nearest(packageDirectories, directoryOf(path)), (owner) => ({
-        file: {
-          lines: Array.fromIterable(String.linesIterator(content)).length,
-          path,
-        },
-        owner,
-      }))
+      Option.map(
+        nearest(packageDirectories, ProjectPath.directoryOf(path)),
+        (owner) => ({
+          file: {
+            lines: Array.fromIterable(String.linesIterator(content)).length,
+            path,
+          },
+          owner,
+        })
+      )
     ),
     Array.getSomes,
     Array.groupBy(({ owner }) => owner),
@@ -143,8 +199,27 @@ export const run = (
     new Set(Array.map(manifests, ({ directory }) => directory))
   );
 
+  const contents = new Map(
+    Array.map(snapshot.files, ({ content, path }) => [path, content])
+  );
+
   return {
     packages: Array.map(manifests, ({ directory, manifest }) => ({
+      aliases: [
+        ...Option.match(manifest.imports, {
+          onNone: () => [],
+          onSome: (imports) => importsOf(directory, imports),
+        }),
+        ...Option.match(
+          Option.fromNullishOr(
+            contents.get(ProjectPath.within(directory, compilerConfigFile))
+          ),
+          {
+            onNone: () => [],
+            onSome: (content) => pathsOf(directory, content),
+          }
+        ),
+      ],
       directory,
       exports: Option.match(manifest.exports, {
         onNone: () => [],

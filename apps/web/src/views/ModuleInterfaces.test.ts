@@ -21,8 +21,10 @@ const row = (name: RegExp) => HtmlLocator.role("row", { name });
 const within = (name: RegExp, attribute: string, value?: string) =>
   Locator.inside(row(name), Locator.attr(attribute, value));
 
-const local = (module: string, count: number) =>
-  HtmlLocator.role("button", { name: `${count} local in ${module}` });
+const field = (name: string) => HtmlLocator.label(name);
+
+const shown = (text: string) =>
+  Locator.and(HtmlLocator.role("status"), Locator.text(text));
 
 describe("ModuleInterfaces page", () => {
   it.effect("names the view, its project and revision, and the totals", () =>
@@ -44,7 +46,7 @@ describe("ModuleInterfaces page", () => {
         .toExist();
       yield* play
         .expect(Locator.tag("tfoot"))
-        .toHaveText(/Project\s*7 exported · 3 local/u);
+        .toHaveText(/Project\s*7 exported · 3 local\s*1,505$/u);
     }).pipe(Effect.provide(analysed))
   );
 
@@ -59,7 +61,7 @@ describe("ModuleInterfaces page", () => {
           Locator.and(Locator.tag("tbody"), Locator.attr("data-category", "1"))
         )
         .toHaveText(
-          /@shop\/core\s*packages\/core\s*6 exported · 2 local\s*3 modules/u
+          /@shop\/core\s*packages\/core\s*3 modules · 6 exported · 2 local\s*1,265/u
         );
       yield* play
         .expect(HtmlLocator.role("rowheader", { name: /^Order\/pricing/u }))
@@ -68,16 +70,42 @@ describe("ModuleInterfaces page", () => {
       yield* play.expect(Locator.className("interfaces-module")).toHaveCount(4);
       yield* play
         .expect(row(/^Order\s*public/u))
-        .toHaveText(/3 exported\s*2 local\s*1,200/u);
+        .toHaveText(/3 exported · 2 local\s*1\s*other packages\s*1,200$/u);
       yield* play
         .expect(row(/^OrderNotFound/u))
-        .toHaveText(/class\s*Schema\.TaggedError\s*5$/u);
-      yield* play
-        .expect(row(/^total/u))
-        .toHaveText(/const\s*Effect\.fn\s*51$/u);
-      yield* play.expect(row(/^Tax/u)).toHaveText(/interface\s*4$/u);
+        .toHaveText(/class\s*Schema\.TaggedError/u);
+      yield* play.expect(row(/^total/u)).toHaveText(/const\s*Effect\.fn/u);
+      yield* play.expect(row(/^Tax/u)).toHaveText(/interface\s*1\s*own/u);
       yield* play.expect(row(/^rate/u)).toHaveText(/const\s*Rates\.standard/u);
       yield* play.expect(row(/^price/u)).toHaveText(/const\s*function/u);
+      yield* play.expect(shown("7 symbols")).toExist();
+    }).pipe(Effect.provide(analysed))
+  );
+
+  it.effect("says how many modules import each export, and from where", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ModuleInterfacesPageTest, {
+        project: "shop",
+      });
+
+      yield* play
+        .expect(row(/^total/u))
+        .toHaveText(/1\s*other packages\s*51$/u);
+      yield* play
+        .expect(within(/^total/u, "data-reach"))
+        .toHaveAttribute("data-reach", "project");
+      // Only its test imports it, which is no module.
+      yield* play
+        .expect(row(/^OrderNotFound/u))
+        .toHaveText(/0\s*tests only\s*5$/u);
+      yield* play.expect(row(/^price/u)).toHaveText(/1\s*own package\s*18$/u);
+      yield* play.expect(row(/^rate/u)).toHaveText(/1\s*own directory\s*1$/u);
+      yield* play
+        .expect(row(/^Checkout\s*const/u))
+        .toHaveText(/0\s*nowhere\s*189$/u);
+      yield* play
+        .expect(row(/^Order\/tax/u))
+        .toHaveText(/2 exported · 0 local\s*2\s*own package\s*25$/u);
     }).pipe(Effect.provide(analysed))
   );
 
@@ -107,40 +135,79 @@ describe("ModuleInterfaces page", () => {
       });
 
       yield* play.expect(row(/^round/u)).toBeAbsent();
-      yield* play
-        .expect(local("Order", 2))
-        .toHaveAttribute("aria-expanded", "false");
-      yield* play
-        .expect(row(/^Order\/pricing/u))
-        .toHaveText(/1 exported\s*0 local/u);
 
-      yield* play.click(local("Order", 2));
+      yield* play.change(field("Local symbols"), { checked: true });
 
-      yield* play
-        .expect(local("Order", 2))
-        .toHaveAttribute("aria-expanded", "true");
       yield* play.expect(row(/^round/u)).toHaveText(/const\s*function\s*4$/u);
       yield* play
         .expect(row(/^defaults/u))
         .toHaveAttribute("data-side", "local");
       yield* play.expect(row(/^defaults/u)).toHaveText(/object\s*5$/u);
-      yield* play.expect(row(/^Row/u)).toBeAbsent();
+      yield* play.expect(row(/^Row/u)).toHaveText(/const\s*function\s*29$/u);
+      // What a test declares is no part of any module.
+      yield* play.expect(row(/^sample/u)).toBeAbsent();
+      yield* play.expect(shown("10 symbols")).toExist();
 
-      yield* play.click(local("Order", 2));
+      yield* play.change(field("Local symbols"), { checked: false });
 
       yield* play.expect(row(/^round/u)).toBeAbsent();
     }).pipe(Effect.provide(analysed))
   );
 
-  it.effect("leaves out the symbols of tests", () =>
+  it.effect("keeps the symbols a name is found in", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ModuleInterfacesPageTest, {
         project: "shop",
       });
 
-      yield* play.click(local("Order", 2));
+      yield* play.type(field("Filter by name"), "tax");
 
-      yield* play.expect(row(/^sample/u)).toBeAbsent();
+      // The module's name holds it, so everything it exports is kept.
+      yield* play.expect(Locator.className("interfaces-module")).toHaveCount(1);
+      yield* play.expect(row(/^Tax/u)).toExist();
+      yield* play.expect(row(/^rate/u)).toExist();
+      yield* play.expect(row(/^total/u)).toBeAbsent();
+      yield* play.expect(Locator.tag("tbody")).toHaveCount(1);
+      yield* play.expect(shown("2 symbols")).toExist();
+      // What is counted beside a name is the whole module, whatever is shown.
+      yield* play
+        .expect(
+          Locator.and(Locator.tag("tbody"), Locator.attr("data-category", "1"))
+        )
+        .toHaveText(/3 modules · 6 exported · 2 local/u);
+
+      yield* play.type(field("Filter by name"), "no such name");
+
+      yield* play.expect(Locator.tag("tbody")).toBeAbsent();
+      yield* play.expect(shown("0 symbols")).toExist();
+    }).pipe(Effect.provide(analysed))
+  );
+
+  it.effect("keeps one kind, and what is used from one place", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ModuleInterfacesPageTest, {
+        project: "shop",
+      });
+
+      yield* play
+        .expect(Locator.inside(field("Kind"), Locator.tag("option")))
+        .toHaveCount(4);
+
+      yield* play.change(field("Kind"), "class");
+
+      yield* play.expect(Locator.className("interfaces-symbol")).toHaveCount(1);
+      yield* play.expect(row(/^OrderNotFound/u)).toExist();
+
+      yield* play.change(field("Kind"), "");
+      yield* play.change(field("Used from"), "nowhere");
+
+      yield* play.expect(Locator.className("interfaces-symbol")).toHaveCount(1);
+      yield* play.expect(row(/^Checkout\s*const/u)).toExist();
+      yield* play.expect(Locator.className("interfaces-module")).toHaveCount(1);
+
+      yield* play.change(field("Used from"), "");
+
+      yield* play.expect(Locator.className("interfaces-symbol")).toHaveCount(7);
     }).pipe(Effect.provide(analysed))
   );
 
@@ -152,10 +219,13 @@ describe("ModuleInterfaces page", () => {
 
       yield* play
         .expect(HtmlLocator.role("alert"))
-        .toHaveText(/results that are not stored: module-symbols\./u);
+        .toHaveText(
+          /results that are not stored: module-symbols, import-graph\./u
+        );
       yield* play
         .expect(HtmlLocator.role("link", { name: "Analyse docs on its page" }))
         .toHaveAttribute("href", "/projects/docs");
+      yield* play.expect(field("Filter by name")).toBeAbsent();
     }).pipe(Effect.provide(analysed))
   );
 });

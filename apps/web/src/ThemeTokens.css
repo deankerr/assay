@@ -78,6 +78,12 @@
   --size-meter: 12rem;
   --size-page: 72rem;
 
+  /* The widths a column of a table with fixed columns can take */
+  --size-column-xs: 5rem;
+  --size-column-sm: 6.5rem;
+  --size-column-md: 9rem;
+  --size-column-lg: 14rem;
+
   /* Lines */
   --line-hairline: 1px;
   --line-emphasis: 2px;

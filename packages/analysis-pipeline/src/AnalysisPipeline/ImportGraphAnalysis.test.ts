@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import { Array } from "effect";
 
 import * as ImportGraphAnalysis from "./ImportGraphAnalysis.ts";
 import * as PackageInventoryAnalysis from "./PackageInventoryAnalysis.ts";
@@ -87,6 +88,7 @@ describe("ImportGraphAnalysis.run", () => {
       imports: [
         {
           from: "packages/a/src/Thing.test.ts",
+          members: [],
           names: ["it"],
           specifier: "@effect/vitest",
           target: external("@effect/vitest"),
@@ -94,6 +96,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/a/src/Thing.test.ts",
+          members: ["thing"],
           names: ["*"],
           specifier: "./Thing.ts",
           target: file("packages/a/src/Thing.ts"),
@@ -101,6 +104,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/a/src/Thing.ts",
+          members: [],
           names: ["Part"],
           specifier: "./Thing/part.ts",
           target: file("packages/a/src/Thing/part.ts"),
@@ -108,6 +112,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/a/src/Thing.ts",
+          members: [],
           names: ["make", "Options"],
           specifier: "./Thing/part",
           target: file("packages/a/src/Thing/part.ts"),
@@ -115,6 +120,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/a/src/Thing.ts",
+          members: [],
           names: ["*"],
           specifier: "./Thing/part.js",
           target: file("packages/a/src/Thing/part.ts"),
@@ -122,6 +128,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/b/src/main.ts",
+          members: [],
           names: [],
           specifier: "./setup.ts",
           target: file("packages/b/src/setup.ts"),
@@ -129,6 +136,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/b/src/main.ts",
+          members: [],
           names: ["Effect"],
           specifier: "effect/unstable",
           target: external("effect"),
@@ -136,6 +144,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/b/src/main.ts",
+          members: [],
           names: ["readFileSync"],
           specifier: "node:fs",
           target: external("node:fs"),
@@ -143,6 +152,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/b/src/main.ts",
+          members: [],
           names: ["*"],
           specifier: "@fixture/a/Thing",
           target: file("packages/a/src/Thing.ts"),
@@ -150,6 +160,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/b/src/main.ts",
+          members: [],
           names: ["*"],
           specifier: "@fixture/a/parts/part",
           target: file("packages/a/src/Thing/part.ts"),
@@ -157,6 +168,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/b/src/main.ts",
+          members: [],
           names: ["default"],
           specifier: "@fixture/a/Hidden",
           target: unresolved,
@@ -164,6 +176,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/b/src/main.ts",
+          members: [],
           names: ["default", "Gone", "Lost"],
           specifier: "./missing.ts",
           target: unresolved,
@@ -171,6 +184,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/b/src/main.ts",
+          members: [],
           names: ["default"],
           specifier: "#internal",
           target: unresolved,
@@ -178,6 +192,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/b/src/main.ts",
+          members: [],
           names: ["Options", "make"],
           specifier: "../../a/src/Thing/part.ts",
           target: file("packages/a/src/Thing/part.ts"),
@@ -185,6 +200,7 @@ describe("ImportGraphAnalysis.run", () => {
         },
         {
           from: "packages/b/src/main.ts",
+          members: [],
           names: [],
           specifier: "./lazy",
           target: file("packages/b/src/lazy/index.ts"),
@@ -192,5 +208,148 @@ describe("ImportGraphAnalysis.run", () => {
         },
       ],
     });
+  });
+
+  it("follows the names a package gives its own files", () => {
+    const snapshot = {
+      files: [
+        {
+          content: `{
+            "name": "app",
+            "imports": { "#lib/*": "./src/lib/*", "#generated/*": "./generated/*.js" }
+          }`,
+          path: "apps/app/package.json",
+        },
+        {
+          content: `{ "compilerOptions": { "paths": { "@/*": ["./*"] } } }`,
+          path: "apps/app/tsconfig.json",
+        },
+        {
+          content: `import { format } from "#lib/format";
+import { api } from "#generated/api";
+import { Button } from "@/components/button";
+import type { Doc } from "#generated/model";
+import { gone } from "#lib/gone";
+import { scoped } from "@/missing";
+`,
+          path: "apps/app/src/main.ts",
+        },
+        { content: "", path: "apps/app/src/lib/format.ts" },
+        { content: "", path: "apps/app/generated/api.js" },
+        { content: "", path: "apps/app/generated/model.d.ts" },
+        { content: "", path: "apps/app/components/button/index.tsx" },
+        { content: `{ "name": "other" }`, path: "apps/other/package.json" },
+        {
+          content: `import { format } from "#lib/format";
+`,
+          path: "apps/other/src/main.ts",
+        },
+      ],
+      revision: "r1",
+    };
+
+    const { imports } = ImportGraphAnalysis.run(
+      snapshot,
+      PackageInventoryAnalysis.run(snapshot)
+    );
+
+    assert.deepStrictEqual(
+      Array.map(imports, ({ from, specifier, target }) => ({
+        from,
+        specifier,
+        target,
+      })),
+      [
+        {
+          from: "apps/app/src/main.ts",
+          specifier: "#lib/format",
+          target: file("apps/app/src/lib/format.ts"),
+        },
+        {
+          from: "apps/app/src/main.ts",
+          specifier: "#generated/api",
+          target: file("apps/app/generated/api.js"),
+        },
+        {
+          from: "apps/app/src/main.ts",
+          specifier: "@/components/button",
+          target: file("apps/app/components/button/index.tsx"),
+        },
+        {
+          from: "apps/app/src/main.ts",
+          specifier: "#generated/model",
+          target: file("apps/app/generated/model.d.ts"),
+        },
+        {
+          from: "apps/app/src/main.ts",
+          specifier: "#lib/gone",
+          target: unresolved,
+        },
+        // A name that leads nowhere is looked for as a package's.
+        {
+          from: "apps/app/src/main.ts",
+          specifier: "@/missing",
+          target: external("@/missing"),
+        },
+        // The names of one package are not another's.
+        {
+          from: "apps/other/src/main.ts",
+          specifier: "#lib/format",
+          target: unresolved,
+        },
+      ]
+    );
+  });
+
+  it("lists the names read from a namespace import", () => {
+    const snapshot = {
+      files: [
+        { content: `{ "name": "fixture" }`, path: "package.json" },
+        {
+          content: `import * as Order from "./Order.ts";
+import type * as Shapes from "./Shapes.ts";
+import * as Parts from "./Parts.tsx";
+import * as Whole from "./Whole.ts";
+import { named } from "./Order.ts";
+
+export const total = (order: Order.Order): Shapes.Size =>
+  Order.total(order) + Order["tax"](order) + Order.total(order);
+
+export const view = <Parts.Row size={typeof Parts.Cell} />;
+export const passed = [Whole, named, Other.unknown];
+`,
+          path: "src/main.tsx",
+        },
+        { content: "", path: "src/Order.ts" },
+        { content: "", path: "src/Shapes.ts" },
+        { content: "", path: "src/Parts.tsx" },
+        { content: "", path: "src/Whole.ts" },
+      ],
+      revision: "r1",
+    };
+
+    const { imports } = ImportGraphAnalysis.run(
+      snapshot,
+      PackageInventoryAnalysis.run(snapshot)
+    );
+
+    assert.deepStrictEqual(
+      Array.map(imports, ({ members, names, specifier }) => ({
+        members,
+        names,
+        specifier,
+      })),
+      [
+        {
+          members: ["Order", "tax", "total"],
+          names: ["*"],
+          specifier: "./Order.ts",
+        },
+        { members: ["Size"], names: ["*"], specifier: "./Shapes.ts" },
+        { members: ["Cell", "Row"], names: ["*"], specifier: "./Parts.tsx" },
+        { members: [], names: ["*"], specifier: "./Whole.ts" },
+        { members: [], names: ["named"], specifier: "./Order.ts" },
+      ]
+    );
   });
 });

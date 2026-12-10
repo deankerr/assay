@@ -13,7 +13,19 @@ const written = (origin: typeof ModuleSymbols.Origin.Type) =>
     Match.orElse(({ _tag }) => _tag)
   );
 
-// The symbols of one file of a package, as one line each: `+` when it is
+// How a symbol is exported: `-` when it is not, `+` under its own name, and
+// otherwise the names it is exported under.
+const side = ({ exportedAs, name }: typeof ModuleSymbols.Symbol.Type) => {
+  if (Array.isReadonlyArrayEmpty(exportedAs)) {
+    return "-";
+  }
+
+  return Array.every(exportedAs, (as) => as === name)
+    ? "+"
+    : `+${Array.join(exportedAs, ",")}`;
+};
+
+// The symbols of one file of a package, as one line each: how it is
 // exported, then the kind, the name, the lines and the origin.
 const symbolsOf = (content: string, beside: ReadonlyArray<string> = []) => {
   const snapshot = {
@@ -40,7 +52,7 @@ const symbolsOf = (content: string, beside: ReadonlyArray<string> = []) => {
   return Array.map(symbols, (symbol) =>
     Array.join(
       [
-        symbol.exported ? "+" : "-",
+        side(symbol),
         symbol.kind,
         symbol.name,
         `${symbol.line}-${symbol.endLine}`,
@@ -188,7 +200,7 @@ export * from "./other.ts";
       ),
       [
         "+ const a 1-1 Literal number",
-        "+ const b 2-2 Literal number",
+        "+renamed const b 2-2 Literal number",
         "- const c 3-3 Literal number",
         "+ type T 4-4",
       ]
@@ -204,13 +216,13 @@ export * from "./other.ts";
     assert.deepStrictEqual(
       symbolsOf(`export default class Thing {}
 `),
-      ["+ class Thing 1-1"]
+      ["+default class Thing 1-1"]
     );
     assert.deepStrictEqual(
       symbolsOf(`const thing = 1;
 export default thing;
 `),
-      ["- const thing 1-1 Literal number"]
+      ["+default const thing 1-1 Literal number"]
     );
   });
 

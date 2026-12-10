@@ -15,7 +15,17 @@ export const PackageExport = Schema.Struct({
   subpath: Schema.String,
 });
 
+// A name the package's own files can import by, such as `#lib/*` for
+// `apps/shop/src/lib/*`: an entry of its package.json `imports`, or of the
+// `paths` of the tsconfig.json beside it. A pattern can lead to several
+// paths, which are tried in order.
+export const PackageAlias = Schema.Struct({
+  path: Schema.String,
+  pattern: Schema.String,
+});
+
 export const Package = Schema.Struct({
+  aliases: Schema.Array(PackageAlias),
   directory: Schema.String,
   exports: Schema.Array(PackageExport),
   // The package's TypeScript and JavaScript source files, tests included.
@@ -30,5 +40,5 @@ export const PackageInventory = Schema.Struct({
 export const kind = ResultKind.make({
   id: "package-inventory",
   schema: PackageInventory,
-  version: 1,
+  version: 2,
 });

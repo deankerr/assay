@@ -14,6 +14,7 @@ const inventory: typeof PackageInventory.PackageInventory.Type = {
   packages: [
     {
       directory: "packages/shop",
+      aliases: [],
       exports: [],
       files: [
         { lines: 10, path: "packages/shop/src/Cart.ts" },
@@ -111,7 +112,13 @@ describe("ProjectActions handlers", () => {
           ),
         })),
         [
-          { name: "shop", results: ["visit v3 r2", "package-inventory v1 r1"] },
+          {
+            name: "shop",
+            results: [
+              "visit v3 r2",
+              `package-inventory v${PackageInventory.kind.version} r1`,
+            ],
+          },
           { name: "blank", results: [] },
         ]
       );
@@ -163,7 +170,7 @@ describe("ProjectActions handlers", () => {
       const absent = yield* Effect.forEach(
         [
           { ...request, revision: "r2" },
-          { ...request, version: 2 },
+          { ...request, version: PackageInventory.kind.version + 1 },
           { ...request, kind: "import-graph" },
           { ...request, project: "blank" },
         ],

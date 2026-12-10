@@ -1,6 +1,6 @@
 .frame {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   block-size: 100%;
 }
 
@@ -23,6 +23,25 @@
 }
 
 /*
+ * What a page is steered with, which stays in place below the bar. It is as
+ * wide as what it steers, so its ends are above the ends of the content.
+ */
+.frame-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-2);
+  padding-inline: max(var(--space-4), calc((100% - var(--size-page)) / 2));
+  border-block-end: var(--line-hairline) solid var(--color-border);
+  background: var(--color-surface);
+
+  &[data-wide] {
+    padding-inline: var(--space-4);
+  }
+}
+
+/*
  * The only part of a page that scrolls. It is positioned so that nothing
  * inside it is placed against the window instead and escapes the scrolling.
  * The padding is on what it holds, so what sticks to its edge sits against
@@ -30,7 +49,11 @@
  */
 .frame-main {
   position: relative;
+  flex: 1;
+  min-block-size: 0;
   overflow: auto;
+  /* Room for the bar on both sides, so the content stays under the tools. */
+  scrollbar-gutter: stable both-edges;
   overscroll-behavior: none;
 }
 

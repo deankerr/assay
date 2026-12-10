@@ -12,8 +12,13 @@ import * as Trail from "./Trail.ts";
 
 // The page of one view of a project, in each state its data can be in. Once
 // the data has arrived the bar names the revision it was derived from and
-// sums it up, and `content` draws it.
-export const ViewFrame = <M, A, C extends View.Children<M>>(
+// sums it up, `content` draws it, and `tools` is what steers the drawing.
+export const ViewFrame = <
+  M,
+  A,
+  C extends View.Children<M>,
+  T extends View.Children<M> = [],
+>(
   h: Html.H<M>,
   options: {
     readonly content: (data: A) => C;
@@ -24,6 +29,7 @@ export const ViewFrame = <M, A, C extends View.Children<M>>(
       typeof ViewData.Failure.Type
     >;
     readonly summary: (data: A) => ReadonlyArray<string>;
+    readonly tools?: (data: A) => T;
     readonly wide?: boolean;
   }
 ) => {
@@ -44,6 +50,7 @@ export const ViewFrame = <M, A, C extends View.Children<M>>(
       PageFrame(h, {
         ...frame,
         children: options.content(data),
+        tools: options.tools?.(data),
         status: [
           Revision(h, revision),
           h.p

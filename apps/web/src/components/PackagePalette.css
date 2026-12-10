@@ -40,4 +40,6 @@
   block-size: var(--size-mark);
   border-radius: var(--radius-sm);
   background: var(--category);
+  /* On the middle of the lowercase letters beside it, not on their baseline. */
+  vertical-align: middle;
 }

@@ -22,9 +22,9 @@ const makeCheckout = Effect.fn("makeCheckout")(function* () {
 const report = (revision: string, outcome: "computed" | "reused") => ({
   project: "fixture",
   results: [
-    { kind: "package-inventory", outcome, version: 1 },
-    { kind: "import-graph", outcome, version: 1 },
-    { kind: "module-symbols", outcome, version: 2 },
+    { kind: "package-inventory", outcome, version: 2 },
+    { kind: "import-graph", outcome, version: 2 },
+    { kind: "module-symbols", outcome, version: 3 },
   ],
   revision,
 });
@@ -54,6 +54,7 @@ layer(
         Option.some([
           {
             from: "src/a.ts",
+            members: [],
             names: [],
             specifier: "./b.ts",
             target: { _tag: "File" as const, path: "src/b.ts" },
@@ -86,9 +87,9 @@ layer(
       const graph = yield* store.get(ImportGraph.kind, address);
 
       assert.deepStrictEqual(results, [
-        { kind: "package-inventory", outcome: "reused", version: 1 },
-        { kind: "import-graph", outcome: "computed", version: 1 },
-        { kind: "module-symbols", outcome: "computed", version: 2 },
+        { kind: "package-inventory", outcome: "reused", version: 2 },
+        { kind: "import-graph", outcome: "computed", version: 2 },
+        { kind: "module-symbols", outcome: "computed", version: 3 },
       ]);
       assert.deepStrictEqual(graph, Option.some({ imports: [] }));
     })

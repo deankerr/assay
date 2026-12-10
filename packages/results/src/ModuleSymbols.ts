@@ -51,8 +51,10 @@ export const Symbol = Schema.Struct({
   // The lines of the whole declaration, counted from 1, `endLine` included.
   // Comments above it are not part of it.
   endLine: Schema.Int,
-  // Under any name, where it is declared or in an `export { }` of its own.
-  exported: Schema.Boolean,
+  // The names it is exported under: its own where it is declared, `default`,
+  // and the ones an `export { }` of the module gives it. None when the
+  // module keeps it to itself.
+  exportedAs: Schema.Array(Schema.String),
   kind: Kind,
   line: Schema.Int,
   // `default` for an `export default` function or class that has none.
@@ -80,5 +82,5 @@ export const ModuleSymbols = Schema.Struct({
 export const kind = ResultKind.make({
   id: "module-symbols",
   schema: ModuleSymbols,
-  version: 2,
+  version: 3,
 });

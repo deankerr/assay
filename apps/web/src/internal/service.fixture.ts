@@ -16,6 +16,7 @@ import { TestClock } from "effect/testing";
 export const revision = "3f2a9c1d5e6b7a8091a2b3c4d5e6f708192a3b4c";
 
 const order = "packages/core/src/Order.ts";
+const orderTest = "packages/core/src/Order.test.ts";
 const pricing = "packages/core/src/Order/pricing.ts";
 const tax = "packages/core/src/Order/tax.ts";
 const checkout = "packages/web/src/Checkout.ts";
@@ -23,10 +24,11 @@ const checkout = "packages/web/src/Checkout.ts";
 const inventory: typeof PackageInventory.PackageInventory.Type = {
   packages: [
     {
+      aliases: [],
       directory: "packages/core",
       exports: [{ path: order, subpath: "./Order" }],
       files: [
-        { lines: 300, path: "packages/core/src/Order.test.ts" },
+        { lines: 300, path: orderTest },
         { lines: 1200, path: order },
         { lines: 40, path: pricing },
         { lines: 25, path: tax },
@@ -34,6 +36,7 @@ const inventory: typeof PackageInventory.PackageInventory.Type = {
       name: "@shop/core",
     },
     {
+      aliases: [],
       directory: "packages/web",
       exports: [{ path: checkout, subpath: "./Checkout" }],
       files: [
@@ -52,17 +55,29 @@ const importing = (
   typeOnly = false
 ): typeof ImportGraph.Import.Type => ({
   from,
+  members: [],
   names: [name],
   specifier: to,
   target: { _tag: "File", path: to },
   typeOnly,
 });
 
+// A namespace import that reads the given names from its binding.
+const reading = (
+  from: string,
+  to: string,
+  members: ReadonlyArray<string>
+): typeof ImportGraph.Import.Type => ({
+  ...importing(from, to, "*"),
+  members,
+});
+
 // Checkout imports Order, which imports pricing and tax; those two import
-// each other.
+// each other. Order's test reads its error, which nothing else does.
 const imports: typeof ImportGraph.ImportGraph.Type = {
   imports: [
-    importing(checkout, order, "Order"),
+    reading(checkout, order, ["Order", "total"]),
+    reading(orderTest, order, ["OrderNotFound", "total"]),
     importing(order, pricing, "price"),
     importing(order, tax, "Tax", true),
     importing(pricing, tax, "rate"),
@@ -80,7 +95,7 @@ const symbol = (
   } = {}
 ): typeof ModuleSymbols.Symbol.Type => ({
   endLine: span[1],
-  exported: options.exported ?? false,
+  exportedAs: options.exported === true ? [name] : [],
   kind,
   line: span[0],
   name,
@@ -94,7 +109,7 @@ const call = (callee: string) => ({ _tag: "Call" as const, callee });
 const symbols: typeof ModuleSymbols.ModuleSymbols.Type = {
   modules: [
     {
-      path: "packages/core/src/Order.test.ts",
+      path: orderTest,
       symbols: [symbol("sample", "const", [5, 9], { origin: call("make") })],
     },
     {

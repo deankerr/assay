@@ -10,6 +10,7 @@ const file = (path: string) => ({ lines: 10, path });
 const inventory: typeof PackageInventory.PackageInventory.Type = {
   packages: [
     {
+      aliases: [],
       directory: "packages/shop",
       exports: [],
       files: Array.map(
@@ -26,6 +27,7 @@ const inventory: typeof PackageInventory.PackageInventory.Type = {
       name: "@acme/shop",
     },
     {
+      aliases: [],
       directory: "packages/kit",
       exports: [],
       files: [file("packages/kit/src/Lonely.ts")],
@@ -41,6 +43,7 @@ const importing = (
   typeOnly = false
 ): typeof ImportGraph.Import.Type => ({
   from: `packages/shop/src/${from}`,
+  members: [],
   names,
   specifier: `./${to}`,
   target: { _tag: "File", path: `packages/shop/src/${to}` },
@@ -62,6 +65,7 @@ const imports: typeof ImportGraph.ImportGraph.Type = {
     importing("Money.ts", "Order.test.ts", ["fixture"]),
     {
       from: "packages/shop/src/Money.ts",
+      members: [],
       names: ["Schema"],
       specifier: "effect",
       target: { _tag: "External", package: "effect" },
@@ -69,6 +73,7 @@ const imports: typeof ImportGraph.ImportGraph.Type = {
     },
     {
       from: "packages/shop/src/Money.ts",
+      members: [],
       names: [],
       specifier: "./missing.ts",
       target: { _tag: "Unresolved" },

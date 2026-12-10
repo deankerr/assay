@@ -17,8 +17,9 @@ export const run = (
     ({ content, path }) =>
       Array.map(
         Statement.read(path, content),
-        ({ names, specifier, typeOnly }) => ({
+        ({ members, names, specifier, typeOnly }) => ({
           from: path,
+          members,
           names,
           specifier,
           target: targetOf(path, specifier),

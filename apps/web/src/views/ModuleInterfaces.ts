@@ -1,12 +1,13 @@
+import * as ImportGraph from "@module-viewer/results/ImportGraph";
 import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
-import { Array, Effect, Layer, Schema } from "effect";
+import { Array, Effect, Layer, Option, Schema } from "effect";
 import { Component, Head, Query, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Button } from "../components/Button.ts";
 import { count, plural } from "../components/format.ts";
 import * as PackagePalette from "../components/PackagePalette.ts";
+import { PackageLabel, Table } from "../components/Table.ts";
 import { ViewFrame } from "../components/ViewFrame.ts";
 import { serviceActions } from "../internal/service.ts";
 import { StoredTag } from "../queries/StoredTag.ts";
@@ -14,18 +15,20 @@ import * as ViewData from "../queries/ViewData.ts";
 import * as Interfaces from "./ModuleInterfaces/Interfaces.ts";
 import * as ViewKind from "./ViewKind.ts";
 
+import "../components/Control.css";
 import "./ModuleInterfaces.css";
 
 export const kind = ViewKind.make({
   description:
-    "What each module exports and what it keeps to itself, symbol by symbol.",
+    "What each module exports, who imports it, and what it keeps to itself.",
   id: "module-interfaces",
-  reads: [PackageInventory.kind, ModuleSymbols.kind],
+  reads: [PackageInventory.kind, ModuleSymbols.kind, ImportGraph.kind],
   title: "Module interfaces",
 });
 
-// Every module's symbols on each side of its interface, derived from the
-// package inventory and the module symbols.
+// Every module's symbols on each side of its interface, and who imports what
+// it exports, derived from the package inventory, the module symbols and the
+// import graph.
 export class Data extends Query.Service<Data>()("web/ModuleInterfaces", {
   args: { project: Schema.String },
   error: ViewData.Failure,
@@ -43,8 +46,9 @@ export class Data extends Query.Service<Data>()("web/ModuleInterfaces", {
           Effect.fnUntraced(function* (read) {
             const inventory = yield* read(PackageInventory.kind);
             const symbols = yield* read(ModuleSymbols.kind);
+            const graph = yield* read(ImportGraph.kind);
 
-            return Interfaces.derive(inventory, symbols);
+            return Interfaces.derive(inventory, symbols, graph);
           })
         );
     })
@@ -52,17 +56,24 @@ export class Data extends Query.Service<Data>()("web/ModuleInterfaces", {
 }
 
 const ModuleInterfacesPageMessage = UiSchema.TaggedEnum({
-  // A click on a module's count of local symbols.
-  ToggledLocal: { path: Schema.String },
+  // A choice of kind, or of every kind.
+  ChoseKind: { kind: Schema.OptionFromNullOr(ModuleSymbols.Kind) },
+  // A choice of where a symbol is used from, or of anywhere.
+  ChoseReach: { reach: Schema.OptionFromNullOr(Interfaces.Reach) },
+  // A change to the text a name has to hold.
+  EditedText: { text: Schema.String },
+  // A change to whether what modules keep to themselves is shown.
+  ToggledLocal: { local: Schema.Boolean },
 });
 
 type Message = typeof ModuleInterfacesPageMessage.Type;
 
-type Package = typeof Interfaces.Package.Type;
+type Usage = typeof Interfaces.Usage.Type;
 
-type Module = typeof Interfaces.Module.Type;
+type Selection = ReturnType<typeof Interfaces.select>;
 
-type Declared = typeof Interfaces.Declared.Type;
+const decodeKind = Schema.decodeUnknownOption(ModuleSymbols.Kind);
+const decodeReach = Schema.decodeUnknownOption(Interfaces.Reach);
 
 const sides = (counts: {
   readonly exported: number;
@@ -70,18 +81,47 @@ const sides = (counts: {
 }): string =>
   `${count(counts.exported)} exported · ${count(counts.local)} local`;
 
+// Where something is used from, as the table and the choice of it say it.
+const reaches: ReadonlyArray<{
+  readonly label: string;
+  readonly reach: typeof Interfaces.Reach.Type;
+}> = [
+  { label: "nowhere", reach: "nowhere" },
+  { label: "tests only", reach: "tests" },
+  { label: "own directory", reach: "directory" },
+  { label: "own package", reach: "package" },
+  { label: "other packages", reach: "project" },
+];
+
+const reachLabel = (reach: typeof Interfaces.Reach.Type): string =>
+  Option.match(
+    Array.findFirst(reaches, (entry) => entry.reach === reach),
+    { onNone: () => reach, onSome: ({ label }) => label }
+  );
+
+// How many modules use something, and where the furthest of them is.
+const UsageCells = (h: Html.H<Message>, usage: Usage) => [
+  h.td
+    .class("number", usage.modules === 0 && "number-zero")
+    .children(count(usage.modules)),
+  h.td
+    .class("interfaces-reach")
+    .attr("data-reach", usage.reach)
+    .children(reachLabel(usage.reach)),
+];
+
 const SymbolRow = (
   h: Html.H<Message>,
-  module: Module,
-  symbol: Declared,
-  side: "exported" | "local"
+  path: string,
+  symbol: typeof Interfaces.Declared.Type,
+  usage: Option.Option<Usage>
 ) =>
   h.tr
-    .key(`${module.path}:${symbol.kind}:${symbol.name}:${symbol.line}`)
-    .class("interfaces-symbol")
-    .attr("data-side", side)
+    .key(`${path}:${symbol.kind}:${symbol.name}:${symbol.line}`)
+    .class("table-row", "interfaces-symbol")
+    .attr("data-side", Option.isSome(usage) ? "exported" : "local")
     .children(
-      h.th.attr("scope", "row").children(symbol.name),
+      h.th.attrs({ "data-indent": "2", scope: "row" }).children(symbol.name),
       h.td
         .class("interfaces-kind")
         .attr("data-kind", symbol.kind)
@@ -90,116 +130,179 @@ const SymbolRow = (
         .class("interfaces-made")
         .attr("data-written", symbol.madeWith.asWritten ? "" : undefined)
         .children(symbol.madeWith.text),
+      Option.match(usage, {
+        onNone: () => [h.td, h.td],
+        onSome: (used) => UsageCells(h, used),
+      }),
       h.td.class("number").children(count(symbol.lines))
     );
 
-// The module, what it exports, and what it keeps to itself once that is
-// asked for.
-const ModuleRows = (h: Html.H<Message>, module: Module, open: boolean) => [
+// The module, then the symbols of it that are asked for.
+const ModuleRows = (
+  h: Html.H<Message>,
+  { exported, local, module }: Selection["packages"][number]["modules"][number]
+) => [
   h.tr
     .key(module.path)
     .class("interfaces-module")
     .children(
-      h.th
-        .attr("scope", "row")
-        .children(
-          h.span.class("interfaces-module-name").children(module.name),
-          module.public && h.span.class("tag").children("public")
-        ),
-      h.td
-        .attr("colspan", "2")
-        .class("interfaces-sides")
-        .children(
-          h.span.children(`${count(module.exported.length)} exported`),
-          Array.isReadonlyArrayNonEmpty(module.local)
-            ? Button(h)
-                .attrs({
-                  "aria-expanded": open ? "true" : "false",
-                  "aria-label": `${count(module.local.length)} local in ${module.name}`,
-                })
-                .on(
-                  "click",
-                  ModuleInterfacesPageMessage.ToggledLocal({
-                    path: module.path,
-                  })
-                )
-                .children(`${count(module.local.length)} local`)
-            : h.span.class("interfaces-none").children("0 local")
-        ),
+      h.th.attrs({ colspan: "3", "data-indent": "1", scope: "row" }).children(
+        h.span.class("interfaces-module-name").children(module.name),
+        module.public && h.span.class("tag").children("public"),
+        h.span.class("table-note").children(
+          sides({
+            exported: module.exported.length,
+            local: module.local.length,
+          })
+        )
+      ),
+      UsageCells(h, module.usage),
       h.td.class("number").children(count(module.lines))
     ),
-  ...Array.map(module.exported, (symbol) =>
-    SymbolRow(h, module, symbol, "exported")
+  ...Array.map(exported, (symbol) =>
+    SymbolRow(h, module.path, symbol, Option.some(symbol.usage))
   ),
-  ...Array.map(open ? module.local : [], (symbol) =>
-    SymbolRow(h, module, symbol, "local")
+  ...Array.map(local, (symbol) =>
+    SymbolRow(h, module.path, symbol, Option.none())
   ),
 ];
 
 const PackageRows = (
   h: Html.H<Message>,
-  pkg: Package,
-  options: { readonly category: string; readonly open: ReadonlyArray<string> }
+  { modules, package: pkg }: Selection["packages"][number],
+  category: string
 ) =>
   h.tbody
     .key(pkg.name)
-    .attr("data-category", options.category)
+    .attr("data-category", category)
     .children(
-      h.tr
-        .class("interfaces-package")
-        .children(
-          h.th
-            .attr("scope", "rowgroup")
+      h.tr.class("table-group").children(
+        h.th.attrs({ colspan: "5", scope: "rowgroup" }).children(
+          PackageLabel(h, {
+            category,
+            directory: pkg.directory,
+            name: pkg.name,
+          }),
+          h.span
+            .class("table-note", "interfaces-counts")
             .children(
-              PackagePalette.Swatch(h, options.category),
-              h.span.class("interfaces-package-name").children(pkg.name),
-              h.span
-                .class("interfaces-package-directory")
-                .children(pkg.directory)
-            ),
-          h.td.attr("colspan", "2").children(sides(pkg)),
-          h.td
-            .class("interfaces-modules")
-            .children(plural(pkg.modules.length, "module", "modules"))
+              `${plural(pkg.modules.length, "module", "modules")} · ${sides(pkg)}`
+            )
         ),
-      Array.flatMap(pkg.modules, (module) =>
-        ModuleRows(h, module, Array.contains(options.open, module.path))
-      )
+        h.td.class("number").children(count(pkg.lines))
+      ),
+      Array.flatMap(modules, (module) => ModuleRows(h, module))
     );
 
 const InterfacesTable = (
   h: Html.H<Message>,
   interfaces: typeof Interfaces.Interfaces.Type,
-  open: ReadonlyArray<string>
+  selection: Selection
 ) => {
   const palette = PackagePalette.make(
     Array.map(interfaces.packages, (pkg) => pkg.name)
   );
 
-  return h.table.class("interfaces").children(
-    h.thead(
-      h.tr(
-        h.th.attr("scope", "col").children("Symbol"),
-        h.th.attr("scope", "col").children("Kind"),
-        h.th.attr("scope", "col").children("Made with"),
-        h.th.attr("scope", "col").class("number").children("Lines")
+  // The columns keep their widths whatever the rows hold, so choosing what
+  // is shown moves nothing sideways.
+  return Table(h)
+    .class("interfaces")
+    .children(
+      h.colgroup(
+        h.col,
+        h.col.class("interfaces-column-kind"),
+        h.col.class("interfaces-column-made"),
+        h.col.class("interfaces-column-used"),
+        h.col.class("interfaces-column-reach"),
+        h.col.class("interfaces-column-lines")
+      ),
+      h.thead(
+        h.tr(
+          h.th.attr("scope", "col").children("Symbol"),
+          h.th.attr("scope", "col").children("Kind"),
+          h.th.attr("scope", "col").children("Made with"),
+          h.th.attr("scope", "col").class("number").children("Used by"),
+          h.th.attr("scope", "col").children("Used from"),
+          h.th.attr("scope", "col").class("number").children("Lines")
+        )
+      ),
+      Array.map(selection.packages, (pkg) =>
+        PackageRows(h, pkg, PackagePalette.category(palette, pkg.package.name))
+      ),
+      h.tfoot(
+        h.tr(
+          h.th
+            .attrs({ colspan: "5", scope: "row" })
+            .children(
+              "Project",
+              h.span
+                .class("table-note", "interfaces-counts")
+                .children(sides(interfaces))
+            ),
+          h.td.class("number").children(count(interfaces.lines))
+        )
       )
-    ),
-    Array.map(interfaces.packages, (pkg) =>
-      PackageRows(h, pkg, {
-        category: PackagePalette.category(palette, pkg.name),
-        open,
-      })
-    ),
-    h.tfoot(
-      h.tr(
-        h.th.attr("scope", "row").children("Project"),
-        h.td.attr("colspan", "2").children(sides(interfaces)),
-        h.td
-      )
-    )
-  );
+    );
 };
+
+// What is asked of the symbols, and how many meet it.
+const Filter = (
+  h: Html.H<Message>,
+  interfaces: typeof Interfaces.Interfaces.Type,
+  criteria: typeof Interfaces.Criteria.Type,
+  selection: Selection
+) => [
+  h.input
+    .class("control", "interfaces-filter-text")
+    .attrs({
+      "aria-label": "Filter by name",
+      placeholder: "Filter by name",
+      type: "search",
+    })
+    .value(criteria.text)
+    .on("input", ({ value }) =>
+      ModuleInterfacesPageMessage.EditedText({ text: value })
+    ),
+  h.select
+    .class("control")
+    .attr("aria-label", "Kind")
+    .value(Option.getOrElse(criteria.kind, () => ""))
+    .on("change", ({ value }) =>
+      ModuleInterfacesPageMessage.ChoseKind({ kind: decodeKind(value) })
+    )
+    .children(
+      h.option.attr("value", "").children("Every kind"),
+      Array.map(Interfaces.kinds(interfaces), (kind) =>
+        h.option.key(kind).attr("value", kind).children(kind)
+      )
+    ),
+  h.select
+    .class("control")
+    .attr("aria-label", "Used from")
+    .value(Option.getOrElse(criteria.reach, () => ""))
+    .on("change", ({ value }) =>
+      ModuleInterfacesPageMessage.ChoseReach({ reach: decodeReach(value) })
+    )
+    .children(
+      h.option.attr("value", "").children("Used from anywhere"),
+      Array.map(reaches, ({ label, reach }) =>
+        h.option.key(reach).attr("value", reach).children(`Used from ${label}`)
+      )
+    ),
+  h.label.class("control-check").children(
+    h.input
+      .attr("type", "checkbox")
+      .checked(criteria.local)
+      .on("change", ({ checked }) =>
+        ModuleInterfacesPageMessage.ToggledLocal({ local: checked })
+      ),
+    "Local symbols"
+  ),
+  h.p
+    .class("interfaces-shown")
+    .attr("role", "status")
+    .children(plural(selection.symbols, "symbol", "symbols")),
+];
 
 const summary = (
   interfaces: typeof Interfaces.Interfaces.Type
@@ -215,8 +318,8 @@ const summary = (
 
 export const PageNoDeps = Html.component({
   message: ModuleInterfacesPageMessage,
-  // The paths of the modules whose local symbols are shown.
-  model: Schema.Struct({ open: Schema.Array(Schema.String) }),
+  // What is asked of the symbols.
+  model: Interfaces.Criteria,
   name: "ModuleInterfacesPage",
   props: Schema.Struct({ project: Schema.String }),
   queries: {
@@ -227,25 +330,24 @@ export const PageNoDeps = Html.component({
   },
 }).make({
   head: ({ props }) => [Head.title(`${kind.title} · ${props.project}`)],
-  init: () => ({ open: [] }),
+  init: () => Interfaces.everything,
   update: {
-    ToggledLocal: ($, { path }) =>
-      $.evolve({
-        open: (open) =>
-          Array.contains(open, path)
-            ? Array.filter(open, (other) => other !== path)
-            : Array.append(open, path),
-      }),
+    ChoseKind: ($, { kind: chosen }) => $.evolve({ kind: chosen }),
+    ChoseReach: ($, { reach }) => $.evolve({ reach }),
+    EditedText: ($, { text }) => $.evolve({ text }),
+    ToggledLocal: ($, { local }) => $.evolve({ local }),
   },
   view: (h, model) =>
     ViewFrame(h, {
       content: (interfaces: typeof Interfaces.Interfaces.Type) => [
-        InterfacesTable(h, interfaces, model.open),
+        InterfacesTable(h, interfaces, Interfaces.select(interfaces, model)),
       ],
       kind,
       project: h.props.project,
       shown: h.queries.interfaces,
       summary,
+      tools: (interfaces: typeof Interfaces.Interfaces.Type) =>
+        Filter(h, interfaces, model, Interfaces.select(interfaces, model)),
     }),
 });
 

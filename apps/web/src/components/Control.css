@@ -1,0 +1,21 @@
+/* A field or a choice a page is steered with. */
+.control {
+  block-size: var(--size-row);
+  padding: 0 var(--space-2);
+  border: var(--line-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font: inherit;
+}
+
+.control-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+
+  & input {
+    margin: 0;
+    accent-color: var(--color-accent);
+  }
+}

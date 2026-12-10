@@ -1,10 +1,24 @@
-import { Array, Option, Order, Record, String } from "effect";
-import { parseSync } from "oxc-parser";
-import type { ExportImportName, ImportName } from "oxc-parser";
+import {
+  Array,
+  MutableHashMap,
+  Option,
+  Order,
+  Predicate,
+  Record,
+  String,
+} from "effect";
+import { Visitor, parseSync } from "oxc-parser";
+import type {
+  ExportImportName,
+  ImportName,
+  Program,
+  StaticImport,
+} from "oxc-parser";
 
 // One import or re-export statement as written, before its specifier is
 // resolved.
 export interface Statement {
+  readonly members: ReadonlyArray<string>;
   readonly names: ReadonlyArray<string>;
   readonly specifier: string;
   readonly start: number;
@@ -22,6 +36,64 @@ const written: Record<string, string> = {
 const nameOf = ({ kind, name }: ImportName | ExportImportName) =>
   Option.orElse(Record.get(written, kind), () => Option.fromNullishOr(name));
 
+// The bindings of a statement that stand for a whole module.
+const namespacesOf = ({ entries }: Pick<StaticImport, "entries">) =>
+  Array.flatMap(entries, ({ importName, localName }) =>
+    nameOf(importName).pipe(
+      Option.filter((name) => name === "*"),
+      Option.match({ onNone: () => [], onSome: () => [localName.value] })
+    )
+  );
+
+// The names read from each of the given bindings anywhere in the file: as a
+// value (`Order.total`, `Order["total"]`), as a type (`Order.Order`) and as
+// an element (`<Order.Row />`). A binding of the same name declared in an
+// inner scope is taken for the same one.
+const membersRead = (program: Program, bindings: ReadonlySet<string>) => {
+  const read = MutableHashMap.empty<string, ReadonlyArray<string>>();
+
+  const add = (binding: string, member: string) => {
+    if (bindings.has(binding)) {
+      MutableHashMap.modifyAt(read, binding, (members) =>
+        Option.some([...Option.getOrElse(members, () => []), member])
+      );
+    }
+  };
+
+  new Visitor({
+    JSXMemberExpression: ({ object, property }) => {
+      if (object.type === "JSXIdentifier") {
+        add(object.name, property.name);
+      }
+    },
+    MemberExpression: ({ computed, object, property }) => {
+      if (object.type !== "Identifier") {
+        return;
+      }
+
+      if (!computed && property.type === "Identifier") {
+        add(object.name, property.name);
+      }
+
+      if (
+        computed &&
+        property.type === "Literal" &&
+        Predicate.isString(property.value)
+      ) {
+        add(object.name, property.value);
+      }
+    },
+    TSQualifiedName: ({ left, right }) => {
+      if (left.type === "Identifier") {
+        add(left.name, right.name);
+      }
+    },
+  }).visit(program);
+
+  return (binding: string): ReadonlyArray<string> =>
+    Option.getOrElse(MutableHashMap.get(read, binding), () => []);
+};
+
 // A string literal with no escapes, which is its value between the quotes.
 const stringLiteral = /^(?:"[^"\\]*"|'[^'\\]*')$/u;
 
@@ -30,15 +102,24 @@ export const read = (
   path: string,
   content: string
 ): ReadonlyArray<Statement> => {
-  const { errors, module } = parseSync(path, content);
+  const { errors, module, program } = parseSync(path, content);
 
   if (Array.isArrayNonEmpty(errors)) {
     return [];
   }
 
+  const readFrom = membersRead(
+    program,
+    new Set(Array.flatMap(module.staticImports, namespacesOf))
+  );
+
   const imports = Array.map(
     module.staticImports,
     ({ entries, moduleRequest, start }) => ({
+      members: Array.sort(
+        Array.dedupe(Array.flatMap(namespacesOf({ entries }), readFrom)),
+        Order.String
+      ),
       names: Array.getSomes(
         Array.map(entries, ({ importName }) => nameOf(importName))
       ),
@@ -57,6 +138,7 @@ export const read = (
           Option.fromNullishOr(moduleRequest)
         ),
         ({ value }) => ({
+          members: [],
           names: Array.getSomes(
             Array.map(entries, ({ importName }) => nameOf(importName))
           ),
@@ -76,6 +158,7 @@ export const read = (
           (argument) => stringLiteral.test(argument)
         ),
         (literal) => ({
+          members: [],
           names: [],
           specifier: String.slice(literal, 1, -1),
           start,

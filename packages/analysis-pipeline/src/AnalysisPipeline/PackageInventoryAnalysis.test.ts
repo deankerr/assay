@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import { Array } from "effect";
 
 import * as PackageInventoryAnalysis from "./PackageInventoryAnalysis.ts";
 
@@ -50,6 +51,7 @@ describe("PackageInventoryAnalysis.run", () => {
     assert.deepStrictEqual(PackageInventoryAnalysis.run(fixture), {
       packages: [
         {
+          aliases: [],
           directory: "",
           exports: [],
           files: [
@@ -61,6 +63,7 @@ describe("PackageInventoryAnalysis.run", () => {
           name: "fixture",
         },
         {
+          aliases: [],
           directory: "packages/a",
           exports: [
             { path: "packages/a/src/Thing.ts", subpath: "./Thing" },
@@ -75,6 +78,7 @@ describe("PackageInventoryAnalysis.run", () => {
           name: "@fixture/a",
         },
         {
+          aliases: [],
           directory: "packages/b",
           exports: [{ path: "packages/b/src/index.tsx", subpath: "." }],
           files: [{ lines: 0, path: "packages/b/src/index.tsx" }],
@@ -82,5 +86,70 @@ describe("PackageInventoryAnalysis.run", () => {
         },
       ],
     });
+  });
+
+  it("lists the names a package's own files can import by", () => {
+    const { packages } = PackageInventoryAnalysis.run({
+      files: [
+        {
+          content: `{
+            "name": "app",
+            "imports": {
+              "#lib/*": "./src/lib/*",
+              "#settings": { "types": "./settings.d.ts", "default": "./src/settings.ts" },
+              "#elsewhere": "some-package",
+              "#blocked": null
+            }
+          }`,
+          path: "apps/app/package.json",
+        },
+        {
+          content: `{
+            // Comments and trailing commas are allowed here.
+            "extends": "../../tsconfig.base.json",
+            "compilerOptions": {
+              "paths": {
+                "@/*": ["./*"],
+                "shared/*": ["../shared/src/*", "./fallback/*"],
+                "outside": ["../../../outside.ts"],
+              },
+            },
+          }`,
+          path: "apps/app/tsconfig.json",
+        },
+        {
+          content: `{ "name": "based" }`,
+          path: "apps/based/package.json",
+        },
+        {
+          content: `{ "compilerOptions": { "baseUrl": "./src", "paths": { "~/*": ["*"] } } }`,
+          path: "apps/based/tsconfig.json",
+        },
+        { content: `{ "name": "plain" }`, path: "apps/plain/package.json" },
+        { content: "{ not json", path: "apps/plain/tsconfig.json" },
+      ],
+      revision: "r1",
+    });
+
+    assert.deepStrictEqual(
+      Array.map(packages, ({ aliases, name }) => ({ aliases, name })),
+      [
+        {
+          aliases: [
+            { path: "apps/app/src/lib/*", pattern: "#lib/*" },
+            { path: "apps/app/src/settings.ts", pattern: "#settings" },
+            { path: "apps/app/*", pattern: "@/*" },
+            { path: "apps/shared/src/*", pattern: "shared/*" },
+            { path: "apps/app/fallback/*", pattern: "shared/*" },
+          ],
+          name: "app",
+        },
+        {
+          aliases: [{ path: "apps/based/src/*", pattern: "~/*" }],
+          name: "based",
+        },
+        { aliases: [], name: "plain" },
+      ]
+    );
   });
 });

@@ -1,5 +1,5 @@
 import type * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
-import { Array, Option, Predicate, String, pipe } from "effect";
+import { Array, Option, Predicate, Record, String, pipe } from "effect";
 import { parseSync } from "oxc-parser";
 import type {
   BindingPattern,
@@ -259,7 +259,12 @@ const declaredBy = (
   return [];
 };
 
-// The statement's own declarations and whether it exports them.
+// The names a statement exports a name it declares under.
+const underItsOwn = (name: string): ReadonlyArray<string> => [name];
+const asDefault = (): ReadonlyArray<string> => ["default"];
+const underNone = (): ReadonlyArray<string> => [];
+
+// The statement's own declarations and the names it exports each under.
 const declarationsOf = (content: string, statement: Statement) => {
   if (statement.type === "ExportNamedDeclaration") {
     return {
@@ -267,7 +272,7 @@ const declarationsOf = (content: string, statement: Statement) => {
         onNone: () => [],
         onSome: (declaration) => declaredBy(content, declaration),
       }),
-      exported: true,
+      exportedAs: underItsOwn,
     };
   }
 
@@ -278,7 +283,7 @@ const declarationsOf = (content: string, statement: Statement) => {
         statement.declaration,
         Option.some("default")
       ),
-      exported: true,
+      exportedAs: asDefault,
     };
   }
 
@@ -294,21 +299,41 @@ const declarationsOf = (content: string, statement: Statement) => {
       statement.type === "TSModuleDeclaration"
         ? declaredBy(content, statement)
         : [],
-    exported: false,
+    exportedAs: underNone,
   };
 };
 
-// The local names of an `export { a, b as c }` that names no other module.
-const exportedLater = (statement: Statement): ReadonlyArray<string> =>
-  statement.type === "ExportNamedDeclaration" &&
-  statement.source === null &&
-  statement.declaration === null
+// A name declared elsewhere in the module with a name this statement exports
+// it under: each of an `export { a, b as c }` that names no other module,
+// and the one of an `export default a`.
+const exportedLater = (
+  statement: Statement
+): ReadonlyArray<{ readonly as: string; readonly local: string }> => {
+  if (
+    statement.type === "ExportDefaultDeclaration" &&
+    statement.declaration.type === "Identifier"
+  ) {
+    return [{ as: "default", local: statement.declaration.name }];
+  }
+
+  return statement.type === "ExportNamedDeclaration" &&
+    statement.source === null &&
+    statement.declaration === null
     ? Array.getSomes(
-        Array.map(statement.specifiers, ({ local }) =>
-          local.type === "Identifier" ? Option.some(local.name) : Option.none()
+        Array.map(statement.specifiers, ({ exported, local }) =>
+          local.type === "Identifier"
+            ? Option.some({
+                as:
+                  exported.type === "Identifier"
+                    ? exported.name
+                    : exported.value,
+                local: local.name,
+              })
+            : Option.none()
         )
       )
     : [];
+};
 
 // A signature of a function that the module also implements. The
 // implementation is the declaration, so an overload is not one more.
@@ -354,7 +379,11 @@ export const read = (path: string, content: string): ReadonlyArray<Found> => {
   }
 
   const implemented = implementedIn(program.body);
-  const later = new Set(Array.flatMap(program.body, exportedLater));
+
+  const later = Array.groupBy(
+    Array.flatMap(program.body, exportedLater),
+    ({ local }) => local
+  );
 
   return pipe(
     Array.filter(
@@ -362,12 +391,18 @@ export const read = (path: string, content: string): ReadonlyArray<Found> => {
       (statement) => !isOverload(implemented, statement)
     ),
     Array.flatMap((statement) => {
-      const { declared, exported } = declarationsOf(content, statement);
+      const { declared, exportedAs } = declarationsOf(content, statement);
 
       return Array.map(declared, (symbol) => ({
         ...symbol,
         endLine: lineAt(content, Math.max(statement.start, statement.end - 1)),
-        exported: exported || later.has(symbol.name),
+        exportedAs: Array.dedupe([
+          ...exportedAs(symbol.name),
+          ...Array.map(
+            Option.getOrElse(Record.get(later, symbol.name), () => []),
+            ({ as }) => as
+          ),
+        ]),
         line: lineAt(content, statement.start),
       }));
     })

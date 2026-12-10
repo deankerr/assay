@@ -1,126 +1,51 @@
 .interfaces {
-  inline-size: 100%;
-  border: var(--line-hairline) solid var(--color-border);
-  border-collapse: collapse;
-  background: var(--color-surface);
-
-  & th,
-  & td {
-    block-size: var(--size-row);
-    padding: 0 var(--space-3);
-    font-weight: var(--weight-normal);
-    text-align: start;
-    white-space: nowrap;
-  }
-
-  & .number {
-    text-align: end;
-  }
-
-  /*
-   * Above the rows that scroll under it. Its rule is a shadow because a
-   * collapsed border stays with the table and does not stick.
-   */
-  & thead th {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 1;
-    box-shadow: inset 0 calc(-1 * var(--line-hairline)) 0
-      var(--color-border-strong);
-    background: var(--color-surface);
-    color: var(--color-muted-foreground);
-    font-size: var(--text-xs);
-  }
-
-  & tfoot :is(th, td) {
-    border-block-start: var(--line-hairline) solid var(--color-border-strong);
-    font-weight: var(--weight-strong);
-  }
+  table-layout: fixed;
 }
 
-.interfaces-package :is(th, td) {
-  border-block-start: var(--line-hairline) solid var(--color-border);
-  background: var(--color-background);
-  font-weight: var(--weight-medium);
+.interfaces-column-kind {
+  inline-size: var(--size-column-sm);
 }
 
-.interfaces-package-name {
-  margin-inline: var(--space-2) var(--space-3);
-  font-weight: var(--weight-strong);
+.interfaces-column-made {
+  inline-size: var(--size-column-lg);
 }
 
-.interfaces-package-directory,
-.interfaces-modules {
-  color: var(--color-muted-foreground);
-  font-size: var(--text-xs);
+.interfaces-column-used,
+.interfaces-column-lines {
+  inline-size: var(--size-column-xs);
 }
 
-.interfaces-package-directory {
-  font-family: var(--font-mono);
-  font-weight: var(--weight-normal);
+.interfaces-column-reach {
+  inline-size: var(--size-column-md);
+}
+
+.interfaces-counts {
+  margin-inline-start: var(--space-3);
 }
 
 /* A module's row stands a little apart from the symbols of the one above. */
-.interfaces-module {
-  & :is(th, td) {
-    border-block-start: var(--line-hairline) solid var(--color-border);
-  }
-
-  & th {
-    padding-inline-start: calc(
-      var(--space-3) + var(--size-mark) + var(--space-2)
-    );
-  }
+.interfaces-module :is(th, td) {
+  border-block-start: var(--line-hairline) solid var(--color-border);
 }
 
 .interfaces-module-name {
-  margin-inline-end: var(--space-2);
-  font-family: var(--font-mono);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-strong);
 }
 
-.interfaces-sides {
+.interfaces-module :is(.tag, .table-note) {
+  margin-inline-start: var(--space-2);
+}
+
+/* What the module keeps to itself is told apart from what it exports. */
+.interfaces-symbol[data-side="local"] th {
   color: var(--color-muted-foreground);
-  font-size: var(--text-xs);
-
-  & > * + * {
-    margin-inline-start: var(--space-3);
-  }
-
-  & .button {
-    font-size: inherit;
-  }
-}
-
-.interfaces-none {
-  opacity: var(--opacity-recessive);
-}
-
-.interfaces-symbol {
-  font-size: var(--text-xs);
-
-  &:hover {
-    background: var(--color-muted);
-  }
-
-  & th {
-    padding-inline-start: calc(
-      var(--space-3) + var(--size-mark) + var(--space-2) + var(--space-4)
-    );
-    font-family: var(--font-mono);
-  }
-
-  /* What the module keeps to itself is told apart from what it exports. */
-  &[data-side="local"] :is(th, td):not(.interfaces-kind) {
-    color: var(--color-muted-foreground);
-  }
 }
 
 /*
  * A variable is most of what there is, so it recedes and every other kind
  * takes its own colour. A local symbol keeps the colour of its kind.
  */
-.interfaces-symbol .interfaces-kind {
+.interfaces-kind {
   color: var(--color-muted-foreground);
 
   &[data-kind="function"] {
@@ -148,7 +73,34 @@
   }
 }
 
-/* What is copied from the source reads as code, and a word of ours does not. */
-.interfaces-made[data-written] {
-  font-family: var(--font-mono);
+/* A word of ours recedes beside what is copied from the source. */
+.interfaces-made:not([data-written]) {
+  color: var(--color-muted-foreground);
+}
+
+/*
+ * Use inside its own package is the usual case and recedes. Use from another
+ * package stands, and none at all is what to look at.
+ */
+.interfaces-reach {
+  color: var(--color-muted-foreground);
+
+  &[data-reach="project"] {
+    color: var(--color-foreground);
+  }
+
+  &[data-reach="nowhere"] {
+    color: var(--color-status-warning);
+  }
+}
+
+.interfaces-filter-text {
+  inline-size: var(--size-column-lg);
+}
+
+.interfaces-shown {
+  margin: 0;
+  margin-inline-start: auto;
+  color: var(--color-muted-foreground);
+  font-variant-numeric: tabular-nums;
 }

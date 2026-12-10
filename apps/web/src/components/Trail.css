@@ -35,7 +35,3 @@
     font-weight: var(--weight-strong);
   }
 }
-
-.trail-code {
-  font-family: var(--font-mono);
-}

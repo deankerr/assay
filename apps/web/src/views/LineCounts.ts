@@ -6,6 +6,7 @@ import { Meter } from "effect/ui/kit";
 
 import { count, plural } from "../components/format.ts";
 import * as PackagePalette from "../components/PackagePalette.ts";
+import { PackageLabel, Table } from "../components/Table.ts";
 import { ViewFrame } from "../components/ViewFrame.ts";
 import { serviceActions } from "../internal/service.ts";
 import { StoredTag } from "../queries/StoredTag.ts";
@@ -93,9 +94,9 @@ const Bar = <M>(
 const ModuleRow = <M>(h: Html.H<M>, module: Module, max: number) =>
   h.tr
     .key(module.path)
-    .class("counts-module")
+    .class("table-row")
     .children(
-      h.th.attr("scope", "row").children(module.name),
+      h.th.attrs({ "data-indent": "1", scope: "row" }).children(module.name),
       h.td(module.public && h.span.class("tag").children("public")),
       Lines(h, module.lines),
       Lines(h, module.testLines),
@@ -126,22 +127,20 @@ const PackageRows = <M>(
     .key(pkg.name)
     .attr("data-category", options.category)
     .children(
-      h.tr
-        .class("counts-package")
-        .children(
-          h.th
-            .attrs({ colspan: "2", scope: "rowgroup" })
-            .children(
-              PackagePalette.Swatch(h, options.category),
-              h.span.class("counts-package-name").children(pkg.name),
-              h.span.class("counts-package-directory").children(pkg.directory)
-            ),
-          Lines(h, pkg.lines),
-          Lines(h, pkg.testLines),
-          h.td
-            .class("counts-modules")
-            .children(plural(pkg.modules.length, "module", "modules"))
+      h.tr.class("table-group").children(
+        h.th.attrs({ colspan: "2", scope: "rowgroup" }).children(
+          PackageLabel(h, {
+            category: options.category,
+            directory: pkg.directory,
+            name: pkg.name,
+          })
         ),
+        Lines(h, pkg.lines),
+        Lines(h, pkg.testLines),
+        h.td
+          .class("table-note")
+          .children(plural(pkg.modules.length, "module", "modules"))
+      ),
       Array.map(pkg.modules, (module) => ModuleRow(h, module, options.max))
     );
 
@@ -152,7 +151,7 @@ const CountsTable = <M>(h: Html.H<M>, counts: typeof Counts.Counts.Type) => {
     Array.map(counts.packages, (pkg) => pkg.name)
   );
 
-  return h.table.class("counts").children(
+  return Table(h).children(
     h.thead(
       h.tr(
         h.th.attr("scope", "col").children("Module"),

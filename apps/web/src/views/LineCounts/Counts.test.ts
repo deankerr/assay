@@ -6,6 +6,7 @@ import * as Counts from "./Counts.ts";
 const inventory: typeof PackageInventory.PackageInventory.Type = {
   packages: [
     {
+      aliases: [],
       directory: "packages/shop",
       exports: [{ path: "packages/shop/src/Order.ts", subpath: "./Order" }],
       files: [
@@ -20,12 +21,14 @@ const inventory: typeof PackageInventory.PackageInventory.Type = {
       name: "@acme/shop",
     },
     {
+      aliases: [],
       directory: "packages/empty",
       exports: [],
       files: [],
       name: "@acme/empty",
     },
     {
+      aliases: [],
       directory: "packages/tools",
       exports: [],
       files: [{ lines: 3, path: "packages/tools/src/main.ts" }],

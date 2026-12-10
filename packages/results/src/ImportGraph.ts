@@ -14,6 +14,10 @@ export const Target = Schema.Union([
 // One import or re-export statement.
 export const Import = Schema.Struct({
   from: Schema.String,
+  // The names read from the binding of a namespace import, as `total` in
+  // `Order.total`. None for every other import, and none for a namespace
+  // that is only handed on whole.
+  members: Schema.Array(Schema.String),
   // The imported names as the target exports them. A namespace import is `*`
   // and a default import is `default`. An import for its side effects has none.
   names: Schema.Array(Schema.String),
@@ -30,5 +34,5 @@ export const ImportGraph = Schema.Struct({
 export const kind = ResultKind.make({
   id: "import-graph",
   schema: ImportGraph,
-  version: 1,
+  version: 2,
 });
