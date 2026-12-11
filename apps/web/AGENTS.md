@@ -49,3 +49,10 @@ Things that have gone wrong in this interface before. Each is easy to miss in co
 
 - File paths include extensions.
 - In a graph, it must be easy to see where each edge runs and which nodes it joins. Edges need room from node boxes and from each other, and should not look like node borders.
+
+## StyleX
+
+- A `:hover` condition outranks an attribute condition such as `:is([data-disabled])` on the same property. Where the attribute should win, nest it inside the `:hover` condition, as `Button` does.
+- A style cannot select a descendant. Style each element directly, by passing it its own style.
+- Property names and values are not type checked. Only style keys and token names are.
+- `defineConsts` and `defineVars` only work as named exports of a `*.stylex.ts` file.
