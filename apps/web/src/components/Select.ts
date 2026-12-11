@@ -1,9 +1,64 @@
+import * as stylex from "@stylexjs/stylex";
 import { Array, Function, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import * as Kit from "effect/ui/kit";
 
-import styles from "./Select.module.css";
+import { control } from "./Control.ts";
+import { sx } from "./sx.ts";
+import { color, line, radius, size, space } from "./tokens.stylex.ts";
+import { topLayer } from "./TopLayer.ts";
+
+const styles = stylex.create({
+  caret: {
+    borderBlockStartColor: color.mutedForeground,
+    borderBlockStartStyle: "solid",
+    borderBlockStartWidth: size.caret,
+    borderInlineColor: "transparent",
+    borderInlineStyle: "solid",
+    borderInlineWidth: size.caret,
+  },
+  chosen: { color: color.mutedForeground },
+  // Every label is laid in the one cell and only the chosen one shows, so the
+  // trigger is as wide as its widest label whichever is chosen.
+  cell: { gridColumnStart: "1", gridRowStart: "1" },
+  item: {
+    alignItems: "center",
+    backgroundColor: {
+      default: "transparent",
+      ":is([data-highlighted])": color.muted,
+    },
+    blockSize: size.row,
+    cursor: "pointer",
+    display: "flex",
+    gap: space.s3,
+    justifyContent: "space-between",
+    outlineStyle: "none",
+    paddingInline: space.s2,
+    whiteSpace: "nowrap",
+  },
+  measure: { blockSize: 0, visibility: "hidden" },
+  popup: {
+    backgroundColor: color.surface,
+    borderColor: color.borderStrong,
+    borderRadius: radius.sm,
+    borderStyle: "solid",
+    borderWidth: line.hairline,
+    maxBlockSize: "var(--available-height)",
+    minInlineSize: "var(--anchor-width)",
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    paddingBlock: space.s1,
+  },
+  text: { display: "grid", whiteSpace: "nowrap" },
+  trigger: {
+    alignItems: "center",
+    cursor: "pointer",
+    display: "inline-flex",
+    gap: space.s2,
+    textAlign: "start",
+  },
+});
 
 const SelectMessage = UiSchema.TaggedEnum({
   PickedItem: { value: Schema.String },
@@ -62,40 +117,44 @@ export const Select = Html.component({
         value,
       },
       view: (select) =>
-        h.div.class(styles.field).children(
-          select.label(h.div.class(styles.label)).children(label),
-          select.trigger(h.button.class(styles.trigger)).children(
-            h.span.class(styles.text).children(
-              select.value(h.span),
-              Array.map(items, (item) =>
-                h.span
-                  .key(item.value)
-                  .class(styles.measure)
-                  .attr("aria-hidden", "true")
-                  .children(item.label)
-              )
+        h.div.class(sx(control.field)).children(
+          select.label(h.div.class(sx(control.label))).children(label),
+          select
+            .trigger(h.button.class(sx(control.box, styles.trigger)))
+            .children(
+              h.span.class(sx(styles.text)).children(
+                select.value(h.span.class(sx(styles.cell))),
+                Array.map(items, (item) =>
+                  h.span
+                    .key(item.value)
+                    .class(sx(styles.cell, styles.measure))
+                    .attr("aria-hidden", "true")
+                    .children(item.label)
+                )
+              ),
+              select.icon(h.span.class(sx(styles.caret)))
             ),
-            select.icon(h.span.class(styles.caret))
-          ),
-          select.positioner(h.div.class(styles.positioner)).children(
-            select.popup(h.div.class(styles.popup)).children(
-              Array.map(items, (item) =>
-                select
-                  .item({
-                    element: h.div.class(styles.item),
-                    value: item.value,
-                  })
-                  .children(
-                    select.itemText(h.div).children(item.label),
-                    select
-                      .itemIndicator({
-                        element: h.span.class(styles.chosen),
-                        value: item.value,
-                      })
-                      ?.children("✓")
-                  )
+          select.positioner(h.div.class(sx(topLayer.place))).children(
+            select
+              .popup(h.div.class(sx(topLayer.content, styles.popup)))
+              .children(
+                Array.map(items, (item) =>
+                  select
+                    .item({
+                      element: h.div.class(sx(styles.item)),
+                      value: item.value,
+                    })
+                    .children(
+                      select.itemText(h.div).children(item.label),
+                      select
+                        .itemIndicator({
+                          element: h.span.class(sx(styles.chosen)),
+                          value: item.value,
+                        })
+                        ?.children("✓")
+                    )
+                )
               )
-            )
           )
         ),
     });

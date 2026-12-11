@@ -12,7 +12,10 @@
     "@module-viewer/domain": "workspace:*",
     "@module-viewer/project-actions": "workspace:*",
     "@module-viewer/results": "workspace:*",
-    "effect": "catalog:"
+    "@stylexjs/stylex": "catalog:",
+    "@stylexjs/unplugin": "catalog:",
+    "effect": "catalog:",
+    "unplugin": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-bun": "catalog:",

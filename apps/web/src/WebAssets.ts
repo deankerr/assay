@@ -3,6 +3,7 @@ import { Array, Effect, Schema, String, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
 import { rootId } from "./internal/shell.ts";
+import * as StyleCompiler from "./internal/style-compiler.ts";
 
 // The browser entry did not bundle, so there is no app to serve.
 export class BundleFailed extends Schema.TaggedError<
@@ -14,15 +15,23 @@ export class BundleFailed extends Schema.TaggedError<
 
 const assetsPath = "/assets";
 
-// The app's JavaScript and its one stylesheet, which Bun gathers from the
-// stylesheets the modules import. Nothing is written to disk. Every name
-// carries a hash of its content, so a browser may keep a file for good.
+// The app's JavaScript and its stylesheets: the one Bun gathers from the
+// stylesheets the modules import, then the one the styles written in the
+// modules compile to. Nothing is written to disk. Every name carries a hash
+// of its content, so a browser may keep a file for good.
 const bundle = Effect.gen(function* () {
+  const styles = yield* Effect.fromOption(StyleCompiler.make()).pipe(
+    Effect.mapError(
+      () => new BundleFailed({ reason: "The style compiler has changed." })
+    )
+  );
+
   const built = yield* Effect.promise(() =>
     Bun.build({
       entrypoints: [Bun.fileURLToPath(import.meta.resolve("./main.ts"))],
       minify: true,
       naming: "[name]-[hash].[ext]",
+      plugins: [styles.plugin],
       sourcemap: "linked",
       target: "browser",
       throw: false,
@@ -38,7 +47,7 @@ const bundle = Effect.gen(function* () {
     });
   }
 
-  return yield* Effect.forEach(built.outputs, (output) =>
+  const bundled = yield* Effect.forEach(built.outputs, (output) =>
     Effect.map(
       Effect.promise(() => output.arrayBuffer()),
       (buffer) => ({
@@ -49,6 +58,18 @@ const bundle = Effect.gen(function* () {
       })
     )
   );
+
+  const compiled = styles.stylesheet();
+
+  return [
+    ...bundled,
+    {
+      body: new TextEncoder().encode(compiled),
+      contentType: "text/css;charset=utf-8",
+      isEntry: false,
+      path: `${assetsPath}/styles-${Bun.hash(compiled).toString(36)}.css` as const,
+    },
+  ];
 });
 
 type Assets = Effect.Success<typeof bundle>;
