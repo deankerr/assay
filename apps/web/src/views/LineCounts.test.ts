@@ -46,10 +46,10 @@ describe("LineCounts page", () => {
         project: "shop",
       });
 
-      yield* play.expect(Locator.className("table-group")).toHaveCount(2);
+      yield* play.expect(Locator.attr("data-row", "group")).toHaveCount(2);
       yield* play
         .expect(
-          Locator.and(Locator.tag("tbody"), Locator.attr("data-category", "1"))
+          Locator.and(Locator.tag("tbody"), Locator.attr("data-category", "c1"))
         )
         .toHaveText(/@shop\/core\s*packages\/core\s*1,265\s*300\s*3 modules/u);
       yield* play

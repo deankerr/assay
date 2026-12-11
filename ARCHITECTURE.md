@@ -169,15 +169,16 @@ The actions as an Effect RPC group, what the service does for each, and the one 
 An `effect/ui` app using the kit's unstyled, accessible components, served by an Effect HTTP server. In `effect/ui`, components are Schemas with pure `init`, `update` and `view`. Its queries and commands call `ProjectActions.Client`, which is all of its I/O, and reach the service that served the page.
 
 - **Now:** three kinds of page, one for each thing there can be none or many of, with the address saying which:
-  - `/` lists the projects.
-  - `/projects/:project` lists a project's views and its stored data by revision. It has the two actions: analyse the project, and delete a revision or all of them.
+  - `/` lists the projects, each a link to its page, and adds one in a dialog.
+  - `/projects/:project` lists a project's views and its stored data by revision. It has the actions on a project: analyse it, delete a revision or all of them, and remove it.
   - `/projects/:project/views/:view` is one view of a project. An id that is no view's is a page not found.
 - Every page draws itself in a `PageFrame`: a bar with a breadcrumb `Trail` from the projects down to the page, and below it the only part that scrolls. Each crumb above the page is a link, and the page itself is the heading. A view's page (`ViewFrame`) adds the revision and a summary to the bar, and what steers the view in a row of its own below the bar, which stays in place too.
-- Every list is a `Listing` and says so with a `Notice` when it is empty, so the three read alike.
-- An action is an `effect/ui` Command (`AnalyzeProject`, `DeleteRevisions`). Each invalidates `StoredTag`, which every query of what is stored carries, so the page shows the change without being told what changed.
+- A list of things that each have a page is a `LinkList`, and says so with a `Notice` when it is empty.
+- Styles are written in TypeScript with StyleX, beside what they style, from the tokens of `ThemeTokens.css`. `components/` holds the parts that know nothing about projects, and `parts/` the ones that do.
+- An action is an `effect/ui` Command (`AddProject`, `RemoveProject`, `AnalyzeProject`, `DeleteRevisions`). Each invalidates `StoredTag`, which every query of what is stored carries, so the page shows the change without being told what changed.
 - A view with nothing to show links to its project's page, where it can be analysed.
 - Every view is drawn as our own HTML and SVG, styled by tokens.
-- A table of rows in groups is a `Table`: a header that stays, a row that names each group, and a footer. A view adds its columns. Its columns are fixed where the rows shown can change, so nothing moves sideways.
+- Every table is a `Table`: a header that stays, rows of one line each, and optionally a row that names each group and a footer. A view adds its columns. Its columns are fixed where the rows shown can change, so nothing moves sideways.
 - Text on one line is one size of one font, unless it is inside something with an edge of its own such as a tag. Rows are told apart by weight, indent, colour and rules, and never by size.
 - Nothing has a `title` attribute, so nothing pops up under the pointer. What a short form leaves out, such as the rest of a revision, is in a `data-` attribute.
 - **Next:** switching between the siblings of a crumb (another project, view or revision) without going up a level, and a page for one stored result.

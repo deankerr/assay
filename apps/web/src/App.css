@@ -18,48 +18,40 @@ body {
   line-height: var(--leading-normal);
 }
 
-a {
+/*
+ * What is said of every element of a kind is said inside `:where`, so it
+ * weighs nothing and any style a component gives the element wins.
+ */
+:where(a) {
   color: var(--color-accent);
   text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
 }
 
-:focus-visible {
+:where(a:hover) {
+  text-decoration: underline;
+}
+
+:where(:focus-visible) {
   outline: var(--line-emphasis) solid var(--color-accent);
   outline-offset: var(--line-hairline);
 }
 
 /* Whatever a click does something to shows the pointer. */
-a[href],
-button,
-select,
-summary,
-label:has(input, select),
-input:is([type="checkbox"], [type="radio"], [type="submit"], [type="button"]),
-[role="button"],
-[role="option"] {
+:where(
+  a[href],
+  button,
+  select,
+  summary,
+  label:has(input, select),
+  input:is([type="checkbox"], [type="radio"], [type="submit"], [type="button"]),
+  [role="button"],
+  [role="option"]
+) {
   cursor: pointer;
 }
 
-:disabled,
-label:has(:disabled) {
+:where(:disabled, label:has(:disabled)) {
   cursor: default;
-}
-
-.number {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
-}
-
-.tag {
-  padding: 0 var(--space-1);
-  border: var(--line-hairline) solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  color: var(--color-muted-foreground);
-  font-size: var(--text-xs);
 }
 
 /*
@@ -72,8 +64,4 @@ body {
   block-size: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-}
-
-.app {
-  block-size: 100dvh;
 }

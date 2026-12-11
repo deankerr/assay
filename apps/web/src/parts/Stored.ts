@@ -3,10 +3,10 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { instant } from "./format.ts";
+import { instant } from "../components/format.ts";
+import { sx } from "../components/sx.ts";
+import { color, space } from "../components/tokens.stylex.ts";
 import { Revision } from "./Revision.ts";
-import { sx } from "./sx.ts";
-import { color, space } from "./tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {

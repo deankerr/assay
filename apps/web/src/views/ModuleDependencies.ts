@@ -1,21 +1,260 @@
 import * as ImportGraph from "@module-viewer/results/ImportGraph";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
+import * as stylex from "@stylexjs/stylex";
 import { Array, Effect, HashMap, Layer, Option, Schema, pipe } from "effect";
 import { Component, Head, Query, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 
 import { Button } from "../components/Button.ts";
 import { count, plural } from "../components/format.ts";
-import * as PackagePalette from "../components/PackagePalette.ts";
-import { ViewFrame } from "../components/ViewFrame.ts";
+import { sx } from "../components/sx.ts";
+import {
+  color,
+  duration,
+  line,
+  opacity,
+  radius,
+  size,
+  space,
+  type,
+} from "../components/tokens.stylex.ts";
 import { serviceActions } from "../internal/service.ts";
+import * as PackagePalette from "../parts/PackagePalette.ts";
+import { paletteVars } from "../parts/palette.stylex.ts";
+import { ViewFrame } from "../parts/ViewFrame.ts";
 import { StoredTag } from "../queries/StoredTag.ts";
 import * as ViewData from "../queries/ViewData.ts";
 import * as Dependencies from "./ModuleDependencies/Dependencies.ts";
+import { graph as cell, graphVars } from "./ModuleDependencies/graph.stylex.ts";
 import * as GraphLayout from "./ModuleDependencies/GraphLayout.ts";
 import * as ViewKind from "./ViewKind.ts";
 
-import "./ModuleDependencies.css";
+const styles = stylex.create({
+  clear: { marginInlineStart: "auto" },
+  cyclic: { color: color.warning },
+  // One line that always has the same height, so tracing a module moves
+  // nothing else on the page.
+  details: {
+    alignItems: "center",
+    backgroundColor: color.surface,
+    blockSize: `calc(${size.row} + ${space.s2})`,
+    borderBlockEndWidth: 0,
+    borderColor: color.border,
+    borderStartEndRadius: radius.md,
+    borderStartStartRadius: radius.md,
+    borderStyle: "solid",
+    borderWidth: line.hairline,
+    display: "flex",
+    fontSize: type.textXs,
+    fontVariantNumeric: "tabular-nums",
+    gap: space.s4,
+    insetBlockStart: 0,
+    margin: 0,
+    overflow: "hidden",
+    paddingInline: space.s3,
+    position: "sticky",
+    whiteSpace: "nowrap",
+    zIndex: 1,
+  },
+  detailsName: {
+    alignItems: "center",
+    display: "flex",
+    fontFamily: type.mono,
+    gap: space.s2,
+  },
+  hint: { color: color.mutedForeground },
+  legend: {
+    color: color.mutedForeground,
+    columnGap: space.s4,
+    display: "flex",
+    flexWrap: "wrap",
+    fontSize: type.textXs,
+    listStyleType: "none",
+    marginBlockEnd: space.s3,
+    marginBlockStart: 0,
+    marginInline: 0,
+    padding: 0,
+    rowGap: space.s1,
+  },
+  legendItem: { alignItems: "center", display: "flex", gap: space.s1 },
+  legendLine: {
+    borderBlockStartColor: color.foreground,
+    borderBlockStartStyle: "solid",
+    borderBlockStartWidth: line.hairline,
+    inlineSize: space.s6,
+  },
+  legendLineTypeOnly: { borderBlockStartStyle: "dashed" },
+  // The line a relation is drawn with, beside the count of it.
+  relationMark: {
+    borderBlockStartColor: color.foreground,
+    borderBlockStartStyle: "solid",
+    borderBlockStartWidth: line.emphasis,
+    display: "inline-block",
+    inlineSize: space.s3,
+    marginInlineEnd: space.s1,
+    verticalAlign: "middle",
+  },
+  relationMarkDependency: { borderBlockStartColor: color.accent },
+  scroll: {
+    backgroundColor: color.surface,
+    borderColor: color.border,
+    borderEndEndRadius: radius.md,
+    borderEndStartRadius: radius.md,
+    borderStyle: "solid",
+    borderWidth: line.hairline,
+    overflow: "auto",
+    overscrollBehavior: "none",
+    padding: space.s3,
+  },
+});
+
+const drawing = stylex.create({
+  depth: {
+    dominantBaseline: "central",
+    fill: color.mutedForeground,
+    pointerEvents: "none",
+    transform: `translate(calc(var(--x) * 1ch), calc(${cell.row} / 2))`,
+  },
+  edge: {
+    fill: "none",
+    opacity: graphVars.edgeRest,
+    stroke: color.borderStrong,
+    strokeWidth: line.hairline,
+    transitionDuration: duration.fast,
+    transitionProperty: "opacity",
+    vectorEffect: "non-scaling-stroke",
+  },
+  edgeTypeOnly: { strokeDasharray: line.dash },
+  edges: { overflow: "visible", pointerEvents: "none" },
+  // Behind everything, so a click that misses every module lands on it.
+  ground: { fill: "transparent", height: "100%", width: "100%" },
+  root: {
+    blockSize: `calc(var(--rows) * ${cell.row})`,
+    display: "block",
+    fontFamily: type.mono,
+    fontSize: type.textXs,
+    inlineSize: "calc(var(--columns) * 1ch)",
+    overflow: "visible",
+  },
+  // While a module is traced, what is not part of the trace recedes.
+  traced: {
+    [graphVars.edgeRest]: opacity.dimmed,
+    [graphVars.nodeRest]: opacity.recessive,
+  },
+});
+
+// A curve of the trace, by how the module at its other end stands to the
+// traced one.
+const edgeRelations = stylex.create({
+  dependency: {
+    opacity: 1,
+    stroke: color.accent,
+    strokeWidth: line.emphasis,
+  },
+  dependent: {
+    opacity: 1,
+    stroke: color.foreground,
+    strokeWidth: line.emphasis,
+  },
+  traced: {
+    opacity: 1,
+    stroke: color.foreground,
+    strokeWidth: line.emphasis,
+  },
+});
+
+const nodeStyles = stylex.create({
+  box: {
+    fill: graphVars.boxFill,
+    height: cell.box,
+    rx: radius.sm,
+    stroke: graphVars.boxStroke,
+    strokeWidth: graphVars.boxStrokeWidth,
+    width: "calc(var(--width) * 1ch)",
+    y: `calc((${cell.row} - ${cell.box}) / 2)`,
+  },
+  cycle: {
+    dominantBaseline: "central",
+    fill: color.warning,
+    transform: `translate(calc((var(--width) - 2) * 1ch), calc(${cell.row} / 2))`,
+  },
+  cyclic: {
+    [graphVars.boxStroke]: {
+      default: color.warning,
+      ":hover": color.foreground,
+      ":focus-visible": color.accent,
+    },
+  },
+  // The whole row, gap included, so the pointer is always over one module of
+  // a column or the next and never between two.
+  hit: {
+    fill: "transparent",
+    height: cell.row,
+    width: "calc(var(--width) * 1ch)",
+  },
+  mark: {
+    fill: paletteVars.category,
+    height: size.mark,
+    rx: radius.sm,
+    width: size.mark,
+    x: "1ch",
+    y: `calc((${cell.row} - ${size.mark}) / 2)`,
+  },
+  name: {
+    dominantBaseline: "central",
+    fill: graphVars.nameFill,
+    transform: `translate(3ch, calc(${cell.row} / 2))`,
+  },
+  root: {
+    opacity: graphVars.nodeRest,
+    outlineStyle: "none",
+    transform: `translate(calc(var(--x) * 1ch), calc(var(--y) * ${cell.row}))`,
+    transitionDuration: duration.fast,
+    transitionProperty: "opacity",
+    [graphVars.boxStroke]: {
+      default: color.borderStrong,
+      ":hover": color.foreground,
+      ":focus-visible": color.accent,
+    },
+    [graphVars.boxStrokeWidth]: {
+      default: line.hairline,
+      ":focus-visible": line.emphasis,
+    },
+  },
+  // Selected reads as pressed: filled, where a module only pointed at is
+  // not.
+  selected: {
+    [graphVars.boxFill]: color.foreground,
+    [graphVars.nameFill]: color.background,
+  },
+});
+
+// A module of the trace, by how it stands to the traced one.
+const nodeRelations = stylex.create({
+  dependency: {
+    opacity: 1,
+    [graphVars.boxStroke]: {
+      default: color.accent,
+      ":focus-visible": color.accent,
+    },
+  },
+  dependent: {
+    opacity: 1,
+    [graphVars.boxStroke]: {
+      default: color.foreground,
+      ":focus-visible": color.accent,
+    },
+  },
+  traced: {
+    opacity: 1,
+    [graphVars.boxFill]: color.muted,
+    [graphVars.boxStroke]: {
+      default: color.foreground,
+      ":focus-visible": color.accent,
+    },
+    [graphVars.boxStrokeWidth]: line.emphasis,
+  },
+});
 
 export const kind = ViewKind.make({
   description:
@@ -68,7 +307,7 @@ type Message = typeof ModuleDependenciesPageMessage.Type;
 
 // How a module stands to the traced one: it is the traced module, the traced
 // module imports it, or it imports the traced module.
-type Relation = "traced" | "dependency" | "dependent";
+type Relation = keyof typeof nodeRelations;
 
 const edgesAt = (
   edges: HashMap.HashMap<string, ReadonlyArray<GraphLayout.Edge>>,
@@ -105,7 +344,13 @@ const EdgePath = (
 ) =>
   h.path
     .key(`${edge.dependency.from}>${edge.dependency.to}`)
-    .class("graph-edge")
+    .class(
+      sx(
+        drawing.edge,
+        edge.dependency.typeOnly && drawing.edgeTypeOnly,
+        relation !== undefined && edgeRelations[relation]
+      )
+    )
     .attrs({
       d: edge.path,
       "data-relation": relation,
@@ -123,6 +368,7 @@ const Edges = (
   }>
 ) =>
   h.svg
+    .class(sx(drawing.edges))
     .attrs({
       "aria-hidden": "true",
       preserveAspectRatio: "none",
@@ -137,7 +383,7 @@ const AllEdges = (h: Html.H<Message>, layout: GraphLayout.GraphLayout) =>
     h,
     layout,
     Array.map(layout.edges, (edge) => ({ edge }))
-  ).class("graph-edges");
+  );
 
 const describe = (module: Module, cyclic: boolean): string =>
   Array.join(
@@ -156,7 +402,7 @@ const describe = (module: Module, cyclic: boolean): string =>
 const NodeMark = (
   h: Html.H<Message>,
   node: GraphLayout.Node,
-  category: string,
+  category: PackagePalette.Category,
   relation: Relation | undefined,
   selected: boolean
 ) => {
@@ -164,11 +410,18 @@ const NodeMark = (
 
   return h.g
     .key(path)
-    .class("graph-node")
+    .class(
+      sx(
+        nodeStyles.root,
+        PackagePalette.within(category),
+        node.cyclic && nodeStyles.cyclic,
+        relation !== undefined && nodeRelations[relation],
+        selected && nodeStyles.selected
+      )
+    )
     .attrs({
       "aria-label": describe(node.module, node.cyclic),
       "aria-pressed": selected ? "true" : "false",
-      "data-category": category,
       "data-cyclic": node.cyclic ? "" : undefined,
       "data-relation": relation,
       "data-selected": selected ? "" : undefined,
@@ -196,11 +449,11 @@ const NodeMark = (
       { preventDefault: true }
     )
     .children(
-      h.rect.class("graph-node-hit"),
-      h.rect.class("graph-node-box"),
-      h.rect.class("graph-node-mark"),
-      h.svgText.class("graph-node-name").children(node.module.name),
-      node.cyclic && h.svgText.class("graph-node-cycle").children("↻")
+      h.rect.class(sx(nodeStyles.hit)),
+      h.rect.class(sx(nodeStyles.box)),
+      h.rect.class(sx(nodeStyles.mark)),
+      h.svgText.class(sx(nodeStyles.name)).children(node.module.name),
+      node.cyclic && h.svgText.class(sx(nodeStyles.cycle)).children("↻")
     );
 };
 
@@ -227,7 +480,7 @@ const Drawing = (
   const related = path === null ? undefined : trace(layout, path);
 
   return h.svg
-    .class("graph")
+    .class(sx(drawing.root, related !== undefined && drawing.traced))
     .attrs({
       "aria-label": "Modules in columns by depth, with a curve for each import",
       "data-traced": related === undefined ? undefined : "",
@@ -239,12 +492,13 @@ const Drawing = (
     })
     .children(
       h.rect
-        .class("graph-ground")
+        .class(sx(drawing.ground))
+        .attr("data-ground", "")
         .on("click", ModuleDependenciesPageMessage.RequestedClear()),
       Array.map(layout.columns, (column) =>
         h.svgText
           .key(`depth:${column.depth}`)
-          .class("graph-depth")
+          .class(sx(drawing.depth))
           .style({ "--x": `${column.x}` })
           .children(`depth ${column.depth}`)
       ),
@@ -259,7 +513,7 @@ const Drawing = (
             edge,
             relation: "dependency" as const,
           })),
-        ]).class("graph-edges"),
+        ]),
       Array.map(layout.nodes, (node) =>
         h.lazy(
           NodeMark,
@@ -301,71 +555,84 @@ const Details = (
   palette: ReadonlyArray<string>,
   { path, selected }: Traced
 ) =>
-  h.p.class("graph-details").children(
-    pipe(
-      Array.findFirst(graph.modules, (module) => module.path === path),
-      Option.match({
-        onNone: () => [h.span.class("graph-hint").children(hint)],
-        onSome: (module) => {
-          const cycle = cycleOf(graph, module.path);
-          const category = PackagePalette.category(palette, module.package);
+  h.p
+    .class(sx(styles.details))
+    .attr("data-details", "")
+    .children(
+      pipe(
+        Array.findFirst(graph.modules, (module) => module.path === path),
+        Option.match({
+          onNone: () => [h.span.class(sx(styles.hint)).children(hint)],
+          onSome: (module) => {
+            const cycle = cycleOf(graph, module.path);
+            const category = PackagePalette.category(palette, module.package);
 
-          return [
-            h.span
-              .class("graph-details-name")
-              .attr("data-category", category)
-              .children(
-                PackagePalette.Swatch(h, category),
-                h.strong(module.name)
-              ),
-            h.span(module.package),
-            h.span(plural(module.lines, "line", "lines")),
-            h.span
-              .attr("data-relation", "dependency")
-              .children(`imports ${count(module.fanOut)}`),
-            h.span
-              .attr("data-relation", "dependent")
-              .children(`imported by ${count(module.fanIn)}`),
-            Array.isReadonlyArrayNonEmpty(cycle) &&
+            return [
               h.span
-                .attr("data-cyclic", "")
-                .children(`↻ in a cycle with ${Array.join(cycle, ", ")}`),
-            selected &&
-              Button(h, {
-                onPress: ModuleDependenciesPageMessage.RequestedClear(),
-              })
-                .class("graph-clear")
-                .children("Clear selection"),
-          ];
-        },
-      })
-    )
-  );
+                .class(sx(styles.detailsName, PackagePalette.within(category)))
+                .children(PackagePalette.Swatch(h), h.strong(module.name)),
+              h.span(module.package),
+              h.span(plural(module.lines, "line", "lines")),
+              h.span(
+                h.span.class(
+                  sx(styles.relationMark, styles.relationMarkDependency)
+                ),
+                `imports ${count(module.fanOut)}`
+              ),
+              h.span(
+                h.span.class(sx(styles.relationMark)),
+                `imported by ${count(module.fanIn)}`
+              ),
+              Array.isReadonlyArrayNonEmpty(cycle) &&
+                h.span
+                  .class(sx(styles.cyclic))
+                  .children(`↻ in a cycle with ${Array.join(cycle, ", ")}`),
+              selected &&
+                h.span.class(sx(styles.clear)).children(
+                  Button(h, {
+                    onPress: ModuleDependenciesPageMessage.RequestedClear(),
+                  }).children("Clear selection")
+                ),
+            ];
+          },
+        })
+      )
+    );
 
 const Legend = (h: Html.H<Message>, palette: ReadonlyArray<string>) =>
   h.ul
-    .class("graph-legend")
+    .class(sx(styles.legend))
     .attr("aria-label", "Legend")
     .children(
       Array.map(palette, (name) =>
         h.li
           .key(`package:${name}`)
-          .attr("data-category", PackagePalette.category(palette, name))
-          .children(
-            PackagePalette.Swatch(h, PackagePalette.category(palette, name)),
-            name
+          .class(
+            sx(
+              styles.legendItem,
+              PackagePalette.within(PackagePalette.category(palette, name))
+            )
           )
+          .children(PackagePalette.Swatch(h), name)
       ),
       h.li
         .key("import")
-        .children(h.span.class("graph-legend-line"), "imports, right to left"),
+        .class(sx(styles.legendItem))
+        .children(
+          h.span.class(sx(styles.legendLine)),
+          "imports, right to left"
+        ),
       h.li
         .key("type-only")
+        .class(sx(styles.legendItem))
         .children(
-          h.span.class("graph-legend-line").attr("data-type-only", ""),
+          h.span.class(sx(styles.legendLine, styles.legendLineTypeOnly)),
           "type-only import"
         ),
-      h.li.key("cycle").attr("data-cyclic", "").children("↻ in a cycle")
+      h.li
+        .key("cycle")
+        .class(sx(styles.legendItem, styles.cyclic))
+        .children("↻ in a cycle")
     );
 
 const summary = (graph: Graph): ReadonlyArray<string> => [
@@ -427,7 +694,7 @@ export const PageNoDeps = Html.component({
           Legend(h, palette),
           Details(h, graph, palette, tracing),
           h.div
-            .class("graph-scroll")
+            .class(sx(styles.scroll))
             .children(Drawing(h, graph, palette, tracing)),
         ];
       },

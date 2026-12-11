@@ -7,14 +7,16 @@ import { Html } from "effect/ui/html";
 import { AddProject } from "../commands/AddProject.ts";
 import { FormDialog } from "../components/FormDialog.ts";
 import * as LinkList from "../components/LinkList.ts";
-import { Empty, Failure, Loading } from "../components/Notice.ts";
+import { Empty, Loading } from "../components/Notice.ts";
 import { unreachable } from "../components/OutcomeLine.ts";
-import { PageFrame } from "../components/PageFrame.ts";
+import { Path } from "../components/Path.ts";
 import { Section } from "../components/Section.ts";
-import { Stored } from "../components/Stored.ts";
 import { TextField } from "../components/TextField.ts";
-import * as Trail from "../components/Trail.ts";
 import { serviceActions } from "../internal/service.ts";
+import { Failure } from "../parts/Failure.ts";
+import { PageFrame } from "../parts/PageFrame.ts";
+import { Stored } from "../parts/Stored.ts";
+import * as Trail from "../parts/Trail.ts";
 import { ListProjects } from "../queries/ListProjects.ts";
 import { AppNavigation, AppRoute } from "../routes.ts";
 import * as ViewKind from "../views/ViewKind.ts";
@@ -168,13 +170,13 @@ export const ProjectsIndexNoDeps = Html.component({
             onInitial: () => Loading(h, "projects"),
             onSuccess: ({ value: projects }) =>
               Array.match(projects, {
-                onEmpty: () => Empty(h).children("There are no projects yet."),
+                onEmpty: () => Empty(h, "There are no projects yet."),
                 onNonEmpty: (listed) =>
                   LinkList.LinkList(h).children(
                     Array.map(listed, (project) =>
                       LinkList.Item(h, {
                         aside: Analysed(h, project),
-                        detail: project.root,
+                        detail: [Path(h, project.root, { block: true })],
                         href: AppRoute.Project.href({
                           params: { project: project.name },
                         }),

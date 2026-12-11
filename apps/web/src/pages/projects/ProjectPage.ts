@@ -1,5 +1,6 @@
 import * as DomainRevision from "@module-viewer/domain/Revision";
 import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
+import * as stylex from "@stylexjs/stylex";
 import { Array, DateTime, Layer, Match, Option, Result, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, UiSchema } from "effect/ui";
@@ -11,32 +12,36 @@ import { RemoveProject } from "../../commands/RemoveProject.ts";
 import { Button } from "../../components/Button.ts";
 import { ConfirmDialog } from "../../components/ConfirmDialog.ts";
 import { instant, plural } from "../../components/format.ts";
-import { Listing } from "../../components/Listing.ts";
-import {
-  Empty,
-  Failure,
-  Loading,
-  UnknownProject,
-} from "../../components/Notice.ts";
+import * as LinkList from "../../components/LinkList.ts";
+import { Empty, Loading } from "../../components/Notice.ts";
 import { OutcomeLine, unreachable } from "../../components/OutcomeLine.ts";
-import { PageFrame } from "../../components/PageFrame.ts";
-import { Revision } from "../../components/Revision.ts";
+import { Path } from "../../components/Path.ts";
 import { Section } from "../../components/Section.ts";
-import * as Trail from "../../components/Trail.ts";
+import { sx } from "../../components/sx.ts";
+import * as Table from "../../components/Table.ts";
+import { color, space } from "../../components/tokens.stylex.ts";
 import { serviceActions } from "../../internal/service.ts";
+import { Failure, UnknownProject } from "../../parts/Failure.ts";
+import { PageFrame } from "../../parts/PageFrame.ts";
+import { Revision } from "../../parts/Revision.ts";
+import * as Trail from "../../parts/Trail.ts";
 import { ListProjects } from "../../queries/ListProjects.ts";
 import { AppNavigation, AppRoute } from "../../routes.ts";
 import * as ViewKind from "../../views/ViewKind.ts";
 import * as Views from "../../views/Views.ts";
 
-import "./ProjectPage.css";
+const styles = stylex.create({
+  checkout: { color: color.mutedForeground },
+  missing: { color: color.warning },
+  outcome: { marginBlockEnd: space.s2 },
+  // Wide enough for a revision, what is stored for it and when.
+  revisions: { minInlineSize: "36rem" },
+});
 
 type Project = typeof ProjectActions.ProjectSummary.Type;
 
 type Kind = (typeof Views.kinds)[number];
 
-// A view is a link once a revision has everything it reads. Until then it
-// says which of the results it reads are not stored.
 const ProjectPageMessage = UiSchema.TaggedEnum({
   ClickedAnalyze: {},
   // Every revision in the list, or the one whose row was clicked.
@@ -65,44 +70,39 @@ const Outcome = Schema.Union([
 // The removal that is being confirmed, and why it last failed.
 const Removing = Schema.Struct({ failed: Schema.NullOr(Schema.String) });
 
-const ViewRow = (h: Html.H<Message>, project: Project, kind: Kind) => {
+// A view is a link once a revision has everything it reads. Until then it
+// says which of the results it reads are not stored.
+const ViewItem = (h: Html.H<Message>, project: Project, kind: Kind) => {
   const missing = Result.match(ViewKind.available(kind, project.results), {
     onFailure: Array.map((read) => read.id),
     onSuccess: () => [],
   });
 
-  return h.tr.key(kind.id).children(
-    h.th.attr("scope", "row").children(
-      Array.match(missing, {
-        onEmpty: () =>
-          h.a
-            .attr(
-              "href",
-              AppRoute.View.href({
-                params: { project: project.name, view: kind.id },
-              })
-            )
-            .children(kind.title),
-        onNonEmpty: () => h.span.class("listing-muted").children(kind.title),
-      })
-    ),
-    h.td(kind.description),
-    h.td.class("view-reads").children(
-      Array.map(kind.reads, ({ id }) =>
+  const shown = Array.isReadonlyArrayEmpty(missing);
+
+  return LinkList.Item(h, {
+    aside: [
+      !shown &&
         h.span
-          .key(id)
-          .class("listing-code")
-          .attr("data-missing", Array.contains(missing, id) ? "" : undefined)
-          .children(id)
-      )
-    )
-  );
+          .class(sx(styles.missing))
+          .attr("data-missing", "")
+          .children(`Not stored: ${Array.join(missing, ", ")}`),
+    ],
+    detail: [kind.description],
+    href: shown
+      ? AppRoute.View.href({
+          params: { project: project.name, view: kind.id },
+        })
+      : undefined,
+    key: kind.id,
+    title: kind.title,
+  });
 };
 
 const ViewList = (h: Html.H<Message>, project: Project) =>
   Section(h, "Views").children(
-    Listing(h, ["View", "Shows", "Reads"]).children(
-      h.tbody(Array.map(Views.kinds, (kind) => ViewRow(h, project, kind)))
+    LinkList.LinkList(h).children(
+      Array.map(Views.kinds, (kind) => ViewItem(h, project, kind))
     )
   );
 
@@ -129,38 +129,39 @@ const RevisionRow = (
   h: Html.H<Message>,
   { results, revision }: StoredRevision
 ) =>
-  h.tr.key(revision).children(
-    h.th.attr("scope", "row").children(Revision(h, revision)),
-    h.td
-      .class("stored-results")
-      .children(
-        Array.map(results, (result) =>
-          h.span
-            .key(`${result.kind}@${result.version}`)
-            .class("listing-code")
-            .children(`${result.kind} v${result.version}`)
+  Table.Row(h, { ruled: true })
+    .key(revision)
+    .children(
+      Table.Name(h).children(Revision(h, revision)),
+      Table.Cell(h, { muted: true }).children(
+        Array.match(results, {
+          onEmpty: () => [],
+          onNonEmpty: (stored) => [
+            h.time
+              .attr("datetime", DateTime.formatIso(stored[0].storedAt))
+              .children(instant(stored[0].storedAt)),
+          ],
+        })
+      ),
+      Table.Cell(h).children(
+        Array.join(
+          Array.map(results, (result) => `${result.kind} v${result.version}`),
+          " · "
         )
       ),
-    h.td(
-      Array.match(results, {
-        onEmpty: () => [],
-        onNonEmpty: (stored) => [
-          h.time
-            .attr("datetime", DateTime.formatIso(stored[0].storedAt))
-            .children(instant(stored[0].storedAt)),
-        ],
-      })
-    ),
-    h.td.class("listing-actions").children(
-      Button(h, {
-        disabled: h.isRunning(DeleteRevisions),
-        onPress: ProjectPageMessage.ClickedDelete({ revisions: [revision] }),
-        tone: "danger",
-      })
-        .attr("aria-label", `Delete revision ${DomainRevision.short(revision)}`)
-        .children("Delete")
-    )
-  );
+      Table.Cell(h, { shrink: true }).children(
+        Button(h, {
+          disabled: h.isRunning(DeleteRevisions),
+          onPress: ProjectPageMessage.ClickedDelete({ revisions: [revision] }),
+          tone: "danger",
+        })
+          .attr(
+            "aria-label",
+            `Delete revision ${DomainRevision.short(revision)}`
+          )
+          .children("Delete")
+      )
+    );
 
 const describe = (outcome: typeof Outcome.Type): string =>
   Match.valueTags(outcome, {
@@ -179,54 +180,54 @@ const describe = (outcome: typeof Outcome.Type): string =>
     Failed: ({ reason }) => reason,
   });
 
-// What can be done to a project's data, and what the last of it came to.
-const Actions = (
+// What is stored for a project, what can be done to it, and what the last of
+// that came to.
+const Data = (
   h: Html.H<Message>,
   project: Project,
   outcome: typeof Outcome.Type | null
 ) => {
   const analysing = h.isRunning(AnalyzeProject);
+  const stored = storedRevisions(project);
 
-  const revisions = Array.map(
-    storedRevisions(project),
-    (stored) => stored.revision
-  );
-
-  return h.div.class("data-actions").children(
+  return Section(h, "Data", [
+    Array.isReadonlyArrayNonEmpty(stored) &&
+      Button(h, {
+        disabled: h.isRunning(DeleteRevisions),
+        onPress: ProjectPageMessage.ClickedDelete({
+          revisions: Array.map(stored, ({ revision }) => revision),
+        }),
+        tone: "danger",
+      }).children("Delete all"),
     Button(h, {
       onPress: ProjectPageMessage.ClickedAnalyze(),
       pending: analysing,
     }).children(analysing ? "Analysing…" : "Analyse"),
-    Array.isReadonlyArrayNonEmpty(revisions) &&
-      Button(h, {
-        disabled: h.isRunning(DeleteRevisions),
-        onPress: ProjectPageMessage.ClickedDelete({ revisions }),
-        tone: "danger",
-      }).children("Delete all"),
+  ]).children(
     outcome !== null &&
-      OutcomeLine(h, {
-        failed: outcome._tag === "Failed",
-        text: describe(outcome),
-      })
-  );
-};
-
-const Data = (
-  h: Html.H<Message>,
-  project: Project,
-  outcome: typeof Outcome.Type | null
-) =>
-  Section(h, "Data").children(
-    Actions(h, project, outcome),
-    Array.match(storedRevisions(project), {
-      onEmpty: () =>
-        Empty(h).children("Nothing is stored for this project yet."),
+      h.div.class(sx(styles.outcome)).children(
+        OutcomeLine(h, {
+          failed: outcome._tag === "Failed",
+          text: describe(outcome),
+        })
+      ),
+    Array.match(stored, {
+      onEmpty: () => Empty(h, "Nothing is stored for this project yet."),
       onNonEmpty: (revisions) =>
-        Listing(h, ["Revision", "Results", "Stored", ""]).children(
-          h.tbody(Array.map(revisions, (stored) => RevisionRow(h, stored)))
+        Table.Table(h, { style: styles.revisions }).children(
+          Table.Head(h, [
+            Table.Column(h).children("Revision"),
+            Table.Column(h).children("Stored"),
+            Table.Column(h).children("Results"),
+            Table.Column(h, { name: "Delete" }),
+          ]),
+          Table.Body(h).children(
+            Array.map(revisions, (revision) => RevisionRow(h, revision))
+          )
         ),
     })
   );
+};
 
 // Where the project is read from, and the way to have the service forget it.
 const Checkout = (
@@ -248,7 +249,7 @@ const Checkout = (
       pending: h.isRunning(RemoveProject),
       title: `Remove ${project.name}?`,
     }),
-  ]).children(h.p.class("checkout-path").children(project.root));
+  ]).children(Path(h, project.root, { block: true, style: styles.checkout }));
 
 export const ProjectPageNoDeps = Html.component({
   message: ProjectPageMessage,

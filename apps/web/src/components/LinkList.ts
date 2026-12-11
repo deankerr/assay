@@ -13,18 +13,7 @@ const styles = stylex.create({
     gap: space.s3,
     whiteSpace: "nowrap",
   },
-  // Cut at its start when it does not fit, since what tells two paths apart
-  // is at their ends. It is set right to left for that, and what it holds is
-  // kept left to right.
-  detail: {
-    color: color.mutedForeground,
-    direction: "rtl",
-    overflow: "hidden",
-    textAlign: "left",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-  },
-  detailText: { direction: "ltr", unicodeBidi: "isolate" },
+  detail: { color: color.mutedForeground, minInlineSize: 0 },
   // The title, with the aside at the far end of the line, or under the title
   // where the line has no room for both.
   head: {
@@ -42,13 +31,6 @@ const styles = stylex.create({
   },
   link: {
     backgroundColor: { default: "transparent", ":hover": color.muted },
-    color: "inherit",
-    display: "grid",
-    gap: space.s1,
-    // The detail is as wide as the row, whatever it holds.
-    gridTemplateColumns: "minmax(0, 1fr)",
-    paddingBlock: space.s2,
-    paddingInline: space.s3,
     textDecorationLine: "none",
   },
   root: {
@@ -60,47 +42,66 @@ const styles = stylex.create({
     margin: 0,
     padding: 0,
   },
-  title: {
-    color: color.accent,
-    fontWeight: type.weightMedium,
-    overflowWrap: "anywhere",
+  row: {
+    color: "inherit",
+    display: "grid",
+    gap: space.s1,
+    // The detail is as wide as the row, whatever it holds.
+    gridTemplateColumns: "minmax(0, 1fr)",
+    paddingBlock: space.s2,
+    paddingInline: space.s3,
   },
+  title: { fontWeight: type.weightMedium, overflowWrap: "anywhere" },
+  titleLinked: { color: color.accent },
+  titleUnlinked: { color: color.mutedForeground },
 });
 
 // A list of things that each have a page. The items are added to what it
 // returns.
 export const LinkList = <M>(h: Html.H<M>) => h.ul.class(sx(styles.root));
 
-// One of them: the whole row is the link to its page. `aside` is what is
-// said of it in short, and `detail` a line that may be too long to fit.
-export const Item = <M, A extends View.Children<M> = []>(
+// One of them: the whole row is the link to its page, or no link when it has
+// no page yet. `aside` is what is said of it in short, and `detail` is a line
+// about it under its title.
+export const Item = <
+  M,
+  D extends View.Children<M>,
+  A extends View.Children<M> = [],
+>(
   h: Html.H<M>,
   options: {
     readonly aside?: A;
-    readonly detail: string;
-    readonly href: string;
+    readonly detail: D;
+    readonly href?: string | undefined;
     readonly key: string;
     readonly title: string;
   }
-) =>
-  h.li
+) => {
+  const linked = options.href !== undefined;
+
+  const content = [
+    h.span
+      .class(sx(styles.head))
+      .children(
+        h.span
+          .class(
+            sx(styles.title, linked ? styles.titleLinked : styles.titleUnlinked)
+          )
+          .children(options.title),
+        h.span.class(sx(styles.aside)).children(options.aside)
+      ),
+    h.span.class(sx(styles.detail)).children(options.detail),
+  ];
+
+  return h.li
     .key(options.key)
     .class(sx(styles.item))
     .children(
-      h.a
-        .class(sx(styles.link))
-        .attr("href", options.href)
-        .children(
-          h.span
-            .class(sx(styles.head))
-            .children(
-              h.span.class(sx(styles.title)).children(options.title),
-              h.span.class(sx(styles.aside)).children(options.aside)
-            ),
-          h.span
-            .class(sx(styles.detail))
-            .children(
-              h.span.class(sx(styles.detailText)).children(options.detail)
-            )
-        )
+      linked
+        ? h.a
+            .class(sx(styles.row, styles.link))
+            .attr("href", options.href)
+            .children(content)
+        : h.div.class(sx(styles.row)).children(content)
     );
+};

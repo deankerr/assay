@@ -1,10 +1,41 @@
+import * as stylex from "@stylexjs/stylex";
 import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { sx } from "../components/sx.ts";
+import { color, space, type } from "../components/tokens.stylex.ts";
 import { AppRoute } from "../routes.ts";
 import type * as ViewKind from "../views/ViewKind.ts";
 
-import "./Trail.css";
+const styles = stylex.create({
+  crumb: {
+    color: { default: color.mutedForeground, ":hover": color.foreground },
+    fontSize: type.textSm,
+    fontWeight: type.weightMedium,
+    lineHeight: type.leadingNormal,
+    margin: 0,
+    textDecorationLine: "none",
+    whiteSpace: "nowrap",
+  },
+  current: {
+    color: color.foreground,
+    display: "inline",
+    fontSize: type.textSm,
+    fontWeight: type.weightStrong,
+    lineHeight: type.leadingNormal,
+    margin: 0,
+    whiteSpace: "nowrap",
+  },
+  list: {
+    alignItems: "baseline",
+    display: "flex",
+    listStyleType: "none",
+    margin: 0,
+    padding: 0,
+  },
+  root: { minInlineSize: 0 },
+  separator: { color: color.borderStrong, marginInline: space.s2 },
+});
 
 export const appName = "module-viewer";
 
@@ -43,25 +74,29 @@ export const Breadcrumbs = <M>(h: Html.H<M>, trail: Trail) => {
   const current = Array.lastNonEmpty(trail);
 
   return h.nav
-    .class("trail")
+    .class(sx(styles.root))
     .attr("aria-label", "Breadcrumb")
     .children(
-      h.ol(
+      h.ol.class(sx(styles.list)).children(
         Array.map(Array.initNonEmpty(trail), (crumb) =>
           h.li
             .key(crumb.href)
             .children(
               h.a
-                .class("trail-crumb")
+                .class(sx(styles.crumb))
                 .attr("href", crumb.href)
-                .children(crumb.label)
+                .children(crumb.label),
+              h.span
+                .class(sx(styles.separator))
+                .attr("aria-hidden", "true")
+                .children("/")
             )
         ),
         h.li
           .key(current.href)
           .children(
             h.h1
-              .class("trail-crumb")
+              .class(sx(styles.current))
               .attr("aria-current", "page")
               .children(current.label)
           )

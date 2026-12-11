@@ -2,8 +2,14 @@ import * as DomainRevision from "@module-viewer/domain/Revision";
 import * as stylex from "@stylexjs/stylex";
 import type { Html } from "effect/ui/html";
 
-import { sx } from "./sx.ts";
-import { color, line, radius, space, type } from "./tokens.stylex.ts";
+import { sx } from "../components/sx.ts";
+import {
+  color,
+  line,
+  radius,
+  space,
+  type,
+} from "../components/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {

@@ -18,15 +18,12 @@ const analysed = fixtures.served.pipe(Layer.provideMerge(TestHost.layer()));
 const node = (name: string) =>
   HtmlLocator.role("button", { name: new RegExp(`^${name}\\.ts in `, "u") });
 
-const nodes = Locator.className("graph-node");
+const nodes = Locator.attr("aria-pressed");
 
-const edges = Locator.inside(
-  Locator.className("graph-edges"),
-  Locator.className("graph-edge")
-);
+const edges = Locator.tag("path");
 
 const traced = Locator.and(edges, Locator.attr("data-relation"));
-const details = Locator.className("graph-details");
+const details = Locator.attr("data-details");
 const hint = Locator.text("Point at a module");
 const clear = HtmlLocator.role("button", { name: "Clear selection" });
 
@@ -154,7 +151,7 @@ describe("ModuleDependencies page", () => {
       yield* play.expect(hint).toExist();
 
       yield* play.click(node("Order"));
-      yield* play.click(Locator.className("graph-ground"));
+      yield* play.click(Locator.attr("data-ground"));
       yield* play.expect(hint).toExist();
 
       yield* play.click(node("Order"));

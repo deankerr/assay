@@ -44,7 +44,10 @@ const crumb = (name: string) =>
     HtmlLocator.role("link", { name })
   );
 
-const view = (title: string) => HtmlLocator.role("link", { name: title });
+const view = (title: string) =>
+  HtmlLocator.role("link", { name: new RegExp(`^${title}`, "u") });
+
+const notStored = Locator.attr("data-missing");
 
 describe("ProjectPage", () => {
   it.effect("names the project under a link back to the projects", () =>
@@ -69,11 +72,9 @@ describe("ProjectPage", () => {
         .expect(view("Module dependencies"))
         .toHaveAttribute("href", "/projects/shop/views/module-dependencies");
       yield* play
-        .expect(HtmlLocator.role("row", { name: /^Module dependencies/u }))
-        .toHaveText(
-          /Which modules import which.*package-inventory\s*import-graph/u
-        );
-      yield* play.expect(Locator.attr("data-missing")).toHaveCount(0);
+        .expect(view("Module dependencies"))
+        .toHaveText(/Which modules import which/u);
+      yield* play.expect(notStored).toBeAbsent();
     }).pipe(Effect.provide(stored))
   );
 
@@ -84,7 +85,7 @@ describe("ProjectPage", () => {
       yield* play
         .expect(HtmlLocator.role("row", { name: /^3f2a9c1/u }))
         .toHaveText(
-          /import-graph v2\s*package-inventory v2\s*module-symbols v3\s*2026-12-09 14:32 UTC/u
+          /2026-12-09 14:32 UTC\s*import-graph v2 · package-inventory v2 · module-symbols v3/u
         );
       yield* play
         .expect(Locator.text("3f2a9c1"))
@@ -99,13 +100,11 @@ describe("ProjectPage", () => {
       yield* play.expect(view("Line counts")).toExist();
       yield* play.expect(view("Module dependencies")).toBeAbsent();
       yield* play.expect(view("Module interfaces")).toBeAbsent();
+      yield* play.expect(notStored).toHaveCount(2);
+      yield* play.expect(Locator.text("Not stored: import-graph")).toExist();
       yield* play
-        .expect(HtmlLocator.role("row", { name: /^Module dependencies/u }))
-        .toHaveText(/import-graph/u);
-      yield* play.expect(Locator.attr("data-missing")).toHaveCount(3);
-      yield* play
-        .expect(HtmlLocator.role("row", { name: /^Module interfaces/u }))
-        .toHaveText(/package-inventory\s*module-symbols/u);
+        .expect(Locator.text("Not stored: module-symbols, import-graph"))
+        .toExist();
     }).pipe(Effect.provide(stored))
   );
 
@@ -116,7 +115,7 @@ describe("ProjectPage", () => {
       yield* play.expect(nothingStored).toExist();
       yield* play.expect(button("Delete all")).toBeAbsent();
       yield* play.expect(view("Line counts")).toBeAbsent();
-      yield* play.expect(Locator.attr("data-missing")).toHaveCount(6);
+      yield* play.expect(notStored).toHaveCount(3);
     }).pipe(Effect.provide(stored))
   );
 
@@ -132,7 +131,7 @@ describe("ProjectPage", () => {
       yield* play
         .expect(HtmlLocator.role("row", { name: /^9c1d5e6/u }))
         .toHaveText(
-          /import-graph v2\s*package-inventory v2\s*module-symbols v3/u
+          /import-graph v2 · package-inventory v2 · module-symbols v3/u
         );
       yield* play
         .expect(view("Module dependencies"))

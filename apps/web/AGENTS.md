@@ -48,11 +48,21 @@ Things that have gone wrong in this interface before. Each is easy to miss in co
 ## Project specific
 
 - File paths include extensions.
+- Almost every view shows file paths, and some are long. The end of a path is what tells it apart from the others, so a path should never be cut at its end. Think about where each path goes when it does not fit. `Path` cuts at the start, which is the default and not always the right answer.
 - In a graph, it must be easy to see where each edge runs and which nodes it joins. Edges need room from node boxes and from each other, and should not look like node borders.
+
+## Components
+
+- `components/` holds parts that know nothing about projects or views. `parts/` holds the ones that do.
+- A page or view should need no styles for what a component draws. If it does, the component is missing an option or a slot.
+- A component's variants are a table of styles indexed by the value, as `Button` tones are. Do not style from a data attribute.
+- `App.css` holds only what is said of every element of a kind, inside `:where` so that any component style wins.
 
 ## StyleX
 
 - A `:hover` condition outranks an attribute condition such as `:is([data-disabled])` on the same property. Where the attribute should win, nest it inside the `:hover` condition, as `Button` does.
-- A style cannot select a descendant. Style each element directly, by passing it its own style.
+- A style cannot select a descendant. Style each element directly. Where an element must follow something it is inside (a row's hover, a package's colour, a traced graph), the outer element sets a variable from a `*.stylex.ts` file and the inner one reads it, as `Table` rows and cells do.
+- A later style replaces the whole value of a property, conditions included. A variant that sets a property must repeat the conditions it wants to keep.
+- Calling `.class()` twice with two sets of styles does not merge them. Pass every style to one `sx` call, which is why parts take a `style` option.
 - Property names and values are not type checked. Only style keys and token names are.
 - `defineConsts` and `defineVars` only work as named exports of a `*.stylex.ts` file.

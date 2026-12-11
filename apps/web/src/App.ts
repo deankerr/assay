@@ -1,17 +1,22 @@
+import * as stylex from "@stylexjs/stylex";
 import { Option, Schema } from "effect";
 import { Head, Router, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
 import { Problem } from "./components/Notice.ts";
-import { PageFrame } from "./components/PageFrame.ts";
-import * as Trail from "./components/Trail.ts";
+import { sx } from "./components/sx.ts";
 import { ProjectPage } from "./pages/projects/ProjectPage.ts";
 import { ProjectsIndex } from "./pages/ProjectsIndex.ts";
+import { PageFrame } from "./parts/PageFrame.ts";
+import * as Trail from "./parts/Trail.ts";
 import { AppRoute } from "./routes.ts";
 import * as Views from "./views/Views.ts";
 
 import "./ThemeTokens.css";
 import "./App.css";
+
+// The app fills the window, which itself never scrolls.
+const styles = stylex.create({ root: { blockSize: "100dvh" } });
 
 const missing = "Page not found";
 const titled = (title: string): string => `${title} · ${Trail.appName}`;
@@ -25,17 +30,10 @@ const NotFound = (h: Html.H<typeof AppMessage.Type>) =>
     children: [
       Problem(h, {
         detail: "Nothing is at this address.",
+        link: { href: AppRoute.Projects.href(), label: "Back to the projects" },
         title: missing,
         tone: "warning",
-      }).children(
-        h.p
-          .class("notice-detail")
-          .children(
-            h.a
-              .attr("href", AppRoute.Projects.href())
-              .children("Back to the projects")
-          )
-      ),
+      }),
     ],
     trail: Trail.projects,
   });
@@ -69,7 +67,7 @@ export const App = Html.component({
   // The app only picks the page. Each page draws its own frame, since only
   // the page knows where it sits and what it shows.
   view: (h, { route }) =>
-    h.div.class("app").children(
+    h.div.class(sx(styles.root)).children(
       AppRoute.match(route, {
         NotFound: () => NotFound(h),
         Project: (route) =>

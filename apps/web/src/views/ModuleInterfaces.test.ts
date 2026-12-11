@@ -60,7 +60,7 @@ describe("ModuleInterfaces page", () => {
 
       yield* play
         .expect(
-          Locator.and(Locator.tag("tbody"), Locator.attr("data-category", "1"))
+          Locator.and(Locator.tag("tbody"), Locator.attr("data-category", "c1"))
         )
         .toHaveText(
           /@shop\/core\s*packages\/core\s*3 modules · 6 exported · 2 local\s*1,265/u
@@ -69,7 +69,7 @@ describe("ModuleInterfaces page", () => {
         .expect(HtmlLocator.role("rowheader", { name: /^Order\/pricing\.ts/u }))
         .toExist();
       yield* play.expect(Locator.attr("title")).toBeAbsent();
-      yield* play.expect(Locator.className("interfaces-module")).toHaveCount(4);
+      yield* play.expect(Locator.attr("data-row", "module")).toHaveCount(4);
       yield* play
         .expect(row(/^Order\.ts\s*public/u))
         .toHaveText(/3 exported · 2 local\s*1\s*other packages\s*1,200$/u);
@@ -165,7 +165,7 @@ describe("ModuleInterfaces page", () => {
       yield* play.type(field("Name"), "tax");
 
       // The module's name holds it, so everything it exports is kept.
-      yield* play.expect(Locator.className("interfaces-module")).toHaveCount(1);
+      yield* play.expect(Locator.attr("data-row", "module")).toHaveCount(1);
       yield* play.expect(row(/^Tax/u)).toExist();
       yield* play.expect(row(/^rate/u)).toExist();
       yield* play.expect(row(/^total/u)).toBeAbsent();
@@ -174,7 +174,7 @@ describe("ModuleInterfaces page", () => {
       // What is counted beside a name is the whole module, whatever is shown.
       yield* play
         .expect(
-          Locator.and(Locator.tag("tbody"), Locator.attr("data-category", "1"))
+          Locator.and(Locator.tag("tbody"), Locator.attr("data-category", "c1"))
         )
         .toHaveText(/3 modules · 6 exported · 2 local/u);
 
@@ -212,19 +212,19 @@ describe("ModuleInterfaces page", () => {
         .toHaveCount(4);
       yield* pick("Kind", "class");
 
-      yield* play.expect(Locator.className("interfaces-symbol")).toHaveCount(1);
+      yield* play.expect(Locator.attr("data-row", "symbol")).toHaveCount(1);
       yield* play.expect(row(/^OrderNotFound/u)).toExist();
 
       yield* choose("Kind", "every kind");
       yield* choose("Used from", "nowhere");
 
-      yield* play.expect(Locator.className("interfaces-symbol")).toHaveCount(1);
+      yield* play.expect(Locator.attr("data-row", "symbol")).toHaveCount(1);
       yield* play.expect(row(/^Checkout\s*const/u)).toExist();
-      yield* play.expect(Locator.className("interfaces-module")).toHaveCount(1);
+      yield* play.expect(Locator.attr("data-row", "module")).toHaveCount(1);
 
       yield* choose("Used from", "anywhere");
 
-      yield* play.expect(Locator.className("interfaces-symbol")).toHaveCount(7);
+      yield* play.expect(Locator.attr("data-row", "symbol")).toHaveCount(7);
     }).pipe(Effect.provide(analysed))
   );
 

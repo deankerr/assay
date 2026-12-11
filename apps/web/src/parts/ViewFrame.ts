@@ -1,14 +1,28 @@
+import * as stylex from "@stylexjs/stylex";
 import { Array } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { Loading } from "../components/Notice.ts";
+import { sx } from "../components/sx.ts";
+import { color } from "../components/tokens.stylex.ts";
 import type * as ViewData from "../queries/ViewData.ts";
 import type * as ViewKind from "../views/ViewKind.ts";
-import { Failure, Loading } from "./Notice.ts";
+import { Failure } from "./Failure.ts";
 import { PageFrame } from "./PageFrame.ts";
 import { Revision } from "./Revision.ts";
 import * as Trail from "./Trail.ts";
+
+const styles = stylex.create({
+  // At the far end of the bar from where the page sits.
+  summary: {
+    color: color.mutedForeground,
+    fontVariantNumeric: "tabular-nums",
+    margin: 0,
+    marginInlineStart: "auto",
+  },
+});
 
 // The page of one view of a project, in each state its data can be in. Once
 // the data has arrived the bar names the revision it was derived from and
@@ -54,7 +68,7 @@ export const ViewFrame = <
         status: [
           Revision(h, revision),
           h.p
-            .class("frame-summary")
+            .class(sx(styles.summary))
             .children(Array.join(options.summary(data), " · ")),
         ],
       }),

@@ -6,6 +6,7 @@ import { sx } from "./sx.ts";
 import { space, type } from "./tokens.stylex.ts";
 
 const styles = stylex.create({
+  actions: { alignItems: "center", display: "flex", gap: space.s2 },
   // The title, and what acts on the section at the far end of its line.
   head: {
     alignItems: "center",
@@ -38,5 +39,8 @@ export const Section = <M, A extends View.Children<M> = []>(
     .children(
       h.div
         .class(sx(styles.head))
-        .children(h.h2.class(sx(styles.title)).children(title), actions)
+        .children(
+          h.h2.class(sx(styles.title)).children(title),
+          h.div.class(sx(styles.actions)).children(actions)
+        )
     );

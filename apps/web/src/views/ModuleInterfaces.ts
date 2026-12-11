@@ -1,24 +1,64 @@
 import * as ImportGraph from "@module-viewer/results/ImportGraph";
 import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
+import * as stylex from "@stylexjs/stylex";
 import { Array, Effect, Layer, Option, Schema } from "effect";
 import { Component, Head, Query, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Checkbox } from "../components/Checkbox.ts";
 import { count, plural } from "../components/format.ts";
-import * as PackagePalette from "../components/PackagePalette.ts";
+import { Path } from "../components/Path.ts";
 import { Select } from "../components/Select.ts";
-import { PackageLabel, Table } from "../components/Table.ts";
+import { sx } from "../components/sx.ts";
+import * as Table from "../components/Table.ts";
+import { Tag } from "../components/Tag.ts";
 import { TextField } from "../components/TextField.ts";
-import { ViewFrame } from "../components/ViewFrame.ts";
+import { color, symbol, type } from "../components/tokens.stylex.ts";
 import { serviceActions } from "../internal/service.ts";
+import * as PackagePalette from "../parts/PackagePalette.ts";
+import { ViewFrame } from "../parts/ViewFrame.ts";
 import { StoredTag } from "../queries/StoredTag.ts";
 import * as ViewData from "../queries/ViewData.ts";
 import * as Interfaces from "./ModuleInterfaces/Interfaces.ts";
 import * as ViewKind from "./ViewKind.ts";
 
-import "./ModuleInterfaces.css";
+const styles = stylex.create({
+  moduleName: { fontWeight: type.weightStrong },
+  muted: { color: color.mutedForeground },
+  // At the far end of the tools from the first of them.
+  shown: {
+    color: color.mutedForeground,
+    fontVariantNumeric: "tabular-nums",
+    margin: 0,
+    marginInlineStart: "auto",
+  },
+});
+
+// A variable is most of what there is, so it recedes and every other kind
+// takes its own colour. A local symbol keeps the colour of its kind.
+const kindColors = stylex.create({
+  class: { color: symbol.class },
+  const: { color: color.mutedForeground },
+  enum: { color: symbol.enum },
+  function: { color: symbol.function },
+  interface: { color: symbol.interface },
+  let: { color: color.mutedForeground },
+  namespace: { color: symbol.namespace },
+  type: { color: symbol.type },
+  using: { color: color.mutedForeground },
+  var: { color: color.mutedForeground },
+});
+
+// Use inside its own package is the usual case and recedes. Use from another
+// package stands, and none at all is what to look at.
+const reachColors = stylex.create({
+  directory: { color: color.mutedForeground },
+  nowhere: { color: color.warning },
+  package: { color: color.mutedForeground },
+  project: { color: color.foreground },
+  tests: { color: color.mutedForeground },
+});
 
 export const kind = ViewKind.make({
   description:
@@ -107,55 +147,58 @@ const reachLabel = (reach: typeof Interfaces.Reach.Type): string =>
 
 // How many modules use something, and where the furthest of them is.
 const UsageCells = (h: Html.H<Message>, usage: Usage) => [
-  h.td
-    .class("number", usage.modules === 0 && "number-zero")
-    .children(count(usage.modules)),
-  h.td
-    .class("interfaces-reach")
+  Table.Count(h, usage.modules),
+  Table.Cell(h, { style: reachColors[usage.reach] })
     .attr("data-reach", usage.reach)
     .children(reachLabel(usage.reach)),
 ];
 
+// What the module keeps to itself is told apart from what it exports.
 const SymbolRow = (
   h: Html.H<Message>,
   path: string,
   symbol: typeof Interfaces.Declared.Type,
   usage: Option.Option<Usage>
 ) =>
-  h.tr
+  Table.Row(h, { hover: true })
     .key(`${path}:${symbol.kind}:${symbol.name}:${symbol.line}`)
-    .class("table-row", "interfaces-symbol")
-    .attr("data-side", Option.isSome(usage) ? "exported" : "local")
+    .attrs({
+      "data-row": "symbol",
+      "data-side": Option.isSome(usage) ? "exported" : "local",
+    })
     .children(
-      h.th.attrs({ "data-indent": "2", scope: "row" }).children(symbol.name),
-      h.td
-        .class("interfaces-kind")
+      Table.Name(h, {
+        indent: 2,
+        style: Option.isNone(usage) && styles.muted,
+      }).children(symbol.name),
+      Table.Cell(h, { style: kindColors[symbol.kind] })
         .attr("data-kind", symbol.kind)
         .children(symbol.kind),
-      h.td
-        .class("interfaces-made")
+      // A word of ours recedes beside what is copied from the source.
+      Table.Cell(h, { muted: !symbol.madeWith.asWritten })
         .attr("data-written", symbol.madeWith.asWritten ? "" : undefined)
         .children(symbol.madeWith.text),
       Option.match(usage, {
-        onNone: () => [h.td, h.td],
+        onNone: () => [Table.Cell(h), Table.Cell(h)],
         onSome: (used) => UsageCells(h, used),
       }),
-      h.td.class("number").children(count(symbol.lines))
+      Table.Count(h, symbol.lines)
     );
 
-// The module, then the symbols of it that are asked for.
+// The module, then the symbols of it that are asked for. A module's row
+// stands a little apart from the symbols of the one above.
 const ModuleRows = (
   h: Html.H<Message>,
   { exported, local, module }: Selection["packages"][number]["modules"][number]
 ) => [
-  h.tr
+  Table.Row(h, { ruled: true })
     .key(module.path)
-    .class("interfaces-module")
+    .attr("data-row", "module")
     .children(
-      h.th.attrs({ colspan: "3", "data-indent": "1", scope: "row" }).children(
-        h.span.class("interfaces-module-name").children(module.name),
-        module.public && h.span.class("tag").children("public"),
-        h.span.class("table-note").children(
+      Table.Name(h, { indent: 1, span: 3 }).children(
+        Path(h, module.name, { style: styles.moduleName }),
+        module.public && Tag(h, "public"),
+        Table.Note(h).children(
           sides({
             exported: module.exported.length,
             local: module.local.length,
@@ -163,7 +206,7 @@ const ModuleRows = (
         )
       ),
       UsageCells(h, module.usage),
-      h.td.class("number").children(count(module.lines))
+      Table.Count(h, module.lines)
     ),
   ...Array.map(exported, (symbol) =>
     SymbolRow(h, module.path, symbol, Option.some(symbol.usage))
@@ -176,26 +219,23 @@ const ModuleRows = (
 const PackageRows = (
   h: Html.H<Message>,
   { modules, package: pkg }: Selection["packages"][number],
-  category: string
+  category: PackagePalette.Category
 ) =>
-  h.tbody
+  Table.Body(h, PackagePalette.within(category))
     .key(pkg.name)
     .attr("data-category", category)
     .children(
-      h.tr.class("table-group").children(
-        h.th.attrs({ colspan: "5", scope: "rowgroup" }).children(
-          PackageLabel(h, {
-            category,
+      Table.Row(h, { group: true }).children(
+        Table.Name(h, { group: true, span: 5 }).children(
+          PackagePalette.Label(h, {
             directory: pkg.directory,
             name: pkg.name,
           }),
-          h.span
-            .class("table-note", "interfaces-counts")
-            .children(
-              `${plural(pkg.modules.length, "module", "modules")} · ${sides(pkg)}`
-            )
+          Table.Note(h).children(
+            `${plural(pkg.modules.length, "module", "modules")} · ${sides(pkg)}`
+          )
         ),
-        h.td.class("number").children(count(pkg.lines))
+        Table.Count(h, pkg.lines)
       ),
       Array.flatMap(modules, (module) => ModuleRows(h, module))
     );
@@ -209,46 +249,28 @@ const InterfacesTable = (
     Array.map(interfaces.packages, (pkg) => pkg.name)
   );
 
-  // The columns keep their widths whatever the rows hold, so choosing what
-  // is shown moves nothing sideways.
-  return Table(h)
-    .class("interfaces")
-    .children(
-      h.colgroup(
-        h.col,
-        h.col.class("interfaces-column-kind"),
-        h.col.class("interfaces-column-made"),
-        h.col.class("interfaces-column-used"),
-        h.col.class("interfaces-column-reach"),
-        h.col.class("interfaces-column-lines")
+  return Table.Table(h, {
+    columns: [undefined, "sm", "lg", "xs", "md", "xs"],
+  }).children(
+    Table.Head(h, [
+      Table.Column(h).children("Symbol"),
+      Table.Column(h).children("Kind"),
+      Table.Column(h).children("Made with"),
+      Table.Column(h, { numeric: true }).children("Used by"),
+      Table.Column(h).children("Used from"),
+      Table.Column(h, { numeric: true }).children("Lines"),
+    ]),
+    Array.map(selection.packages, (pkg) =>
+      PackageRows(h, pkg, PackagePalette.category(palette, pkg.package.name))
+    ),
+    Table.Foot(h, [
+      Table.Name(h, { span: 5 }).children(
+        "Project",
+        Table.Note(h).children(sides(interfaces))
       ),
-      h.thead(
-        h.tr(
-          h.th.attr("scope", "col").children("Symbol"),
-          h.th.attr("scope", "col").children("Kind"),
-          h.th.attr("scope", "col").children("Made with"),
-          h.th.attr("scope", "col").class("number").children("Used by"),
-          h.th.attr("scope", "col").children("Used from"),
-          h.th.attr("scope", "col").class("number").children("Lines")
-        )
-      ),
-      Array.map(selection.packages, (pkg) =>
-        PackageRows(h, pkg, PackagePalette.category(palette, pkg.package.name))
-      ),
-      h.tfoot(
-        h.tr(
-          h.th
-            .attrs({ colspan: "5", scope: "row" })
-            .children(
-              "Project",
-              h.span
-                .class("table-note", "interfaces-counts")
-                .children(sides(interfaces))
-            ),
-          h.td.class("number").children(count(interfaces.lines))
-        )
-      )
-    );
+      Table.Count(h, interfaces.lines),
+    ])
+  );
 };
 
 // What is asked of the symbols, and how many meet it.
@@ -305,7 +327,7 @@ const Filter = (
     onToggle: (local) => ModuleInterfacesPageMessage.ToggledLocal({ local }),
   }),
   h.p
-    .class("interfaces-shown")
+    .class(sx(styles.shown))
     .attr("role", "status")
     .children(plural(selection.symbols, "symbol", "symbols")),
 ];
