@@ -55,7 +55,7 @@
         "@effect/vitest": "catalog:",
         "@module-viewer/analysis-pipeline": "workspace:*",
         "@module-viewer/data-store": "workspace:*",
-        "@module-viewer/project-config": "workspace:*",
+        "@module-viewer/project-catalog": "workspace:*",
         "vitest": "catalog:",
       },
     },
@@ -102,7 +102,7 @@
         "@module-viewer/analysis-pipeline": "workspace:*",
         "@module-viewer/data-store": "workspace:*",
         "@module-viewer/domain": "workspace:*",
-        "@module-viewer/project-config": "workspace:*",
+        "@module-viewer/project-catalog": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -111,8 +111,8 @@
         "vitest": "catalog:",
       },
     },
-    "packages/project-config": {
-      "name": "@module-viewer/project-config",
+    "packages/project-catalog": {
+      "name": "@module-viewer/project-catalog",
       "dependencies": {
         "@module-viewer/domain": "workspace:*",
         "effect": "catalog:",
@@ -197,7 +197,7 @@
 
     "@module-viewer/project-actions": ["@module-viewer/project-actions@workspace:packages/project-actions"],
 
-    "@module-viewer/project-config": ["@module-viewer/project-config@workspace:packages/project-config"],
+    "@module-viewer/project-catalog": ["@module-viewer/project-catalog@workspace:packages/project-catalog"],
 
     "@module-viewer/results": ["@module-viewer/results@workspace:packages/results"],
 

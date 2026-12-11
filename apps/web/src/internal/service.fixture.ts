@@ -1,8 +1,7 @@
 import * as AnalysisPipeline from "@module-viewer/analysis-pipeline";
 import * as DataStore from "@module-viewer/data-store";
-import type * as Project from "@module-viewer/domain/Project";
 import * as ProjectActionsHandlers from "@module-viewer/project-actions/ProjectActionsHandlers";
-import * as ProjectConfig from "@module-viewer/project-config";
+import * as ProjectCatalog from "@module-viewer/project-catalog";
 import * as ImportGraph from "@module-viewer/results/ImportGraph";
 import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
@@ -168,25 +167,12 @@ const symbols: typeof ModuleSymbols.ModuleSymbols.Type = {
 // The revision an analysis finds every checkout at.
 export const analysedRevision = "9c1d5e6b7a8091a2b3c4d5e6f708192a3b4c3f2a";
 
-const config = (names: ReadonlyArray<string>) => {
-  const projects: ReadonlyArray<typeof Project.Project.Type> = Array.map(
-    names,
-    (name) => ({ name, root: `/work/${name}` })
-  );
-
-  return Layer.succeed(
-    ProjectConfig.ProjectConfig,
-    ProjectConfig.ProjectConfig.of({
-      dataDirectory: "/work/data",
-      project: (name) =>
-        Effect.fromOption(
-          Array.findFirst(projects, (project) => project.name === name),
-          () => new ProjectConfig.ProjectNotFound({ project: name })
-        ),
-      projects,
-    })
-  );
-};
+// Every project is at `/work/<name>`, and `/work/notes` is no checkout.
+const catalog = (names: ReadonlyArray<string>) =>
+  ProjectCatalog.ProjectCatalog.layerMemory({
+    isCheckout: (root) => root !== "/work/notes",
+    projects: Array.map(names, (name) => ({ name, root: `/work/${name}` })),
+  });
 
 // `shop` has everything stored and `docs` has a result that only some views
 // read, both from the same moment.
@@ -258,12 +244,12 @@ const service = (projects: ReadonlyArray<string>) =>
     Layer.provide(ProjectActionsHandlers.layer),
     Layer.provide(pipeline),
     Layer.provide(seeded),
-    Layer.provide(config(projects))
+    Layer.provide(catalog(projects))
   );
 
-// A service configured with `shop`, `docs` and `blog`, the last of which has
+// A service with `shop`, `docs` and `blog`, the last of which has
 // not been analysed.
 export const served = service(["shop", "docs", "blog"]);
 
-// A service with no project configured.
-export const nothingConfigured = service([]);
+// A service with no projects.
+export const withoutProjects = service([]);

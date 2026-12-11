@@ -2,7 +2,7 @@
   "name": "@module-viewer/cli",
   "private": true,
   "bin": {
-    "analyze": "./src/analyze.ts"
+    "module-viewer": "./src/main.ts"
   },
   "type": "module",
   "dependencies": {

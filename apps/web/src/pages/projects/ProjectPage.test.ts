@@ -181,13 +181,13 @@ describe("ProjectPage", () => {
     }).pipe(Effect.provide(stored))
   );
 
-  it.effect("says when the project is not one that is configured", () =>
+  it.effect("says when there is no such project", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ProjectPageTest, { project: "nope" });
 
       yield* play
         .expect(HtmlLocator.role("alert"))
-        .toHaveText(/"nope" is not a project/u);
+        .toHaveText(/The service has no project "nope"/u);
     }).pipe(Effect.provide(stored))
   );
 });

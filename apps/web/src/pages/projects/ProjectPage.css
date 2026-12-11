@@ -39,8 +39,3 @@
   color: var(--color-muted-foreground);
   content: "·";
 }
-
-.stored-actions {
-  inline-size: 0;
-  text-align: end;
-}

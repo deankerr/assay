@@ -176,6 +176,35 @@ const describeStore = <E>(
         );
       })
     );
+
+    it.effect("clears everything of a project and nothing else", () =>
+      Effect.gen(function* () {
+        const data = yield* DataStore.DataStore;
+
+        yield* data.put(
+          tally,
+          { project: "app", revision: "old" },
+          { countedAt, total: 1 }
+        );
+        yield* data.put(
+          tallyNext,
+          { project: "app", revision: "new" },
+          { countedAt, total: 2 }
+        );
+        yield* data.put(
+          tally,
+          { project: "app2", revision: "old" },
+          { countedAt, total: 3 }
+        );
+
+        yield* data.clear("app");
+        // Clearing what has nothing stored is not an error.
+        yield* data.clear("app");
+
+        assert.deepStrictEqual(yield* data.entries("app"), []);
+        assert.strictEqual((yield* data.entries("app2")).length, 1);
+      })
+    );
   });
 };
 

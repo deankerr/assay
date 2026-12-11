@@ -1,0 +1,26 @@
+.project-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.project-add-name {
+  inline-size: var(--size-column-lg);
+}
+
+.project-add-root {
+  flex: 1;
+  min-inline-size: var(--size-column-lg);
+}
+
+.project-outcome {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-muted-foreground);
+
+  &[data-tone="danger"] {
+    color: var(--color-status-danger);
+  }
+}

@@ -33,6 +33,11 @@ export class DataStoreError extends Schema.TaggedError<
 // The text files results are kept in, by `/`-separated key. Both layers store
 // the same keys and the same text.
 interface Files {
+  // Removes every key beneath a directory. Nothing happens when there is
+  // none.
+  readonly clear: (
+    directory: string
+  ) => Effect.Effect<void, PlatformError.PlatformError>;
   // The names beneath a directory, as paths relative to it. None if it does
   // not exist.
   readonly list: (
@@ -139,6 +144,12 @@ const make = (files: Files): DataStore["Service"] => {
   });
 
   return DataStore.of({
+    clear: Effect.fn("DataStore.clear")(function* (project: string) {
+      yield* files.clear(projectDirectory(project));
+      yield* Effect.logInfo("project cleared").pipe(
+        Effect.annotateLogs({ project })
+      );
+    }, receipts("clear")),
     entries: Effect.fn("DataStore.entries")(function* (project: string) {
       const directory = projectDirectory(project);
       const names = yield* files.list(directory);
@@ -263,6 +274,8 @@ export class DataStore extends Context.Service<
     // Removes everything stored for a project at a revision: every kind, at
     // every version.
     remove(address: Address): Effect.Effect<void, DataStoreError>;
+    // Removes everything stored for a project.
+    clear(project: string): Effect.Effect<void, DataStoreError>;
     // Everything stored for a project, newest first.
     entries(
       project: string
@@ -285,6 +298,10 @@ export class DataStore extends Context.Service<
         const locate = (key: string) => paths.join(options.directory, key);
 
         return make({
+          clear: (directory) =>
+            fs
+              .remove(locate(directory), { recursive: true })
+              .pipe(Effect.catchIf(isNotFound, () => Effect.void)),
           list: (directory) =>
             fs
               .readDirectory(locate(directory), { recursive: true })
@@ -330,6 +347,14 @@ export class DataStore extends Context.Service<
     const texts = new Map<string, string>();
 
     return make({
+      clear: (directory) =>
+        Effect.sync(() => {
+          for (const key of Array.fromIterable(texts.keys())) {
+            if (String.startsWith(`${directory}/`)(key)) {
+              texts.delete(key);
+            }
+          }
+        }),
       list: (directory) =>
         Effect.sync(() =>
           Array.map(

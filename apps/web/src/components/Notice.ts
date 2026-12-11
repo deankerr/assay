@@ -34,7 +34,7 @@ export const Problem = <M>(
 
 export const UnknownProject = <M>(h: Html.H<M>, project: string) =>
   Problem(h, {
-    detail: `"${project}" is not a project in module-viewer.jsonc.`,
+    detail: `The service has no project "${project}". Projects are added on the projects page.`,
     title: "No such project",
     tone: "warning",
   });

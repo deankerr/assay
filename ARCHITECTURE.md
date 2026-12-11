@@ -10,10 +10,10 @@ Module names are two words where one would be an overloaded term (`DataStore`, n
 
 ## Layout
 
-Everything that can be done with the projects is a short list of actions: list them, read a stored result, analyse one, delete what is stored for a revision. `ProjectActions` is that list, and it is the interface of the tool. One long-running process, the service, performs the actions. The web app and the command line are its clients, and neither does anything to a project except by asking it.
+Everything that can be done with the projects is a short list of actions: list them, add one, remove one, read a stored result, analyse one, delete what is stored for a revision. `ProjectActions` is that list, and it is the interface of the tool. One long-running process, the service, performs the actions. The web app and the command line are its clients, and neither does anything to a project except by asking it.
 
 ```
-   apps/web ────┐                    ┌─► ProjectConfig     (the projects there are)
+   apps/web ────┐                    ┌─► ProjectCatalog    (the projects there are)
    apps/cli ────┼─► ProjectActions ──┼─► AnalysisPipeline  (reads a checkout, writes results)
    (later: MCP)─┘   (apps/server     │          │
                      performs them)  └─► DataStore ◄───────┘
@@ -23,7 +23,7 @@ Everything that can be done with the projects is a short list of actions: list t
 ```
 apps/                  entry points, and nothing imports one
   server/              the service: performs the actions, and serves the web app
-  cli/                 `analyze`: a client that asks the service to analyse a project
+  cli/                 a client on the command line: `analyze` and `project`
   web/                 the browser app, a client
     views/             none to many: one module per view
 
@@ -34,13 +34,13 @@ packages/
   project-actions/     the actions: what a client may ask, and what the service does for each
   analysis-pipeline/   reads a checkout and writes results: the reader and every analysis are its internals
   data-store/          where results are kept
-  project-config/      the projects there are
+  project-catalog/     the projects there are
 ```
 
 - **Terms** (`domain`) depend on `effect` alone.
 - **`results`** is Schemas and nothing else. It is the contract between an analysis, which writes a result, and a view, which reads it. A result's kind and version are in it; how the result is computed is not.
 - **The actions** are one package of two files. `ProjectActions` is what a client may ask, as an Effect RPC group, with the client that calls it. `ProjectActionsHandlers` is what the service does for each, and the one place the services are put together.
-- **Services** (`DataStore`, `ProjectConfig`, `AnalysisPipeline`) are one package each, and only the handlers use them.
+- **Services** (`DataStore`, `ProjectCatalog`, `AnalysisPipeline`) are one package each, and only the handlers use them.
 - **An analysis** is internal to `AnalysisPipeline`. What it reads from a checkout is decided by what its analyses need, so reading and analysing are one package and not a seam between two. Inside it the analyses stay pure functions of what was read.
 - **A view** is one module in `apps/web/src/views` that names the results it reads, derives what it shows from them and draws it. Nothing outside that module changes when a view is added, apart from the one list of views.
 - **One process** holds the services, so whatever has to be coordinated between actions has one place to live. Today that is one analysis of a project at a time. A queue, a watch on a checkout, or telling the web app what another client did would go there too.
@@ -73,20 +73,27 @@ Left for later, each behind an interface that already exists:
 - Per-file results keyed by blob id (`AnalysisPipeline`, `DataStore`).
 - Subjects smaller than a project.
 
-## ProjectConfig
+## ProjectCatalog
 
-Gives any module the details it needs about projects: where a repository is and, later, its package layout, conventions and settings. It also says where the data directory is, which the service reads to provide DataStore.
+The projects there are: for each a name and the absolute path of its git checkout. Later it can hold more of what a module needs to know about a project, such as its package layout, conventions and settings. The service is its only writer, so no file is edited by hand and nothing has to be reloaded.
 
-This is the most flexible part of the system. It can read a config file, CLI flags or the environment, and it can stand in for things that are not built yet. A detail can live here while its proper owner is still being worked out, and move there later.
+- It offers `projects`, `project` by name, `add` and `remove`.
+- `add` is where what is offered becomes a project or is refused: the name must be one plain word (`Project.Name`), the root an absolute path that holds a `.git`, and the name free. After that a project is trusted.
+- A name is not changed and a root is not moved. That is a removal and an addition, because the name is what results are stored under.
+- **Now:** one JSON file per project at `<data directory>/projects/<name>.json`, so adding and removing are one file each. A record that no longer decodes is logged and left out. An in-memory layer serves tests.
 
-- **Now:** it reads `module-viewer.jsonc`, decoded once through a Schema. Paths in the file are relative to the file. The file is parsed as JSON5, because the formatter writes trailing commas that strict JSONC does not allow.
-- The data directory is here only until it has a better owner.
+## The data directory
+
+Everything the service keeps: the projects and their results. `MODULE_VIEWER_DATA` says where it is, read once by the service's entry point, and a relative path is from where the service is started.
+
+- **Now:** it is `data` when the variable is not set, in the working directory, where it is easy to look at while the tool is young.
+- **Later, likely:** a directory of the user's own, such as `~/.local/share/module-viewer`, so that it does not depend on where the service is started.
 
 ## DataStore
 
 Stores and retrieves results. A result is addressed by its kind, the project and the revision it was computed from, and is encoded and decoded through the kind's Schema. Nothing outside it knows where or how results are kept.
 
-- It offers `get` and `put` at an address, `entries` for everything stored about a project, and `remove` for everything stored at one revision of it, of every kind and version. Which revision to read is not its decision: a caller picks one from the entries.
+- It offers `get` and `put` at an address, `entries` for everything stored about a project, `remove` for everything stored at one revision of it, of every kind and version, and `clear` for everything of a project. Which revision to read is not its decision: a caller picks one from the entries.
 - Removing is by revision because a view needs every result it reads from one revision, so part of a revision is of no use.
 - **Now:** JSON files in the data directory, which agents can read with `jq`. An in-memory layer serves tests.
 - Layout, naming and clean-up of old entries are internal.
@@ -133,7 +140,7 @@ The page drives everything down to the read: it asks for the results it needs, d
 - **A result or a view?** A computation that needs the checkout is an analysis. One that is too slow to redo for each page, or that several views want, is a stored result, which an analysis can compute from other results. Anything else belongs to the view.
 - `Views` is the one list of the views there are. The project pages list from it, the app finds a view's page in it by the id in the address, and it does not compile until every listed view has a page. Adding a view is its module and its two lines there.
 - A view is derived from results of one revision. `ViewKind.available` is the one rule for whether a view can be shown and at which revision: the newest that has every kind the view reads, at the kind's current version. The project pages and the loading of a view both use it, so a link to a view is never offered for something that cannot be shown.
-- `ViewData` is what every view's query shares: it finds the project, takes the revision from `ViewKind.available`, reads the results at it and decodes each as its kind. A view that no revision can show fails with `ViewUnavailable`, which names the kinds that are missing, and a project that is not configured with `ProjectUnknown`.
+- `ViewData` is what every view's query shares: it finds the project, takes the revision from `ViewKind.available`, reads the results at it and decodes each as its kind. A view that no revision can show fails with `ViewUnavailable`, which names the kinds that are missing, and a project there is not with `ProjectUnknown`.
 - What a view reads is still written twice: in its kind, and as the reads its query makes. A read of a kind that is not in the list fails when it is asked for, not when it compiles.
 - The browser downloads each result a view reads in full. The largest so far is about 100 KB. A view over a result too large for that can have a request of its own, as an exception.
 - **Pure** does not mean slow to compute. Derived numbers such as fan-in, depth and cycles are computed when read and never stored, so they cannot fall out of step with their source. Effect's `Graph` module does the graph work.
@@ -143,8 +150,10 @@ The page drives everything down to the read: it asks for the results it needs, d
 The actions as an Effect RPC group, what the service does for each, and the one composition of the services behind them. The name is a placeholder.
 
 - `ProjectActions` is the file a client imports: the group, the Schemas of what goes in and comes out, and `Client`, which holds one function for each action. `Client.layerHttp(origin)` reaches a service over HTTP.
-- `ProjectActionsHandlers` is the file the service imports. `layer` is what each action does, over DataStore, ProjectConfig and the AnalysisPipeline. `layerConfigured(path)` is those handlers over the services a config file describes. `layerClient` is `Client` calling the handlers in its own process, with no transport, which is how the tests of the handlers and of the web app call them.
-- `ListProjects` gives every configured project with what is stored for it.
+- `ProjectActionsHandlers` is the file the service imports. `layer` is what each action does, over DataStore, ProjectCatalog and the AnalysisPipeline. `layerFiles({ directory })` is those handlers over the services a data directory holds. `layerClient` is `Client` calling the handlers in its own process, with no transport, which is how the tests of the handlers and of the web app call them.
+- `ListProjects` gives every project, by name, with its root and what is stored for it.
+- `AddProject` takes a name and a root and gives the project, or fails with `ProjectExists` or with `ProjectRejected` and the reason. It is the one action that is given a path, which is one on the machine the service runs on.
+- `RemoveProject` removes the project and everything stored for it, since results are derived and nothing else would list them. It waits for an analysis of the project that is running. The checkout is not touched.
 - `ReadResult` gives one stored result as JSON, by the id and version of its kind, the project and the revision. The service does not decode a result or know its kind. The web app decodes it through the kind's Schema, as DataStore does when it reads a file (`ResultKind.json` is the one codec for both).
 - `AnalyzeProject` runs the AnalysisPipeline for a project by name and gives its report. The service resolves the name, so a client never names a path. It waits for the run, and runs one analysis of a project at a time. It fails with `ProjectUnknown`, or with `AnalysisFailed` when the checkout cannot be read.
 - `DeleteRevision` removes everything stored for a project at one revision.
@@ -194,10 +203,10 @@ A small, fixed set of tokens, as CSS custom properties, which every style uses. 
 
 Two commands, each an Effect CLI command of its own and each named for what it starts. One is the service and the other is a client of it.
 
-- **`apps/server`** (`bun run serve`): the service. An HTTP server with the actions at their own path and the web app at every other address. It reads the config file, and it is the only process that reads a checkout or the data directory.
-- **`bun run dev`** is the service under Bun's watch mode. It type checks what the service imports and restarts on a change to any source file of the service or the web app, in about half a second. While a type error stands, no service is running. It does not see a change to a stylesheet or to the config file, and it does not type check the web app, which only `bun run check` does. `tsconfig.dev.json` is what makes it work, and says why.
-- **`apps/cli`** (`bun run analyze <project>`): asks the service to analyse a project and prints the report. `--service` says where the service is, and it is `http://localhost:4400` unless told. With no service running it says so and does nothing.
-- Whoever can reach the service's port can analyse a configured project and remove what is stored. That is the tailnet, and the data is a cache.
+- **`apps/server`** (`bun run serve`): the service. An HTTP server with the actions at their own path and the web app at every other address. It takes the data directory from `MODULE_VIEWER_DATA`, and it is the only process that reads a checkout or that directory.
+- **`bun run dev`** is the service under Bun's watch mode. It type checks what the service imports and restarts on a change to any source file of the service or the web app, in about half a second. While a type error stands, no service is running. It does not see a change to a stylesheet, and it does not type check the web app, which only `bun run check` does. `tsconfig.dev.json` is what makes it work, and says why.
+- **`apps/cli`**: one command with a subcommand for each thing to ask. `bun run analyze <project>` asks the service to analyse a project and prints the report. `bun run project list`, `project add <name> <root>` and `project remove <project>` manage the projects, and `add` resolves a relative root against where it is typed. `--service` says where the service is, and it is `http://localhost:4400` unless told. With no service running it says so and does nothing.
+- Whoever can reach the service's port can analyse a project, remove what is stored, and add as a project any checkout the service can read. That is the tailnet, and the data is a cache.
 - **Next:** `show` a subject as Markdown for agents.
 
 ## Receipts
@@ -227,8 +236,8 @@ Its view code is tightly coupled to its analysis. Here the two meet only at stor
 - DataStore's address design beyond one revision per result, how it clears old entries, and whether `entries` needs an index once reading every stored file is too slow.
 - Whether a view's reads can be written once, so that its kind and its query cannot disagree.
 - When a result is large enough that a view should not download it whole.
-- ProjectConfig's input format, and where the data directory belongs.
+- Where the data directory is by default, and what else a project's record should hold.
 - Whether the receipts need to outlast the console.
-- How `bun run dev` can see a stylesheet or the config file change, and whether the browser should reload itself after a restart.
+- How `bun run dev` can see a stylesheet change, and whether the browser should reload itself after a restart.
 - Whether `analyze` should start a service when none is running.
 - The dev setup: Bun's bundler as now, or Vite for hot reloading and server rendering.

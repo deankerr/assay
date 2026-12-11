@@ -139,7 +139,7 @@ const RevisionRow = (
         ],
       })
     ),
-    h.td.class("stored-actions").children(
+    h.td.class("listing-actions").children(
       Button(h, { tone: "danger" })
         .attr("aria-label", `Delete revision ${DomainRevision.short(revision)}`)
         .disabled(h.isRunning(DeleteRevisions))
@@ -239,7 +239,7 @@ export const ProjectPageNoDeps = Html.component({
                   AnalysisFailed: ({ reason }) =>
                     `The checkout could not be read: ${reason}`,
                   ProjectUnknown: ({ project }) =>
-                    `"${project}" is not a project the service is configured with.`,
+                    `The service has no project "${project}".`,
                   RpcClientError: ({ message }) =>
                     `The service could not be reached: ${message}`,
                 }),

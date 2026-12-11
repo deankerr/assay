@@ -20,7 +20,8 @@
     "fix": "ultracite fix",
     "knip": "knip",
     "test": "bun --bun vitest run",
-    "analyze": "bun run apps/cli/src/analyze.ts",
+    "analyze": "bun run apps/cli/src/main.ts analyze",
+    "project": "bun run apps/cli/src/main.ts project",
     "serve": "bun run apps/server/src/main.ts",
     "dev": "bun --watch --no-clear-screen --check --tsconfig-override tsconfig.dev.json apps/server/src/main.ts",
     "prepare": "effect-tsgo patch --oxlint && if git rev-parse --git-dir >/dev/null 2>&1; then lefthook install; fi"

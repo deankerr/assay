@@ -16,8 +16,8 @@
       "@module-viewer/project-actions/*": [
         "./packages/project-actions/src/*.ts"
       ],
-      "@module-viewer/project-config": [
-        "./packages/project-config/src/ProjectConfig.ts"
+      "@module-viewer/project-catalog": [
+        "./packages/project-catalog/src/ProjectCatalog.ts"
       ],
       "@module-viewer/results/*": ["./packages/results/src/*.ts"],
       "@module-viewer/web/*": ["./apps/web/src/*.ts"]

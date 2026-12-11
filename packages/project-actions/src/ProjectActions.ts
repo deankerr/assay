@@ -1,3 +1,4 @@
+import * as Project from "@module-viewer/domain/Project";
 import * as ResultEntry from "@module-viewer/domain/ResultEntry";
 import * as Revision from "@module-viewer/domain/Revision";
 import { Context, Layer, Schema } from "effect";
@@ -6,12 +7,12 @@ import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
 
 // Everything that can be done with the projects, and so the one interface of
 // the tool. One long-running service performs the actions, and the web app,
-// the command line and whatever comes next are its clients. An action names a
-// project, never a path, and knows nothing of what a result holds or of how
-// it is shown.
+// the command line and whatever comes next are its clients. Only adding a
+// project gives a path. Every other action names a project, and knows
+// nothing of what a result holds or of how it is shown.
 
 export const ProjectSummary = Schema.Struct({
-  name: Schema.String,
+  ...Project.Project.fields,
   // What is stored for the project, newest first.
   results: Schema.Array(ResultEntry.ResultEntry),
 });
@@ -51,11 +52,31 @@ export const RunReport = Schema.Struct({
   revision: Revision.Revision,
 });
 
-// The project is not one the service is configured with.
+// What is offered as a project: any name and any path, which the service
+// takes or refuses.
+export const ProjectOffer = Schema.Struct({
+  name: Schema.String,
+  root: Schema.String,
+});
+
+// The project is not one the service has.
 export class ProjectUnknown extends Schema.TaggedError<
   ProjectUnknown,
   { readonly brand: unique symbol }
 >()("ProjectUnknown", { project: Schema.String }) {}
+
+// The service already has a project of the name.
+export class ProjectExists extends Schema.TaggedError<
+  ProjectExists,
+  { readonly brand: unique symbol }
+>()("ProjectExists", { project: Schema.String }) {}
+
+// What was offered cannot be a project: its name cannot be one, or its root
+// is not the absolute path of a git checkout.
+export class ProjectRejected extends Schema.TaggedError<
+  ProjectRejected,
+  { readonly brand: unique symbol }
+>()("ProjectRejected", { reason: Schema.String }) {}
 
 // The project's checkout could not be read, so nothing was analysed.
 export class AnalysisFailed extends Schema.TaggedError<
@@ -65,6 +86,16 @@ export class AnalysisFailed extends Schema.TaggedError<
 
 export const ProjectActions = RpcGroup.make(
   Rpc.make("ListProjects", { success: Projects }),
+  // The root is a path on the machine the service runs on.
+  Rpc.make("AddProject", {
+    error: Schema.Union([ProjectExists, ProjectRejected]),
+    payload: ProjectOffer,
+    success: Project.Project,
+  }),
+  // Removes the project and everything stored for it, once an analysis of
+  // it that is running has finished. Its checkout is not touched. Removing a
+  // project there is not is not an error.
+  Rpc.make("RemoveProject", { payload: { project: Schema.String } }),
   Rpc.make("ReadResult", { payload: ResultRequest, success: StoredResult }),
   // Analyses the project's checkout as it is now and stores the results,
   // reusing what is stored. One analysis of a project runs at a time.

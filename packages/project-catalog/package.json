@@ -1,9 +1,9 @@
 {
-  "name": "@module-viewer/project-config",
+  "name": "@module-viewer/project-catalog",
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/ProjectConfig.ts"
+    ".": "./src/ProjectCatalog.ts"
   },
   "scripts": {
     "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""

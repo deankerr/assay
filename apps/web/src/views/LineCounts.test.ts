@@ -86,7 +86,7 @@ describe("LineCounts page", () => {
     }).pipe(Effect.provide(analysed))
   );
 
-  it.effect("says when the project is not one that is configured", () =>
+  it.effect("says when there is no such project", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(LineCountsPageTest, {
         project: "nope",

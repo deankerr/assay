@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import * as AnalysisPipeline from "@module-viewer/analysis-pipeline";
 import * as DataStore from "@module-viewer/data-store";
 import * as ResultKind from "@module-viewer/domain/ResultKind";
-import * as ProjectConfig from "@module-viewer/project-config";
+import * as ProjectCatalog from "@module-viewer/project-catalog";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
 import { Array, DateTime, Effect, Layer, Option, Schema } from "effect";
 import { TestClock } from "effect/testing";
@@ -40,18 +40,10 @@ const projects = [
   { name: "blank", root: "/work/blank" },
 ];
 
-const config = Layer.succeed(
-  ProjectConfig.ProjectConfig,
-  ProjectConfig.ProjectConfig.of({
-    dataDirectory: "/work/data",
-    project: (name) =>
-      Effect.fromOption(
-        Array.findFirst(projects, (project) => project.name === name),
-        () => new ProjectConfig.ProjectNotFound({ project: name })
-      ),
-    projects,
-  })
-);
+const catalog = ProjectCatalog.ProjectCatalog.layerMemory({
+  isCheckout: (root) => root !== "/work/notes",
+  projects,
+});
 
 const seeded = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -91,11 +83,21 @@ const pipeline = Layer.succeed(
 const served = ProjectActionsHandlers.layerClient.pipe(
   Layer.provide(ProjectActionsHandlers.layer),
   Layer.provide(seeded),
-  Layer.provide(config),
+  Layer.provide(catalog),
   Layer.provide(pipeline)
 );
 
 const client = ProjectActions.Client;
+
+// The revisions of what is stored for a project, newest first.
+const revisions = Effect.fnUntraced(function* (project: string) {
+  const api = yield* client;
+  const listed = yield* api.ListProjects();
+
+  return Array.flatMap(listed, ({ name, results }) =>
+    name === project ? Array.map(results, (entry) => entry.revision) : []
+  );
+});
 
 describe("ProjectActions handlers", () => {
   it.effect("lists every project with what is stored for it", () =>
@@ -112,6 +114,7 @@ describe("ProjectActions handlers", () => {
           ),
         })),
         [
+          { name: "blank", results: [] },
           {
             name: "shop",
             results: [
@@ -119,7 +122,6 @@ describe("ProjectActions handlers", () => {
               `package-inventory v${PackageInventory.kind.version} r1`,
             ],
           },
-          { name: "blank", results: [] },
         ]
       );
     }).pipe(Effect.provide(served))
@@ -184,7 +186,7 @@ describe("ProjectActions handlers", () => {
     }).pipe(Effect.provide(served))
   );
 
-  it.effect("analyses a configured project and gives the report", () =>
+  it.effect("analyses a project and gives the report", () =>
     Effect.gen(function* () {
       const api = yield* client;
 
@@ -230,12 +232,85 @@ describe("ProjectActions handlers", () => {
       // Nothing is stored for it any more, which is not an error.
       yield* api.DeleteRevision({ project: "shop", revision: "r1" });
 
-      const [shop] = yield* api.ListProjects();
+      assert.deepStrictEqual(yield* revisions("shop"), ["r2"]);
+    }).pipe(Effect.provide(served))
+  );
+
+  it.effect("adds a project, which can then be analysed", () =>
+    Effect.gen(function* () {
+      const api = yield* client;
+      const added = yield* api.AddProject({ name: "blog", root: "/work/blog" });
+
+      assert.deepStrictEqual(added, { name: "blog", root: "/work/blog" });
+      assert.deepStrictEqual(
+        Array.map(yield* api.ListProjects(), ({ name, root }) => [name, root]),
+        [
+          ["blank", "/work/blank"],
+          ["blog", "/work/blog"],
+          ["shop", "/work/shop"],
+        ]
+      );
+      assert.strictEqual(
+        (yield* api.AnalyzeProject({ project: "blog" })).project,
+        "blog"
+      );
+    }).pipe(Effect.provide(served))
+  );
+
+  it.effect("says why what is offered is not added", () =>
+    Effect.gen(function* () {
+      const api = yield* client;
+
+      const refused = yield* Effect.forEach(
+        [
+          { name: "shop", root: "/work/other" },
+          { name: "notes", root: "/work/notes" },
+          { name: "relative", root: "work/relative" },
+          { name: "two words", root: "/work/words" },
+        ],
+        (offered) => Effect.flip(api.AddProject(offered))
+      );
 
       assert.deepStrictEqual(
-        Array.map(shop?.results ?? [], (entry) => entry.revision),
-        ["r2"]
+        refused[0],
+        new ProjectActions.ProjectExists({ project: "shop" })
       );
+      assert.deepStrictEqual(
+        Array.map(refused, (error) =>
+          error._tag === "ProjectRejected" ? error.reason : error._tag
+        ),
+        [
+          "ProjectExists",
+          "/work/notes is not a git checkout.",
+          '"work/relative" is not an absolute path.',
+          '"two words" cannot name a project: a name starts with a letter or a digit, and holds only letters, digits, ".", "_" and "-".',
+        ]
+      );
+      assert.strictEqual((yield* api.ListProjects()).length, 2);
+    }).pipe(Effect.provide(served))
+  );
+
+  it.effect("removes a project with everything stored for it", () =>
+    Effect.gen(function* () {
+      const api = yield* client;
+
+      yield* api.RemoveProject({ project: "shop" });
+      // There is no such project any more, which is not an error.
+      yield* api.RemoveProject({ project: "shop" });
+
+      assert.deepStrictEqual(
+        Array.map(yield* api.ListProjects(), ({ name }) => name),
+        ["blank"]
+      );
+      assert.deepStrictEqual(
+        yield* Effect.flip(api.AnalyzeProject({ project: "shop" })),
+        new ProjectActions.ProjectUnknown({ project: "shop" })
+      );
+
+      // A project of the same name starts with nothing stored.
+      yield* api.AddProject({ name: "shop", root: "/work/shop" });
+
+      assert.deepStrictEqual(yield* revisions("shop"), []);
     }).pipe(Effect.provide(served))
   );
 });

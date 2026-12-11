@@ -28,6 +28,17 @@
     font-weight: var(--weight-medium);
     white-space: nowrap;
   }
+
+  /* The buttons of a row, in a last column that is as narrow as they are. */
+  & .listing-actions {
+    inline-size: 0;
+    text-align: end;
+    white-space: nowrap;
+
+    & .button + .button {
+      margin-inline-start: var(--space-2);
+    }
+  }
 }
 
 .listing-code {
