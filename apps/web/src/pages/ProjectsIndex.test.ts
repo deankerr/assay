@@ -122,18 +122,19 @@ describe("ProjectsIndex page", () => {
       const play = yield* HtmlPlay.make(ProjectsIndexTest, {});
       const ask = HtmlLocator.role("button", { name: "Remove shop" });
 
-      const confirm = HtmlLocator.role("button", {
-        name: "Remove shop and its data",
-      });
+      const dialog = HtmlLocator.role("alertdialog", { name: "Remove shop?" });
 
-      yield* play.expect(confirm).toBeAbsent();
+      const answer = (name: string) =>
+        Locator.inside(dialog, HtmlLocator.role("button", { name }));
+
+      yield* play.expect(dialog).toBeAbsent();
       yield* play.click(ask);
-      yield* play.click(HtmlLocator.role("button", { name: "Keep" }));
-      yield* play.expect(confirm).toBeAbsent();
+      yield* play.click(answer("Cancel"));
+      yield* play.expect(dialog).toBeAbsent();
       yield* play.expect(row("shop")).toExist();
 
       yield* play.click(ask);
-      yield* play.click(confirm);
+      yield* play.click(answer("Remove"));
 
       yield* play
         .expect(HtmlLocator.role("status"))

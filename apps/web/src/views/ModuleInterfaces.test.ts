@@ -22,6 +22,8 @@ const within = (name: RegExp, attribute: string, value?: string) =>
   Locator.inside(row(name), Locator.attr(attribute, value));
 
 const field = (name: string) => HtmlLocator.label(name);
+const local = HtmlLocator.role("checkbox", { name: "Local symbols" });
+const list = (name: string) => HtmlLocator.role("listbox", { name });
 
 const shown = (text: string) =>
   Locator.and(HtmlLocator.role("status"), Locator.text(text));
@@ -136,7 +138,7 @@ describe("ModuleInterfaces page", () => {
 
       yield* play.expect(row(/^round/u)).toBeAbsent();
 
-      yield* play.change(field("Local symbols"), { checked: true });
+      yield* play.click(local);
 
       yield* play.expect(row(/^round/u)).toHaveText(/const\s*function\s*4$/u);
       yield* play
@@ -148,7 +150,7 @@ describe("ModuleInterfaces page", () => {
       yield* play.expect(row(/^sample/u)).toBeAbsent();
       yield* play.expect(shown("10 symbols")).toExist();
 
-      yield* play.change(field("Local symbols"), { checked: false });
+      yield* play.click(local);
 
       yield* play.expect(row(/^round/u)).toBeAbsent();
     }).pipe(Effect.provide(analysed))
@@ -160,7 +162,7 @@ describe("ModuleInterfaces page", () => {
         project: "shop",
       });
 
-      yield* play.type(field("Filter by name"), "tax");
+      yield* play.type(field("Name"), "tax");
 
       // The module's name holds it, so everything it exports is kept.
       yield* play.expect(Locator.className("interfaces-module")).toHaveCount(1);
@@ -176,7 +178,7 @@ describe("ModuleInterfaces page", () => {
         )
         .toHaveText(/3 modules · 6 exported · 2 local/u);
 
-      yield* play.type(field("Filter by name"), "no such name");
+      yield* play.type(field("Name"), "no such name");
 
       yield* play.expect(Locator.tag("tbody")).toBeAbsent();
       yield* play.expect(shown("0 symbols")).toExist();
@@ -189,23 +191,38 @@ describe("ModuleInterfaces page", () => {
         project: "shop",
       });
 
-      yield* play
-        .expect(Locator.inside(field("Kind"), Locator.tag("option")))
-        .toHaveCount(4);
+      const open = (name: string) =>
+        play.click(HtmlLocator.role("combobox", { name }));
 
-      yield* play.change(field("Kind"), "class");
+      const pick = (name: string, option: string) =>
+        play.click(
+          Locator.inside(
+            list(name),
+            HtmlLocator.role("option", { name: option })
+          )
+        );
+
+      // Opens a choice and picks one of what it lists.
+      const choose = (name: string, option: string) =>
+        Effect.andThen(open(name), pick(name, option));
+
+      yield* open("Kind");
+      yield* play
+        .expect(Locator.inside(list("Kind"), HtmlLocator.role("option")))
+        .toHaveCount(4);
+      yield* pick("Kind", "class");
 
       yield* play.expect(Locator.className("interfaces-symbol")).toHaveCount(1);
       yield* play.expect(row(/^OrderNotFound/u)).toExist();
 
-      yield* play.change(field("Kind"), "");
-      yield* play.change(field("Used from"), "nowhere");
+      yield* choose("Kind", "every kind");
+      yield* choose("Used from", "nowhere");
 
       yield* play.expect(Locator.className("interfaces-symbol")).toHaveCount(1);
       yield* play.expect(row(/^Checkout\s*const/u)).toExist();
       yield* play.expect(Locator.className("interfaces-module")).toHaveCount(1);
 
-      yield* play.change(field("Used from"), "");
+      yield* choose("Used from", "anywhere");
 
       yield* play.expect(Locator.className("interfaces-symbol")).toHaveCount(7);
     }).pipe(Effect.provide(analysed))
@@ -225,7 +242,7 @@ describe("ModuleInterfaces page", () => {
       yield* play
         .expect(HtmlLocator.role("link", { name: "Analyse docs on its page" }))
         .toHaveAttribute("href", "/projects/docs");
-      yield* play.expect(field("Filter by name")).toBeAbsent();
+      yield* play.expect(field("Name")).toBeAbsent();
     }).pipe(Effect.provide(analysed))
   );
 });

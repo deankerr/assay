@@ -94,10 +94,6 @@
   }
 }
 
-.interfaces-filter-text {
-  inline-size: var(--size-column-lg);
-}
-
 .interfaces-shown {
   margin: 0;
   margin-inline-start: auto;

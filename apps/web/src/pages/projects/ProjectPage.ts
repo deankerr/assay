@@ -16,6 +16,7 @@ import {
   Loading,
   UnknownProject,
 } from "../../components/Notice.ts";
+import { OutcomeLine, unreachable } from "../../components/OutcomeLine.ts";
 import { PageFrame } from "../../components/PageFrame.ts";
 import { Revision } from "../../components/Revision.ts";
 import { Section } from "../../components/Section.ts";
@@ -140,13 +141,12 @@ const RevisionRow = (
       })
     ),
     h.td.class("listing-actions").children(
-      Button(h, { tone: "danger" })
+      Button(h, {
+        disabled: h.isRunning(DeleteRevisions),
+        onPress: ProjectPageMessage.ClickedDelete({ revisions: [revision] }),
+        tone: "danger",
+      })
         .attr("aria-label", `Delete revision ${DomainRevision.short(revision)}`)
-        .disabled(h.isRunning(DeleteRevisions))
-        .on(
-          "click",
-          ProjectPageMessage.ClickedDelete({ revisions: [revision] })
-        )
         .children("Delete")
     )
   );
@@ -182,23 +182,21 @@ const Actions = (
   );
 
   return h.div.class("data-actions").children(
-    Button(h)
-      .disabled(analysing)
-      .on("click", ProjectPageMessage.ClickedAnalyze())
-      .children(analysing ? "Analysing…" : "Analyse"),
+    Button(h, {
+      onPress: ProjectPageMessage.ClickedAnalyze(),
+      pending: analysing,
+    }).children(analysing ? "Analysing…" : "Analyse"),
     Array.isReadonlyArrayNonEmpty(revisions) &&
-      Button(h, { tone: "danger" })
-        .disabled(h.isRunning(DeleteRevisions))
-        .on("click", ProjectPageMessage.ClickedDelete({ revisions }))
-        .children("Delete all"),
+      Button(h, {
+        disabled: h.isRunning(DeleteRevisions),
+        onPress: ProjectPageMessage.ClickedDelete({ revisions }),
+        tone: "danger",
+      }).children("Delete all"),
     outcome !== null &&
-      h.p
-        .class("data-outcome")
-        .attrs({
-          "data-tone": outcome._tag === "Failed" ? "danger" : undefined,
-          role: outcome._tag === "Failed" ? "alert" : "status",
-        })
-        .children(describe(outcome))
+      OutcomeLine(h, {
+        failed: outcome._tag === "Failed",
+        text: describe(outcome),
+      })
   );
 };
 
@@ -240,8 +238,7 @@ export const ProjectPageNoDeps = Html.component({
                     `The checkout could not be read: ${reason}`,
                   ProjectUnknown: ({ project }) =>
                     `The service has no project "${project}".`,
-                  RpcClientError: ({ message }) =>
-                    `The service could not be reached: ${message}`,
+                  RpcClientError: ({ message }) => unreachable(message),
                 }),
               }),
             onSuccess: (report) =>
@@ -255,7 +252,7 @@ export const ProjectPageNoDeps = Html.component({
           Command.match({
             onFailure: ({ message }) =>
               ProjectPageMessage.FailedDelete({
-                reason: `The service could not be reached: ${message}`,
+                reason: unreachable(message),
               }),
             onSuccess: () =>
               ProjectPageMessage.SucceededDelete({

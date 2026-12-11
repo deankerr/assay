@@ -4,6 +4,7 @@ import { Array, Effect, HashMap, Layer, Option, Schema, pipe } from "effect";
 import { Component, Head, Query, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 
+import { Button } from "../components/Button.ts";
 import { count, plural } from "../components/format.ts";
 import * as PackagePalette from "../components/PackagePalette.ts";
 import { ViewFrame } from "../components/ViewFrame.ts";
@@ -330,10 +331,10 @@ const Details = (
                 .attr("data-cyclic", "")
                 .children(`↻ in a cycle with ${Array.join(cycle, ", ")}`),
             selected &&
-              h.button
+              Button(h, {
+                onPress: ModuleDependenciesPageMessage.RequestedClear(),
+              })
                 .class("graph-clear")
-                .attr("type", "button")
-                .on("click", ModuleDependenciesPageMessage.RequestedClear())
                 .children("Clear selection"),
           ];
         },

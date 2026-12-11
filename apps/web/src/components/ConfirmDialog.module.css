@@ -1,0 +1,55 @@
+/* Only what holds the button and the dialog, with no box of its own. */
+.root {
+  display: contents;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--color-foreground);
+  opacity: var(--opacity-dimmed);
+}
+
+.viewport {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+
+.popup {
+  inline-size: 100%;
+  max-inline-size: var(--size-dialog);
+  padding: var(--space-4);
+  border: var(--line-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  text-align: start;
+  white-space: normal;
+  outline: none;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
+}
+
+.description {
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}

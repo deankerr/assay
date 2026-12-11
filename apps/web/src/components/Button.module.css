@@ -1,5 +1,6 @@
 .button {
-  padding: var(--space-0-5) var(--space-2);
+  block-size: var(--size-row);
+  padding: 0 var(--space-2);
   border: var(--line-hairline) solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
@@ -7,16 +8,21 @@
   font: inherit;
   white-space: nowrap;
 
-  &:hover:not(:disabled) {
+  &:hover {
     background: var(--color-muted);
   }
 
-  &:disabled {
-    color: var(--color-muted-foreground);
-    cursor: progress;
+  &[data-tone="danger"] {
+    color: var(--color-status-danger);
   }
 
-  &[data-tone="danger"]:not(:disabled) {
-    color: var(--color-status-danger);
+  &[data-disabled] {
+    background: var(--color-surface);
+    color: var(--color-muted-foreground);
+    cursor: default;
+  }
+
+  &[data-pending] {
+    cursor: progress;
   }
 }

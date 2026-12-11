@@ -1,0 +1,8 @@
+.outcome {
+  margin: 0;
+  color: var(--color-muted-foreground);
+
+  &[data-tone="danger"] {
+    color: var(--color-status-danger);
+  }
+}

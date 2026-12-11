@@ -5,9 +5,12 @@ import { Array, Effect, Layer, Option, Schema } from "effect";
 import { Component, Head, Query, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Checkbox } from "../components/Checkbox.ts";
 import { count, plural } from "../components/format.ts";
 import * as PackagePalette from "../components/PackagePalette.ts";
+import { Select } from "../components/Select.ts";
 import { PackageLabel, Table } from "../components/Table.ts";
+import { TextField } from "../components/TextField.ts";
 import { ViewFrame } from "../components/ViewFrame.ts";
 import { serviceActions } from "../internal/service.ts";
 import { StoredTag } from "../queries/StoredTag.ts";
@@ -15,7 +18,6 @@ import * as ViewData from "../queries/ViewData.ts";
 import * as Interfaces from "./ModuleInterfaces/Interfaces.ts";
 import * as ViewKind from "./ViewKind.ts";
 
-import "../components/Control.css";
 import "./ModuleInterfaces.css";
 
 export const kind = ViewKind.make({
@@ -71,6 +73,10 @@ type Message = typeof ModuleInterfacesPageMessage.Type;
 type Usage = typeof Interfaces.Usage.Type;
 
 type Selection = ReturnType<typeof Interfaces.select>;
+
+// What a choice holds when it is of every kind or of anywhere, which no kind
+// and no reach is called.
+const any = "any";
 
 const decodeKind = Schema.decodeUnknownOption(ModuleSymbols.Kind);
 const decodeReach = Schema.decodeUnknownOption(Interfaces.Reach);
@@ -252,52 +258,52 @@ const Filter = (
   criteria: typeof Interfaces.Criteria.Type,
   selection: Selection
 ) => [
-  h.input
-    .class("control", "interfaces-filter-text")
-    .attrs({
-      "aria-label": "Filter by name",
-      placeholder: "Filter by name",
-      type: "search",
-    })
-    .value(criteria.text)
-    .on("input", ({ value }) =>
-      ModuleInterfacesPageMessage.EditedText({ text: value })
-    ),
-  h.select
-    .class("control")
-    .attr("aria-label", "Kind")
-    .value(Option.getOrElse(criteria.kind, () => ""))
-    .on("change", ({ value }) =>
-      ModuleInterfacesPageMessage.ChoseKind({ kind: decodeKind(value) })
-    )
-    .children(
-      h.option.attr("value", "").children("Every kind"),
-      Array.map(Interfaces.kinds(interfaces), (kind) =>
-        h.option.key(kind).attr("value", kind).children(kind)
-      )
-    ),
-  h.select
-    .class("control")
-    .attr("aria-label", "Used from")
-    .value(Option.getOrElse(criteria.reach, () => ""))
-    .on("change", ({ value }) =>
-      ModuleInterfacesPageMessage.ChoseReach({ reach: decodeReach(value) })
-    )
-    .children(
-      h.option.attr("value", "").children("Used from anywhere"),
-      Array.map(reaches, ({ label, reach }) =>
-        h.option.key(reach).attr("value", reach).children(`Used from ${label}`)
-      )
-    ),
-  h.label.class("control-check").children(
-    h.input
-      .attr("type", "checkbox")
-      .checked(criteria.local)
-      .on("change", ({ checked }) =>
-        ModuleInterfacesPageMessage.ToggledLocal({ local: checked })
-      ),
-    "Local symbols"
-  ),
+  TextField(h, {
+    key: "name",
+    label: "Name",
+    onUpdate: (text) => ModuleInterfacesPageMessage.EditedText({ text }),
+    type: "search",
+    value: criteria.text,
+  }),
+  Select(h, {
+    key: "kind",
+    onEmit: {
+      Picked: ({ value }) =>
+        ModuleInterfacesPageMessage.ChoseKind({ kind: decodeKind(value) }),
+    },
+    props: {
+      items: [
+        { label: "every kind", value: any },
+        ...Array.map(Interfaces.kinds(interfaces), (kind) => ({
+          label: kind,
+          value: kind,
+        })),
+      ],
+      label: "Kind",
+      value: Option.getOrElse(criteria.kind, () => any),
+    },
+  }),
+  Select(h, {
+    key: "reach",
+    onEmit: {
+      Picked: ({ value }) =>
+        ModuleInterfacesPageMessage.ChoseReach({ reach: decodeReach(value) }),
+    },
+    props: {
+      items: [
+        { label: "anywhere", value: any },
+        ...Array.map(reaches, ({ label, reach }) => ({ label, value: reach })),
+      ],
+      label: "Used from",
+      value: Option.getOrElse(criteria.reach, () => any),
+    },
+  }),
+  Checkbox(h, {
+    checked: criteria.local,
+    key: "local",
+    label: "Local symbols",
+    onToggle: (local) => ModuleInterfacesPageMessage.ToggledLocal({ local }),
+  }),
   h.p
     .class("interfaces-shown")
     .attr("role", "status")

@@ -68,16 +68,6 @@
 
 .graph-clear {
   margin-inline-start: auto;
-  padding: var(--space-0-5) var(--space-2);
-  border: var(--line-hairline) solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-foreground);
-  font: inherit;
-
-  &:hover {
-    background: var(--color-muted);
-  }
 }
 
 .graph-details-name {

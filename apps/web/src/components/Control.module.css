@@ -1,0 +1,30 @@
+/* What the controls a page is steered with share. */
+
+/* A control and its label, on one line. */
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.label {
+  color: var(--color-muted-foreground);
+  white-space: nowrap;
+}
+
+/* The box a value is typed into or chosen in. */
+.box {
+  block-size: var(--size-row);
+  min-inline-size: 0;
+  padding: 0 var(--space-2);
+  border: var(--line-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font: inherit;
+
+  &[data-disabled] {
+    color: var(--color-muted-foreground);
+  }
+}

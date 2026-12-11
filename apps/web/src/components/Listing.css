@@ -34,10 +34,6 @@
     inline-size: 0;
     text-align: end;
     white-space: nowrap;
-
-    & .button + .button {
-      margin-inline-start: var(--space-2);
-    }
   }
 }
 

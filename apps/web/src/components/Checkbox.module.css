@@ -1,0 +1,41 @@
+/*
+ * Not composed from the shared field: a composed class and the one composing
+ * it weigh the same, so which of two values for one property wins is down to
+ * the order the bundler writes the files in.
+ */
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.box {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--size-check);
+  block-size: var(--size-check);
+  padding: 0;
+  border: var(--line-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+
+  &[data-checked] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
+}
+
+/* A tick, drawn as two sides of a turned box. */
+.tick {
+  inline-size: calc(var(--size-check) / 4);
+  block-size: calc(var(--size-check) / 2);
+  margin-block-end: var(--line-emphasis);
+  border: solid var(--color-surface);
+  border-width: 0 var(--line-emphasis) var(--line-emphasis) 0;
+  transform: rotate(45deg);
+
+  &[data-unchecked] {
+    visibility: hidden;
+  }
+}

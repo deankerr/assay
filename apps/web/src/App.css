@@ -39,7 +39,8 @@ select,
 summary,
 label:has(input, select),
 input:is([type="checkbox"], [type="radio"], [type="submit"], [type="button"]),
-[role="button"] {
+[role="button"],
+[role="option"] {
   cursor: pointer;
 }
 

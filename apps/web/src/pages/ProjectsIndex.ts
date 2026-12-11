@@ -7,12 +7,15 @@ import { Html } from "effect/ui/html";
 import { AddProject } from "../commands/AddProject.ts";
 import { RemoveProject } from "../commands/RemoveProject.ts";
 import { Button } from "../components/Button.ts";
+import { ConfirmDialog } from "../components/ConfirmDialog.ts";
 import { plural } from "../components/format.ts";
 import { Listing } from "../components/Listing.ts";
 import { Empty, Failure, Loading } from "../components/Notice.ts";
+import { OutcomeLine, unreachable } from "../components/OutcomeLine.ts";
 import { PageFrame } from "../components/PageFrame.ts";
 import { Section } from "../components/Section.ts";
 import { Stored } from "../components/Stored.ts";
+import { TextField } from "../components/TextField.ts";
 import * as Trail from "../components/Trail.ts";
 import { serviceActions } from "../internal/service.ts";
 import { ListProjects } from "../queries/ListProjects.ts";
@@ -20,7 +23,6 @@ import { AppRoute } from "../routes.ts";
 import * as ViewKind from "../views/ViewKind.ts";
 import * as Views from "../views/Views.ts";
 
-import "../components/Control.css";
 import "./ProjectsIndex.css";
 
 const title = "Projects";
@@ -73,9 +75,6 @@ const describe = (outcome: typeof Outcome.Type): string =>
       `Removed ${project} and everything stored for it.`,
   });
 
-const unreachable = (message: string) =>
-  `The service could not be reached: ${message}`;
-
 const ProjectRow = (h: Html.H<Message>, project: Project, removing: boolean) =>
   h.tr.key(project.name).children(
     h.th.attr("scope", "row").children(
@@ -97,32 +96,20 @@ const ProjectRow = (h: Html.H<Message>, project: Project, removing: boolean) =>
       })
     ),
     h.td.class("listing-actions").children(
-      removing
-        ? [
-            Button(h, { tone: "danger" })
-              .key("confirm")
-              .attr("aria-label", `Remove ${project.name} and its data`)
-              .disabled(h.isRunning(RemoveProject))
-              .on(
-                "click",
-                ProjectsIndexMessage.ConfirmedRemove({ project: project.name })
-              )
-              .children("Remove it and its data"),
-            Button(h)
-              .key("cancel")
-              .on("click", ProjectsIndexMessage.CancelledRemove())
-              .children("Keep"),
-          ]
-        : [
-            Button(h, { tone: "danger" })
-              .key("ask")
-              .attr("aria-label", `Remove ${project.name}`)
-              .on(
-                "click",
-                ProjectsIndexMessage.AskedRemove({ project: project.name })
-              )
-              .children("Remove"),
-          ]
+      ConfirmDialog(h, {
+        ask: { label: "Remove", name: `Remove ${project.name}` },
+        confirm: "Remove",
+        description: `This removes ${project.name} from the service and deletes everything stored for it. Its checkout is not touched.`,
+        key: `remove:${project.name}`,
+        onClose: ProjectsIndexMessage.CancelledRemove(),
+        onConfirm: ProjectsIndexMessage.ConfirmedRemove({
+          project: project.name,
+        }),
+        onOpen: ProjectsIndexMessage.AskedRemove({ project: project.name }),
+        open: removing,
+        pending: h.isRunning(RemoveProject),
+        title: `Remove ${project.name}?`,
+      })
     )
   );
 
@@ -136,41 +123,30 @@ const AddForm = (h: Html.H<Message>, model: typeof Model.Type) => {
     .attr("novalidate", "")
     .on("submit", ProjectsIndexMessage.SubmittedAdd())
     .children(
-      h.input
-        .class("control", "project-add-name")
-        .attrs({
-          "aria-label": "Name",
-          autocomplete: "off",
-          placeholder: "Name",
-          spellcheck: "false",
-          type: "text",
-        })
-        .value(model.name)
-        .on("input", ({ value }) => ProjectsIndexMessage.EditedName({ value })),
-      h.input
-        .class("control", "project-add-root")
-        .attrs({
-          "aria-label": "Checkout",
-          autocomplete: "off",
-          placeholder:
-            "Path of its git checkout, on the machine the service runs on",
-          spellcheck: "false",
-          type: "text",
-        })
-        .value(model.root)
-        .on("input", ({ value }) => ProjectsIndexMessage.EditedRoot({ value })),
-      Button(h)
-        .attr("type", "submit")
-        .disabled(adding)
-        .children(adding ? "Adding…" : "Add project"),
+      TextField(h, {
+        key: "name",
+        label: "Name",
+        onUpdate: (value) => ProjectsIndexMessage.EditedName({ value }),
+        value: model.name,
+      }),
+      TextField(h, {
+        fill: true,
+        key: "root",
+        label: "Checkout",
+        onUpdate: (value) => ProjectsIndexMessage.EditedRoot({ value }),
+        placeholder: "Path of its git checkout, on the service's machine",
+        value: model.root,
+      }),
+      Button(h, { pending: adding, type: "submit" }).children(
+        adding ? "Adding…" : "Add project"
+      ),
       model.outcome !== null &&
-        h.p
-          .class("project-outcome")
-          .attrs({
-            "data-tone": model.outcome._tag === "Failed" ? "danger" : undefined,
-            role: model.outcome._tag === "Failed" ? "alert" : "status",
+        h.div.class("project-outcome").children(
+          OutcomeLine(h, {
+            failed: model.outcome._tag === "Failed",
+            text: describe(model.outcome),
           })
-          .children(describe(model.outcome))
+        )
     );
 };
 
