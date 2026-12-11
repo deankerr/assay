@@ -30,3 +30,9 @@
   color: var(--color-muted-foreground);
   content: "·";
 }
+
+.checkout-path {
+  margin: 0;
+  color: var(--color-muted-foreground);
+  overflow-wrap: anywhere;
+}

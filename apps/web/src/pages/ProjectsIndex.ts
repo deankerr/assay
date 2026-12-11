@@ -5,13 +5,10 @@ import { Command, Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { AddProject } from "../commands/AddProject.ts";
-import { RemoveProject } from "../commands/RemoveProject.ts";
-import { Button } from "../components/Button.ts";
-import { ConfirmDialog } from "../components/ConfirmDialog.ts";
-import { plural } from "../components/format.ts";
-import { Listing } from "../components/Listing.ts";
+import { FormDialog } from "../components/FormDialog.ts";
+import * as LinkList from "../components/LinkList.ts";
 import { Empty, Failure, Loading } from "../components/Notice.ts";
-import { OutcomeLine, unreachable } from "../components/OutcomeLine.ts";
+import { unreachable } from "../components/OutcomeLine.ts";
 import { PageFrame } from "../components/PageFrame.ts";
 import { Section } from "../components/Section.ts";
 import { Stored } from "../components/Stored.ts";
@@ -19,11 +16,9 @@ import { TextField } from "../components/TextField.ts";
 import * as Trail from "../components/Trail.ts";
 import { serviceActions } from "../internal/service.ts";
 import { ListProjects } from "../queries/ListProjects.ts";
-import { AppRoute } from "../routes.ts";
+import { AppNavigation, AppRoute } from "../routes.ts";
 import * as ViewKind from "../views/ViewKind.ts";
 import * as Views from "../views/Views.ts";
-
-import "./ProjectsIndex.css";
 
 const title = "Projects";
 
@@ -36,118 +31,82 @@ const viewsShown = (project: Project): number =>
   ).length;
 
 const ProjectsIndexMessage = UiSchema.TaggedEnum({
-  // Asked to remove a project, which is done once it is confirmed.
-  AskedRemove: { project: Schema.String },
-  CancelledRemove: {},
-  ConfirmedRemove: { project: Schema.String },
+  ClosedAdd: {},
   EditedName: { value: Schema.String },
   EditedRoot: { value: Schema.String },
   FailedAdd: { reason: Schema.String },
-  FailedRemove: { reason: Schema.String },
+  OpenedAdd: {},
   SubmittedAdd: {},
   SucceededAdd: { project: Schema.String },
-  SucceededRemove: { project: Schema.String },
 });
 
 type Message = typeof ProjectsIndexMessage.Type;
 
-// What the last adding or removing came to, until the next one starts.
-const Outcome = Schema.Union([
-  Schema.TaggedStruct("Added", { project: Schema.String }),
-  Schema.TaggedStruct("Removed", { project: Schema.String }),
-  Schema.TaggedStruct("Failed", { reason: Schema.String }),
-]);
-
-const Model = Schema.Struct({
-  // What is typed for the project to add.
+// What is typed for a project to add, and why the service last refused it.
+const Offer = Schema.Struct({
   name: Schema.String,
-  outcome: Schema.NullOr(Outcome),
-  // The project asked to be removed, until that is confirmed or cancelled.
-  removing: Schema.NullOr(Schema.String),
+  refused: Schema.NullOr(Schema.String),
   root: Schema.String,
 });
 
-const describe = (outcome: typeof Outcome.Type): string =>
-  Match.valueTags(outcome, {
-    Added: ({ project }) => `Added ${project}. Analyse it on its page.`,
-    Failed: ({ reason }) => reason,
-    Removed: ({ project }) =>
-      `Removed ${project} and everything stored for it.`,
-  });
+// The offer being filled in, while the dialog for it is open.
+const Model = Schema.Struct({ adding: Schema.NullOr(Offer) });
 
-const ProjectRow = (h: Html.H<Message>, project: Project, removing: boolean) =>
-  h.tr.key(project.name).children(
-    h.th.attr("scope", "row").children(
-      h.a
-        .class("listing-code")
-        .attr(
-          "href",
-          AppRoute.Project.href({ params: { project: project.name } })
-        )
-        .children(project.name)
-    ),
-    h.td.class("listing-muted").children(project.root),
-    h.td(plural(viewsShown(project), "view", "views")),
-    h.td(plural(project.results.length, "result", "results")),
-    h.td(
-      Array.match(project.results, {
-        onEmpty: () => h.span.class("listing-muted").children("Not yet"),
-        onNonEmpty: (results) => Stored(h, Array.headNonEmpty(results)),
-      })
-    ),
-    h.td.class("listing-actions").children(
-      ConfirmDialog(h, {
-        ask: { label: "Remove", name: `Remove ${project.name}` },
-        confirm: "Remove",
-        description: `This removes ${project.name} from the service and deletes everything stored for it. Its checkout is not touched.`,
-        key: `remove:${project.name}`,
-        onClose: ProjectsIndexMessage.CancelledRemove(),
-        onConfirm: ProjectsIndexMessage.ConfirmedRemove({
-          project: project.name,
-        }),
-        onOpen: ProjectsIndexMessage.AskedRemove({ project: project.name }),
-        open: removing,
-        pending: h.isRunning(RemoveProject),
-        title: `Remove ${project.name}?`,
-      })
-    )
-  );
+const blank: typeof Offer.Type = { name: "", refused: null, root: "" };
+
+// What is said of a project in short: when it was last analysed, and how
+// many of the views that leaves out, if any.
+const Analysed = (h: Html.H<Message>, project: Project) =>
+  Array.match(project.results, {
+    onEmpty: () => [h.span("Not analysed")],
+    onNonEmpty: (results) => {
+      const shown = viewsShown(project);
+
+      return [
+        shown < Views.kinds.length &&
+          h.span(`${shown} of ${Views.kinds.length} views`),
+        Stored(h, Array.headNonEmpty(results)),
+      ];
+    },
+  });
 
 // A project is a name and the path of its checkout, which the service
 // takes or refuses.
-const AddForm = (h: Html.H<Message>, model: typeof Model.Type) => {
-  const adding = h.isRunning(AddProject);
+const AddProjectDialog = (
+  h: Html.H<Message>,
+  adding: (typeof Model.Type)["adding"]
+) => {
+  const offer = adding ?? blank;
 
-  return h.form
-    .class("project-add")
-    .attr("novalidate", "")
-    .on("submit", ProjectsIndexMessage.SubmittedAdd())
-    .children(
+  return FormDialog(h, {
+    failure: offer.refused ?? undefined,
+    fields: [
       TextField(h, {
         key: "name",
         label: "Name",
         onUpdate: (value) => ProjectsIndexMessage.EditedName({ value }),
-        value: model.name,
+        stacked: true,
+        value: offer.name,
       }),
       TextField(h, {
-        fill: true,
         key: "root",
         label: "Checkout",
         onUpdate: (value) => ProjectsIndexMessage.EditedRoot({ value }),
         placeholder: "Path of its git checkout, on the service's machine",
-        value: model.root,
+        stacked: true,
+        value: offer.root,
       }),
-      Button(h, { pending: adding, type: "submit" }).children(
-        adding ? "Adding…" : "Add project"
-      ),
-      model.outcome !== null &&
-        h.div.class("project-outcome").children(
-          OutcomeLine(h, {
-            failed: model.outcome._tag === "Failed",
-            text: describe(model.outcome),
-          })
-        )
-    );
+    ],
+    key: "add",
+    label: "Add project",
+    onClose: ProjectsIndexMessage.ClosedAdd(),
+    onOpen: ProjectsIndexMessage.OpenedAdd(),
+    onSubmit: ProjectsIndexMessage.SubmittedAdd(),
+    open: adding !== null,
+    pending: h.isRunning(AddProject),
+    submit: "Add project",
+    title: "Add a project",
+  });
 };
 
 export const ProjectsIndexNoDeps = Html.component({
@@ -157,36 +116,26 @@ export const ProjectsIndexNoDeps = Html.component({
   queries: { projects: { args: () => ({}), query: ListProjects } },
 }).make({
   head: () => [Head.title(title)],
-  init: () => ({ name: "", outcome: null, removing: null, root: "" }),
+  init: () => ({ adding: null }),
   update: {
-    AskedRemove: ($, { project }) => $.evolve({ removing: () => project }),
-    CancelledRemove: ($) => $.evolve({ removing: () => null }),
-    ConfirmedRemove: ($, { project }) =>
-      $.evolve({ outcome: () => null }).run(
-        RemoveProject.make({ project }).pipe(
-          Command.match({
-            onFailure: ({ message }) =>
-              ProjectsIndexMessage.FailedRemove({
-                reason: unreachable(message),
-              }),
-            onSuccess: () => ProjectsIndexMessage.SucceededRemove({ project }),
-          })
-        )
-      ),
-    EditedName: ($, { value }) => $.evolve({ name: () => value }),
-    EditedRoot: ($, { value }) => $.evolve({ root: () => value }),
-    FailedAdd: ($, { reason }) =>
-      $.evolve({ outcome: () => ({ _tag: "Failed" as const, reason }) }),
-    FailedRemove: ($, { reason }) =>
-      $.evolve({
-        outcome: () => ({ _tag: "Failed" as const, reason }),
-        removing: () => null,
-      }),
-    SubmittedAdd: ($) =>
-      $.evolve({ outcome: () => null }).run(
+    ClosedAdd: () => ({ adding: null }),
+    EditedName: ($, { value }) => ({
+      adding: { ...($.model.adding ?? blank), name: value },
+    }),
+    EditedRoot: ($, { value }) => ({
+      adding: { ...($.model.adding ?? blank), root: value },
+    }),
+    FailedAdd: ($, { reason }) => ({
+      adding: { ...($.model.adding ?? blank), refused: reason },
+    }),
+    OpenedAdd: () => ({ adding: blank }),
+    SubmittedAdd: ($) => {
+      const offer = $.model.adding ?? blank;
+
+      return $.evolve({ adding: () => ({ ...offer, refused: null }) }).run(
         AddProject.make({
-          name: String.trim($.model.name),
-          root: String.trim($.model.root),
+          name: String.trim(offer.name),
+          root: String.trim(offer.root),
         }).pipe(
           Command.match({
             onFailure: (error) =>
@@ -202,48 +151,39 @@ export const ProjectsIndexNoDeps = Html.component({
               ProjectsIndexMessage.SucceededAdd({ project: name }),
           })
         )
-      ),
+      );
+    },
+    // A project that was added is analysed next, which is done on its page.
     SucceededAdd: ($, { project }) =>
-      $.evolve({
-        name: () => "",
-        outcome: () => ({ _tag: "Added" as const, project }),
-        root: () => "",
-      }),
-    SucceededRemove: ($, { project }) =>
-      $.evolve({
-        outcome: () => ({ _tag: "Removed" as const, project }),
-        removing: () => null,
-      }),
+      $.evolve({ adding: () => null }).run(
+        AppNavigation.Project.push({ params: { project } }).pipe(Command.asNoop)
+      ),
   },
   view: (h, model) =>
     PageFrame(h, {
       children: [
-        Section(h, title).children(
+        Section(h, title, [AddProjectDialog(h, model.adding)]).children(
           AsyncResult.match(h.queries.projects, {
             onFailure: (failure) => Failure(h, failure),
             onInitial: () => Loading(h, "projects"),
-            onSuccess: ({ value: projects }) => [
+            onSuccess: ({ value: projects }) =>
               Array.match(projects, {
-                onEmpty: () =>
-                  Empty(h).children("There are no projects yet. Add one."),
+                onEmpty: () => Empty(h).children("There are no projects yet."),
                 onNonEmpty: (listed) =>
-                  Listing(h, [
-                    "Project",
-                    "Checkout",
-                    "Views",
-                    "Data",
-                    "Analysed",
-                    "",
-                  ]).children(
-                    h.tbody(
-                      Array.map(listed, (project) =>
-                        ProjectRow(h, project, model.removing === project.name)
-                      )
+                  LinkList.LinkList(h).children(
+                    Array.map(listed, (project) =>
+                      LinkList.Item(h, {
+                        aside: Analysed(h, project),
+                        detail: project.root,
+                        href: AppRoute.Project.href({
+                          params: { project: project.name },
+                        }),
+                        key: project.name,
+                        title: project.name,
+                      })
                     )
                   ),
               }),
-              AddForm(h, model),
-            ],
           })
         ),
       ],
@@ -253,10 +193,8 @@ export const ProjectsIndexNoDeps = Html.component({
 
 export const ProjectsIndex = ProjectsIndexNoDeps.pipe(
   Component.provide(
-    Layer.mergeAll(
-      ListProjects.layer,
-      AddProject.layer,
-      RemoveProject.layer
-    ).pipe(Layer.provide(serviceActions))
+    Layer.mergeAll(ListProjects.layer, AddProject.layer).pipe(
+      Layer.provide(serviceActions)
+    )
   )
 );

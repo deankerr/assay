@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { Route } from "effect/ui";
+import { Route, Router } from "effect/ui";
 
 // The addresses follow what the app shows: projects, one project with its
 // views and data, and one view of a project. A view's address ends in the id
@@ -14,3 +14,6 @@ export const AppRoute = Route.union({
     params: { project: Schema.String, view: Schema.String },
   }),
 });
+
+// The same addresses, for a page that goes to another once something is done.
+export const AppNavigation = Router.navigable(AppRoute);

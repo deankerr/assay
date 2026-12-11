@@ -6,12 +6,14 @@ import * as stylex from "@stylexjs/stylex";
 
 export const color = stylex.defineConsts({
   accent: "var(--color-accent)",
+  border: "var(--color-border)",
   borderStrong: "var(--color-border-strong)",
   danger: "var(--color-status-danger)",
   foreground: "var(--color-foreground)",
   muted: "var(--color-muted)",
   mutedForeground: "var(--color-muted-foreground)",
   surface: "var(--color-surface)",
+  warning: "var(--color-status-warning)",
 });
 
 export const space = stylex.defineConsts({
@@ -19,6 +21,7 @@ export const space = stylex.defineConsts({
   s2: "var(--space-2)",
   s3: "var(--space-3)",
   s4: "var(--space-4)",
+  s6: "var(--space-6)",
 });
 
 export const size = stylex.defineConsts({
@@ -42,9 +45,12 @@ export const radius = stylex.defineConsts({
 export const type = stylex.defineConsts({
   leadingNormal: "var(--leading-normal)",
   leadingTight: "var(--leading-tight)",
+  mono: "var(--font-mono)",
   sans: "var(--font-sans)",
   textMd: "var(--text-md)",
   textSm: "var(--text-sm)",
+  textXs: "var(--text-xs)",
+  weightMedium: "var(--weight-medium)",
   weightStrong: "var(--weight-strong)",
 });
 

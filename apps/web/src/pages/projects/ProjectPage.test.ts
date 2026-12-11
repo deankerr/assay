@@ -1,13 +1,15 @@
-import { describe, it } from "@effect/vitest";
+import { assert, describe, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
-import { Component } from "effect/ui";
+import { Component, Router } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
 import { AnalyzeProject } from "../../commands/AnalyzeProject.ts";
 import { DeleteRevisions } from "../../commands/DeleteRevisions.ts";
+import { RemoveProject } from "../../commands/RemoveProject.ts";
 import * as fixtures from "../../internal/service.fixture.ts";
 import { ListProjects } from "../../queries/ListProjects.ts";
+import { AppRoute } from "../../routes.ts";
 import { ProjectPageNoDeps } from "./ProjectPage.ts";
 
 const ProjectPageTest = ProjectPageNoDeps.pipe(
@@ -15,13 +17,23 @@ const ProjectPageTest = ProjectPageNoDeps.pipe(
     Layer.mergeAll(
       ListProjects.layer,
       AnalyzeProject.layer,
-      DeleteRevisions.layer
+      DeleteRevisions.layer,
+      RemoveProject.layer
     )
   )
 );
 
 // The page over what the service holds, which analysing and deleting change.
-const stored = fixtures.served.pipe(Layer.provideMerge(TestHost.layer()));
+// It is at the address of `shop`, with the history of where it has gone since.
+const history = () => Router.memoryHistory("/projects/shop");
+
+const over = (visited: ReturnType<typeof history>) =>
+  Layer.mergeAll(
+    fixtures.served,
+    Router.memory({ history: visited, routes: AppRoute })
+  ).pipe(Layer.provideMerge(TestHost.layer()));
+
+const stored = over(history());
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const nothingStored = Locator.text("Nothing is stored for this project yet.");
@@ -190,4 +202,38 @@ describe("ProjectPage", () => {
         .toHaveText(/The service has no project "nope"/u);
     }).pipe(Effect.provide(stored))
   );
+
+  it.effect("says where the project's checkout is", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ProjectPageTest, { project: "shop" });
+
+      yield* play.expect(Locator.text("/work/shop")).toExist();
+    }).pipe(Effect.provide(stored))
+  );
+
+  it.effect("removes the project only once that is confirmed", () => {
+    const visited = history();
+
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ProjectPageTest, { project: "shop" });
+      const dialog = HtmlLocator.role("alertdialog", { name: "Remove shop?" });
+
+      const answer = (name: string) =>
+        Locator.inside(dialog, HtmlLocator.role("button", { name }));
+
+      yield* play.expect(dialog).toBeAbsent();
+      yield* play.click(button("Remove project"));
+      yield* play.click(answer("Cancel"));
+      yield* play.expect(dialog).toBeAbsent();
+      assert.deepStrictEqual(visited.entries(), ["/projects/shop"]);
+
+      yield* play.click(button("Remove project"));
+      yield* play.click(answer("Remove"));
+
+      yield* play
+        .expect(HtmlLocator.role("alert"))
+        .toHaveText(/The service has no project "shop"/u);
+      assert.deepStrictEqual(visited.entries(), ["/projects/shop", "/"]);
+    }).pipe(Effect.provide(over(visited)));
+  });
 });

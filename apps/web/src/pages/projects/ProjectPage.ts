@@ -7,7 +7,9 @@ import { Html } from "effect/ui/html";
 
 import { AnalyzeProject } from "../../commands/AnalyzeProject.ts";
 import { DeleteRevisions } from "../../commands/DeleteRevisions.ts";
+import { RemoveProject } from "../../commands/RemoveProject.ts";
 import { Button } from "../../components/Button.ts";
+import { ConfirmDialog } from "../../components/ConfirmDialog.ts";
 import { instant, plural } from "../../components/format.ts";
 import { Listing } from "../../components/Listing.ts";
 import {
@@ -23,7 +25,7 @@ import { Section } from "../../components/Section.ts";
 import * as Trail from "../../components/Trail.ts";
 import { serviceActions } from "../../internal/service.ts";
 import { ListProjects } from "../../queries/ListProjects.ts";
-import { AppRoute } from "../../routes.ts";
+import { AppNavigation, AppRoute } from "../../routes.ts";
 import * as ViewKind from "../../views/ViewKind.ts";
 import * as Views from "../../views/Views.ts";
 
@@ -41,6 +43,12 @@ const ProjectPageMessage = UiSchema.TaggedEnum({
   ClickedDelete: { revisions: Schema.Array(Schema.String) },
   FailedAnalyze: { reason: Schema.String },
   FailedDelete: { reason: Schema.String },
+  FailedRemove: { reason: Schema.String },
+  // Asked to remove the project, which is done once it is confirmed.
+  RemoveAsked: {},
+  RemoveCancelled: {},
+  RemoveConfirmed: {},
+  SucceededRemove: {},
   SucceededAnalyze: { report: ProjectActions.RunReport },
   SucceededDelete: { revisions: Schema.Int },
 });
@@ -53,6 +61,9 @@ const Outcome = Schema.Union([
   Schema.TaggedStruct("Deleted", { revisions: Schema.Int }),
   Schema.TaggedStruct("Failed", { reason: Schema.String }),
 ]);
+
+// The removal that is being confirmed, and why it last failed.
+const Removing = Schema.Struct({ failed: Schema.NullOr(Schema.String) });
 
 const ViewRow = (h: Html.H<Message>, project: Project, kind: Kind) => {
   const missing = Result.match(ViewKind.available(kind, project.results), {
@@ -217,15 +228,40 @@ const Data = (
     })
   );
 
+// Where the project is read from, and the way to have the service forget it.
+const Checkout = (
+  h: Html.H<Message>,
+  project: Project,
+  removing: typeof Removing.Type | null
+) =>
+  Section(h, "Checkout", [
+    ConfirmDialog(h, {
+      ask: { label: "Remove project" },
+      confirm: "Remove",
+      description: `This removes ${project.name} from the service and deletes everything stored for it. Its checkout is not touched.`,
+      failure: removing?.failed ?? undefined,
+      key: "remove",
+      onClose: ProjectPageMessage.RemoveCancelled(),
+      onConfirm: ProjectPageMessage.RemoveConfirmed(),
+      onOpen: ProjectPageMessage.RemoveAsked(),
+      open: removing !== null,
+      pending: h.isRunning(RemoveProject),
+      title: `Remove ${project.name}?`,
+    }),
+  ]).children(h.p.class("checkout-path").children(project.root));
+
 export const ProjectPageNoDeps = Html.component({
   message: ProjectPageMessage,
-  model: Schema.Struct({ outcome: Schema.NullOr(Outcome) }),
+  model: Schema.Struct({
+    outcome: Schema.NullOr(Outcome),
+    removing: Schema.NullOr(Removing),
+  }),
   name: "ProjectPage",
   props: Schema.Struct({ project: Schema.String }),
   queries: { projects: { args: () => ({}), query: ListProjects } },
 }).make({
   head: ({ props }) => [Head.title(props.project)],
-  init: () => ({ outcome: null }),
+  init: () => ({ outcome: null, removing: null }),
   update: {
     ClickedAnalyze: ($) =>
       $.evolve({ outcome: () => null }).run(
@@ -265,10 +301,29 @@ export const ProjectPageNoDeps = Html.component({
       $.evolve({ outcome: () => ({ _tag: "Failed" as const, reason }) }),
     FailedDelete: ($, { reason }) =>
       $.evolve({ outcome: () => ({ _tag: "Failed" as const, reason }) }),
+    FailedRemove: ($, { reason }) =>
+      $.evolve({ removing: () => ({ failed: reason }) }),
+    RemoveAsked: ($) => $.evolve({ removing: () => ({ failed: null }) }),
+    RemoveCancelled: ($) => $.evolve({ removing: () => null }),
+    RemoveConfirmed: ($) =>
+      $.evolve({ removing: () => ({ failed: null }) }).run(
+        RemoveProject.make({ project: $.props.project }).pipe(
+          Command.match({
+            onFailure: ({ message }) =>
+              ProjectPageMessage.FailedRemove({
+                reason: unreachable(message),
+              }),
+            onSuccess: () => ProjectPageMessage.SucceededRemove(),
+          })
+        )
+      ),
     SucceededAnalyze: ($, { report }) =>
       $.evolve({ outcome: () => ({ _tag: "Analysed" as const, report }) }),
     SucceededDelete: ($, { revisions }) =>
       $.evolve({ outcome: () => ({ _tag: "Deleted" as const, revisions }) }),
+    // There is no page for a project that is gone.
+    SucceededRemove: ($) =>
+      $.run(AppNavigation.Projects.push().pipe(Command.asNoop)),
   },
   view: (h, model) => {
     const name = h.props.project;
@@ -285,6 +340,7 @@ export const ProjectPageNoDeps = Html.component({
               onSome: (project) => [
                 ViewList(h, project),
                 Data(h, project, model.outcome),
+                Checkout(h, project, model.removing),
               ],
             }
           ),
@@ -299,7 +355,8 @@ export const ProjectPage = ProjectPageNoDeps.pipe(
     Layer.mergeAll(
       ListProjects.layer,
       AnalyzeProject.layer,
-      DeleteRevisions.layer
+      DeleteRevisions.layer,
+      RemoveProject.layer
     ).pipe(Layer.provide(serviceActions))
   )
 );
