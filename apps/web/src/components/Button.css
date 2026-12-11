@@ -6,7 +6,6 @@
   color: var(--color-foreground);
   font: inherit;
   white-space: nowrap;
-  cursor: pointer;
 
   &:hover:not(:disabled) {
     background: var(--color-muted);

@@ -290,8 +290,7 @@ const cycleOf = (graph: Graph, path: string): ReadonlyArray<string> => {
   );
 };
 
-const hint =
-  "Point at a module to see what it imports and what imports it. Click it to keep it selected.";
+const hint = "Point at a module to see what it imports and what imports it.";
 
 // One line that always has the same height, so tracing a module moves
 // nothing else on the page.
@@ -330,15 +329,12 @@ const Details = (
               h.span
                 .attr("data-cyclic", "")
                 .children(`↻ in a cycle with ${Array.join(cycle, ", ")}`),
-            selected
-              ? h.button
-                  .class("graph-clear")
-                  .attrs({ title: "Escape", type: "button" })
-                  .on("click", ModuleDependenciesPageMessage.RequestedClear())
-                  .children("Clear selection")
-              : h.span
-                  .class("graph-hint", "graph-details-end")
-                  .children("Click to keep it selected"),
+            selected &&
+              h.button
+                .class("graph-clear")
+                .attr("type", "button")
+                .on("click", ModuleDependenciesPageMessage.RequestedClear())
+                .children("Clear selection"),
           ];
         },
       })
