@@ -10,6 +10,8 @@ export const AppRoute = Route.union({
     params: { project: Schema.String },
   }),
   Projects: Route.make("/"),
+  // The service itself: what it is, what it is doing and what it has logged.
+  Service: Route.make("/service"),
   View: Route.make("/projects/:project/views/:view", {
     params: { project: Schema.String, view: Schema.String },
   }),

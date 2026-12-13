@@ -10,12 +10,13 @@ import {
   Schema,
 } from "effect";
 import type { ByteSize } from "effect";
-import { HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
+import { HttpRouter, HttpServerResponse } from "effect/http";
 import { RpcServer } from "effect/rpc";
 
 import type * as Build from "./Build.ts";
 import * as Instance from "./Instance.ts";
 import * as ServiceControl from "./ServiceControl.ts";
+import * as ServiceControlHandlers from "./ServiceControlHandlers.ts";
 import { ServiceLog } from "./ServiceLog.ts";
 import { TaskBoard } from "./TaskBoard.ts";
 
@@ -47,11 +48,6 @@ export interface Options<E, R> {
 // The flag a service is told its predecessor's process by.
 export const replaceFlag = "--replace";
 
-interface Ending {
-  readonly how: "restart" | "stop";
-  readonly now: boolean;
-}
-
 // Runs one instance of a service until it is asked to stop: takes the home,
 // logs to it, serves the routes with the control actions beside them, and
 // ends in order. A restart starts the command again and hands over to it.
@@ -59,7 +55,7 @@ export const run = Effect.fn("ServiceHost.run")(function* <E, R>(
   options: Options<E, R>
 ) {
   const startedAt = yield* DateTime.now;
-  const asked = yield* Deferred.make<Ending>();
+  const asked = yield* Deferred.make<ServiceControlHandlers.Ending>();
   const stopping = yield* Ref.make(false);
 
   if (
@@ -69,7 +65,7 @@ export const run = Effect.fn("ServiceHost.run")(function* <E, R>(
     return yield* new NotReplaced({ pid: options.replace.value });
   }
 
-  const end = (ending: Ending) =>
+  const end = (ending: ServiceControlHandlers.Ending) =>
     Effect.gen(function* () {
       yield* Ref.set(stopping, true);
       yield* Effect.logInfo("asked to end").pipe(
@@ -78,30 +74,21 @@ export const run = Effect.fn("ServiceHost.run")(function* <E, R>(
       yield* Deferred.succeed(asked, ending);
     });
 
-  const control = ServiceControl.ServiceControl.toLayer(
-    Effect.gen(function* () {
-      const board = yield* TaskBoard;
-      const log = yield* ServiceLog;
-
-      return ServiceControl.ServiceControl.of({
-        FollowLog: () => log.follow,
-        ReadLog: ({ count }) => log.recent(count),
-        ReadStatus: Effect.fn("ServiceControl.ReadStatus")(function* () {
-          return {
-            build: options.build,
-            home: options.home,
-            installed: yield* options.installed,
-            pid: process.pid,
-            port: options.port,
-            startedAt,
-            stopping: yield* Ref.get(stopping),
-            tasks: yield* board.tasks,
-          };
-        }),
-        RestartService: ({ now }) => end({ how: "restart", now }),
-        StopService: ({ now }) => end({ how: "stop", now }),
-        WatchTasks: () => board.changes,
-      });
+  const host = Layer.succeed(
+    ServiceControlHandlers.Host,
+    ServiceControlHandlers.Host.of({
+      describe: Effect.gen(function* () {
+        return {
+          build: options.build,
+          home: options.home,
+          installed: yield* options.installed,
+          pid: process.pid,
+          port: options.port,
+          startedAt,
+          stopping: yield* Ref.get(stopping),
+        };
+      }),
+      end,
     })
   );
 
@@ -111,21 +98,16 @@ export const run = Effect.fn("ServiceHost.run")(function* <E, R>(
       path: ServiceControl.path,
       protocol: ServiceControl.protocol,
     }).pipe(
-      Layer.provide(control),
+      Layer.provide(ServiceControlHandlers.layer),
+      Layer.provide(host),
       Layer.provide(ServiceControl.serialization)
     ),
-    // Asked every few seconds by every open page, so it is left out of the
-    // log.
     HttpRouter.add(
       "GET",
       ServiceControl.buildPath,
-      HttpMiddleware.withLoggerDisabled(
-        Effect.succeed(
-          HttpServerResponse.text(options.build.id, {
-            headers: { "cache-control": "no-store" },
-          })
-        )
-      )
+      HttpServerResponse.text(options.build.id, {
+        headers: { "cache-control": "no-store" },
+      })
     ),
     options.routes
   );
@@ -140,9 +122,14 @@ export const run = Effect.fn("ServiceHost.run")(function* <E, R>(
 
     const context = yield* Layer.build(
       Layer.provideMerge(
-        HttpRouter.serve(routes).pipe(
+        // A line for each request would say only its path, which for every
+        // action is the same. The handlers log what they do.
+        HttpRouter.serve(routes, { disableLogger: true }).pipe(
           Layer.provide(
             BunHttpServer.layer({
+              // The tasks have ended by now. What is still open is pages
+              // following the tasks and the log, which would never end.
+              gracefulShutdownTimeout: "1 second",
               hostname: options.hostname,
               port: options.port,
             })

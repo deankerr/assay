@@ -36,3 +36,21 @@ Bun monorepo: entry points in `apps/*`, everything they compose in `packages/*`,
 - Commits run `fix` on staged files; pushes run `check`, `knip` and the tests.
 - A `describe` title that equals an imported namespace's name is rewritten by `fix` to pass the namespace itself, which Vitest rejects. Title it by what is tested, such as `"InventoryAnalysis.run"`.
 - `unicorn/no-array-sort` and `unicorn/no-array-reduce` fire on Effect's `Array.sort` and `Array.reduce` inside `pipe`. Call them data-first.
+
+## The running service
+
+The service runs in the background as an instance, and agents and people share the same ones. `scripts/instances.ts` lists them, and [ARCHITECTURE.md](ARCHITECTURE.md) says how they work.
+
+| Command | Does |
+| --- | --- |
+| `bun run status` | What each instance is doing, and which build it runs |
+| `bun run dev` | Starts or restarts `dev` (port 4401) from the source as it is |
+| `bun run deploy` | Checks, builds, runs the build once on its own, installs it and restarts `main` (port 4400) |
+| `bun run start`, `stop`, `restart` `[instance]` | `main` when none is named. Stopping waits for running tasks unless `--now` |
+| `bun run logs [instance] [-n 40] [-f]` | The instance's log. The files are in `var/<instance>/logs` |
+| `bun run copy-data` | Replaces `dev`'s data with a copy of `main`'s |
+
+- Try a change on `dev`. `main` is the one in use, and changes only by a deploy.
+- A service keeps the code it started with, so restart `dev` after a change. An open page loads again by itself once the service that answers it is another build.
+- A service that fails to start says why in `var/<instance>/logs/output.log`.
+- Never start the server entry by hand on an instance's port or home.

@@ -1,5 +1,6 @@
 import * as DomainRevision from "@module-viewer/domain/Revision";
 import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
+import * as Task from "@module-viewer/service-control/Task";
 import * as stylex from "@stylexjs/stylex";
 import { Array, DateTime, Layer, Match, Option, Result, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -8,6 +9,7 @@ import { Html } from "effect/ui/html";
 
 import { AnalyzeProject } from "../../commands/AnalyzeProject.ts";
 import { DeleteRevisions } from "../../commands/DeleteRevisions.ts";
+import { RefreshStored } from "../../commands/RefreshStored.ts";
 import { RemoveProject } from "../../commands/RemoveProject.ts";
 import { Button } from "../../components/Button.ts";
 import { ConfirmDialog } from "../../components/ConfirmDialog.ts";
@@ -20,12 +22,13 @@ import { Section } from "../../components/Section.ts";
 import { sx } from "../../components/sx.ts";
 import * as Table from "../../components/Table.ts";
 import { color, space } from "../../components/tokens.stylex.ts";
-import { serviceActions } from "../../internal/service.ts";
+import { serviceActions, serviceControl } from "../../internal/service.ts";
 import { Failure, UnknownProject } from "../../parts/Failure.ts";
 import { PageFrame } from "../../parts/PageFrame.ts";
 import { Revision } from "../../parts/Revision.ts";
 import * as Trail from "../../parts/Trail.ts";
 import { ListProjects } from "../../queries/ListProjects.ts";
+import { WatchTasks } from "../../queries/WatchTasks.ts";
 import { AppNavigation, AppRoute } from "../../routes.ts";
 import * as ViewKind from "../../views/ViewKind.ts";
 import * as Views from "../../views/Views.ts";
@@ -44,6 +47,8 @@ type Kind = (typeof Views.kinds)[number];
 
 const ProjectPageMessage = UiSchema.TaggedEnum({
   ClickedAnalyze: {},
+  // The service's tasks changed, so what is stored may have.
+  TasksChanged: {},
   // Every revision in the list, or the one whose row was clicked.
   ClickedDelete: { revisions: Schema.Array(Schema.String) },
   FailedAnalyze: { reason: Schema.String },
@@ -185,9 +190,11 @@ const describe = (outcome: typeof Outcome.Type): string =>
 const Data = (
   h: Html.H<Message>,
   project: Project,
-  outcome: typeof Outcome.Type | null
+  outcome: typeof Outcome.Type | null,
+  // The service is analysing the project, whoever asked.
+  busy: boolean
 ) => {
-  const analysing = h.isRunning(AnalyzeProject);
+  const analysing = h.isRunning(AnalyzeProject) || busy;
   const stored = storedRevisions(project);
 
   return Section(h, "Data", [
@@ -259,7 +266,14 @@ export const ProjectPageNoDeps = Html.component({
   }),
   name: "ProjectPage",
   props: Schema.Struct({ project: Schema.String }),
-  queries: { projects: { args: () => ({}), query: ListProjects } },
+  queries: {
+    projects: { args: () => ({}), query: ListProjects },
+    tasks: {
+      args: () => ({}),
+      onChange: () => ProjectPageMessage.TasksChanged(),
+      query: WatchTasks,
+    },
+  },
 }).make({
   head: ({ props }) => [Head.title(props.project)],
   init: () => ({ outcome: null, removing: null }),
@@ -322,6 +336,7 @@ export const ProjectPageNoDeps = Html.component({
       $.evolve({ outcome: () => ({ _tag: "Analysed" as const, report }) }),
     SucceededDelete: ($, { revisions }) =>
       $.evolve({ outcome: () => ({ _tag: "Deleted" as const, revisions }) }),
+    TasksChanged: ($) => $.run(RefreshStored.make({}).pipe(Command.asNoop)),
     // There is no page for a project that is gone.
     SucceededRemove: ($) =>
       $.run(AppNavigation.Projects.push().pipe(Command.asNoop)),
@@ -340,7 +355,18 @@ export const ProjectPageNoDeps = Html.component({
               onNone: () => [UnknownProject(h, name)],
               onSome: (project) => [
                 ViewList(h, project),
-                Data(h, project, model.outcome),
+                Data(
+                  h,
+                  project,
+                  model.outcome,
+                  Array.some(
+                    AsyncResult.getOrElse(h.queries.tasks, () => []),
+                    (task) =>
+                      Task.isRunning(task) &&
+                      task.kind === "analysis" &&
+                      task.subject === project.name
+                  )
+                ),
                 Checkout(h, project, model.removing),
               ],
             }
@@ -357,7 +383,9 @@ export const ProjectPage = ProjectPageNoDeps.pipe(
       ListProjects.layer,
       AnalyzeProject.layer,
       DeleteRevisions.layer,
-      RemoveProject.layer
-    ).pipe(Layer.provide(serviceActions))
+      RemoveProject.layer,
+      RefreshStored.layer,
+      WatchTasks.layer
+    ).pipe(Layer.provide([serviceActions, serviceControl]))
   )
 );

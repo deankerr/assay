@@ -7,6 +7,7 @@ import { Problem } from "./components/Notice.ts";
 import { sx } from "./components/sx.ts";
 import { ProjectPage } from "./pages/projects/ProjectPage.ts";
 import { ProjectsIndex } from "./pages/ProjectsIndex.ts";
+import { ServicePage } from "./pages/ServicePage.ts";
 import { PageFrame } from "./parts/PageFrame.ts";
 import * as Trail from "./parts/Trail.ts";
 import { AppRoute } from "./routes.ts";
@@ -77,6 +78,7 @@ export const App = Html.component({
           }),
         Projects: (route) =>
           ProjectsIndex(h, { key: AppRoute.printPath(route) }),
+        Service: (route) => ServicePage(h, { key: AppRoute.printPath(route) }),
         View: (route) =>
           Option.match(Views.find(route.params.view), {
             onNone: () => NotFound(h),

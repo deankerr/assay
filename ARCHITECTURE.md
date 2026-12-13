@@ -16,13 +16,14 @@ Everything that can be done with the projects is a short list of actions: list t
    apps/web ────┐                    ┌─► ProjectCatalog    (the projects there are)
    apps/cli ────┼─► ProjectActions ──┼─► AnalysisPipeline  (reads a checkout, writes results)
    (later: MCP)─┘   (apps/server     │          │
-                     performs them)  └─► DataStore ◄───────┘
-                                         (files)
+        │            performs them)  └─► DataStore ◄───────┘
+        │                                (files)
+   scripts ─────┴─► ServiceControl ────► the service itself (status, tasks, log, stop, restart)
 ```
 
 ```
 apps/                  entry points, and nothing imports one
-  server/              the service: performs the actions, and serves the web app
+  server/              the service: performs the actions, and serves the web app. Two entries: from source, and as a build
   cli/                 a client on the command line: `analyze` and `project`
   web/                 the browser app, a client
     views/             none to many: one module per view
@@ -35,6 +36,10 @@ packages/
   analysis-pipeline/   reads a checkout and writes results: the reader and every analysis are its internals
   data-store/          where results are kept
   project-catalog/     the projects there are
+  service-control/     running a service: its instance, log, tasks and control actions. Knows nothing of projects
+
+scripts/               starting, stopping, building and deploying the instances that `instances.ts` lists
+var/                   one home per instance: its data, its logs, and for `main` the deployed build (not in git)
 ```
 
 - **Terms** (`domain`) depend on `effect` alone.
@@ -160,9 +165,29 @@ The actions as an Effect RPC group, what the service does for each, and the one 
 - Adding an analysis or a view changes no action.
 - The group carries its own mount point: the path, HTTP as the protocol, and the serialization, so the service and every client agree.
 - A client that cannot reach the service fails with Effect's `RpcClientError`, and each client says so in its own words.
-- A service keeps the code it started with. A client built from newer code can ask for an action the running service does not have, and the answer is a defect, not an error a client reads. `bun run dev` restarts the service when its code changes, which keeps the two in step while working on it.
+- A service keeps the code it started with. A client built from newer code can ask for an action the running service does not have, and the answer is a defect, not an error a client reads. A page loads again by itself when the service is another build (see ServiceControl), and the command line is run from the source, so it is in step with `dev` after a restart and with `main` after a deploy.
+- `AnalyzeProject` runs as a task on the service's `TaskBoard`: every client sees it, it carries on when whoever asked goes away, and the service waits for it before it stops.
 - **Next:** progress streamed while the AnalysisPipeline works, and receipts.
 - **Later:** an MCP server (`effect/ai`'s `McpServer`) as one more client, or as a second way into the same handlers.
+
+## ServiceControl
+
+Everything about running a service that is not what the service is for, in one package that knows nothing of projects, so that another tool could use it as it is. It follows the pattern of `ProjectActions`: one file a client imports, one the service imports.
+
+- **An instance** is one running service: a home directory it alone writes to, and a port. `scripts/instances.ts` lists the instances, and nothing else starts a service. The entry always takes `--home` and `--port`, so leaving them out never starts a second one.
+  - `main` runs the deployed build on port 4400. `dev` runs from source on 4401. `smoke` is a deploy's trial run of a new build.
+  - A home holds `data/`, `logs/` and `instance.json`, the record of the process that has it. The record only says where to find a service that does not answer. Whether one is running is asked of its port, and a second process is refused the home while the first is alive.
+- **In the background.** `Instance.launch` starts the service detached, so it belongs to no terminal and anyone can stop or restart it. What it prints outside its log goes to `logs/output.log`.
+- **`ServiceHost.run`** is the whole of a service's life: it takes the home, logs to it, serves the app's routes with the control actions beside them, and ends in order when asked. A restart starts the same command again and the new process waits for the old one to be gone.
+- **`ServiceControl`** is the actions, as an RPC group at `/control`: `ReadStatus`, `StopService`, `RestartService`, `WatchTasks`, `ReadLog` and `FollowLog`. The scripts and the web app's Service page are both its clients.
+- **`TaskBoard`** is the work the service does in the background. `run` makes work a task and waits for it. The task is listed while it runs and for a while after, with what it came to. Stopping closes the board: no more work is taken, and the service ends once what is running has, unless it is told `now`. Nothing is kept across a restart, and there is no queue: what needs doing can be worked out again from the checkouts and the store.
+- **`ServiceLog`** writes every log line as JSON to `logs/service.log`, which is set aside once it reaches 5 MiB, with five full files kept. The files can be read at any time, and `ReadLog` and `FollowLog` serve them to clients.
+- **A build** is the service as one file for Bun, with the web app's files, the packages that cannot be bundled (`oxc-parser`) and `build.json` beside it. Its id is when it was built (UTC) and its commit, and is written into both the service and the page.
+  - `bun run deploy` checks, builds into `dist/`, starts the build as `smoke` and has it analyse this repository, puts it in `var/main/build`, and restarts `main`. A deploy that fails before the last step leaves `main` as it was.
+  - The service says which build it runs and which is deployed, so a build that is waiting for a restart shows.
+- **A page stays the build the service is.** The page names its build in a `<meta>`, and `GET /build` answers with the service's. `FreshPage` in the web app asks every few seconds and loads the page again when they differ, once per build. Nothing else in the app knows of it. The app takes no input that a reload would lose.
+- **More than one interface.** `ProjectActions` and `ServiceControl` are each a list of actions with Schemas, served as RPC. The command line and the scripts word the same actions as commands. Another interface, such as MCP tools or an HTTP API, would be a third wording of the same lists over the same handlers, written by hand in the same order and with the same names.
+- **Not yet:** the service listens on every address with no login, and now it can be stopped from a page. Binding it to the Tailscale address is the likely next step.
 
 ## WebApp
 
@@ -172,6 +197,8 @@ An `effect/ui` app using the kit's unstyled, accessible components, served by an
   - `/` lists the projects, each a link to its page, and adds one in a dialog.
   - `/projects/:project` lists a project's views and its stored data by revision. It has the actions on a project: analyse it, delete a revision or all of them, and remove it.
   - `/projects/:project/views/:view` is one view of a project. An id that is no view's is a page not found.
+  - `/service` is the service itself: its build, its tasks, its log as it is written, and the buttons that stop and restart it. Every page links to it from the bar.
+- A page that shows what is stored follows the service's tasks (`WatchTasks`), and asks again for what is stored whenever they change. So an analysis that anyone starts shows on a project's page while it runs and when it ends.
 - Every page draws itself in a `PageFrame`: a bar with a breadcrumb `Trail` from the projects down to the page, and below it the only part that scrolls. Each crumb above the page is a link, and the page itself is the heading. A view's page (`ViewFrame`) adds the revision and a summary to the bar, and what steers the view in a row of its own below the bar, which stays in place too.
 - A list of things that each have a page is a `LinkList`, and says so with a `Notice` when it is empty.
 - Styles are written in TypeScript with StyleX, beside what they style, from the tokens of `ThemeTokens.css`. `components/` holds the parts that know nothing about projects, and `parts/` the ones that do.
@@ -182,7 +209,7 @@ An `effect/ui` app using the kit's unstyled, accessible components, served by an
 - Text on one line is one size of one font, unless it is inside something with an edge of its own such as a tag. Rows are told apart by weight, indent, colour and rules, and never by size.
 - Nothing has a `title` attribute, so nothing pops up under the pointer. What a short form leaves out, such as the rest of a revision, is in a `data-` attribute.
 - **Next:** switching between the siblings of a crumb (another project, view or revision) without going up a level, and a page for one stored result.
-- `WebAssets` bundles the browser entry with Bun's bundler when the service starts, and serves it. There is no Vite and no server rendering yet. `effect/ui` also has a Vite plugin (`HtmlServerVite`) for server rendering and hot reloading, if that is wanted later.
+- `WebBundle` bundles the browser entry with Bun's bundler, and `WebAssets` serves the files. The service run from source bundles when it starts. A build carries the files `WebBundle` wrote when it was made. There is no Vite and no server rendering yet. `effect/ui` also has a Vite plugin (`HtmlServerVite`) for server rendering and hot reloading, if that is wanted later.
 - **Next:** the shell: a tree of packages, modules and symbols, a command palette, resizable panes.
 - Third-party widgets attach through `Mount` or as custom elements, so a visualization library needs a core that works without a framework, not a React wrapper. Candidates, chosen per view:
   - **Graphs:** our own SVG over a layout from Effect's `Graph` or ELK, Cytoscape.js, or sigma.js for very large graphs.

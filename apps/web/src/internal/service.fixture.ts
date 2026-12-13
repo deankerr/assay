@@ -5,8 +5,10 @@ import * as ProjectCatalog from "@module-viewer/project-catalog";
 import * as ImportGraph from "@module-viewer/results/ImportGraph";
 import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
+import * as ServiceControlHandlers from "@module-viewer/service-control/ServiceControlHandlers";
+import { ServiceLog } from "@module-viewer/service-control/ServiceLog";
 import { TaskBoard } from "@module-viewer/service-control/TaskBoard";
-import { Array, Effect, Layer, Option } from "effect";
+import { Array, DateTime, Effect, Layer, Option } from "effect";
 import { TestClock } from "effect/testing";
 
 // The service as the app's tests have it: the real actions, called in the
@@ -240,14 +242,63 @@ const pipeline = Layer.effect(
   })
 );
 
+// What the service says of itself: a build from a commit, with a newer one
+// deployed since it started.
+export const build = {
+  builtAt: DateTime.makeUnsafe("2026-01-02T03:04:05Z"),
+  commit: "abc1234",
+  id: "20260102-030405-abc1234",
+  uncommitted: false,
+};
+
+export const deployed = {
+  ...build,
+  builtAt: DateTime.makeUnsafe("2026-01-03T03:04:05Z"),
+  id: "20260103-030405-def5678",
+};
+
+const logged = [
+  {
+    annotations: { project: "shop" },
+    cause: null,
+    level: "INFO",
+    message: "result stored",
+    timestamp: DateTime.makeUnsafe("2026-01-02T03:05:06Z"),
+  },
+];
+
+// A host that takes being asked to end and carries on.
+const host = Layer.succeed(
+  ServiceControlHandlers.Host,
+  ServiceControlHandlers.Host.of({
+    describe: Effect.succeed({
+      build,
+      home: "/srv/module-viewer/var/main",
+      installed: Option.some(deployed),
+      pid: 4242,
+      port: 4400,
+      startedAt: DateTime.makeUnsafe("2026-01-02T03:05:00Z"),
+      stopping: false,
+    }),
+    end: () => Effect.void,
+  })
+);
+
+// Both of the service's interfaces, over one board of tasks.
 const service = (projects: ReadonlyArray<string>) =>
-  ProjectActionsHandlers.layerClient.pipe(
-    Layer.provide(ProjectActionsHandlers.layer),
-    Layer.provide(TaskBoard.layer),
-    Layer.provide(pipeline),
-    Layer.provide(seeded),
-    Layer.provide(catalog(projects))
-  );
+  Layer.mergeAll(
+    ProjectActionsHandlers.layerClient.pipe(
+      Layer.provide(ProjectActionsHandlers.layer),
+      Layer.provide(pipeline),
+      Layer.provide(seeded),
+      Layer.provide(catalog(projects))
+    ),
+    ServiceControlHandlers.layerClient.pipe(
+      Layer.provide(ServiceControlHandlers.layer),
+      Layer.provide(ServiceLog.layerMemory(logged)),
+      Layer.provide(host)
+    )
+  ).pipe(Layer.provide(TaskBoard.layer));
 
 // A service with `shop`, `docs` and `blog`, the last of which has
 // not been analysed.

@@ -95,6 +95,16 @@ export class ServiceLog extends Context.Service<
     readonly recent: (count: number) => Effect.Effect<ReadonlyArray<Entry>>;
   }
 >()("@module-viewer/service-control/ServiceLog") {
+  // A log that holds the entries it is given and is never written to.
+  static readonly layerMemory = (entries: ReadonlyArray<Entry>) =>
+    Layer.succeed(
+      ServiceLog,
+      ServiceLog.of({
+        follow: Stream.never,
+        recent: (count) => Effect.succeed(Array.takeRight(entries, count)),
+      })
+    );
+
   static readonly layerFiles = (options: Options) =>
     Layer.unwrap(
       Effect.gen(function* () {

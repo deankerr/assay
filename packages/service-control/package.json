@@ -7,13 +7,21 @@
     "./Instance": "./src/Instance.ts",
     "./LogEntry": "./src/LogEntry.ts",
     "./ServiceControl": "./src/ServiceControl.ts",
+    "./ServiceControlHandlers": "./src/ServiceControlHandlers.ts",
     "./ServiceHost": "./src/ServiceHost.ts",
     "./ServiceLog": "./src/ServiceLog.ts",
     "./Task": "./src/Task.ts",
     "./TaskBoard": "./src/TaskBoard.ts"
   },
+  "scripts": {
+    "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""
+  },
   "dependencies": {
     "@effect/platform-bun": "catalog:",
     "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "vitest": "catalog:"
   }
 }

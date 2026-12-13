@@ -52,6 +52,11 @@ export const projects: Trail = [
   { href: AppRoute.Projects.href(), label: appName },
 ];
 
+export const service: Trail = [
+  ...projects,
+  { href: AppRoute.Service.href(), label: "Service" },
+];
+
 export const project = (name: string): Trail => [
   ...projects,
   {

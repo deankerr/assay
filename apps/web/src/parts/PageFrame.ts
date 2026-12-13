@@ -3,7 +3,8 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { sx } from "../components/sx.ts";
-import { color, line, size, space } from "../components/tokens.stylex.ts";
+import { color, line, size, space, type } from "../components/tokens.stylex.ts";
+import { AppRoute } from "../routes.ts";
 import * as Trail from "./Trail.ts";
 
 const styles = stylex.create({
@@ -43,6 +44,13 @@ const styles = stylex.create({
     scrollbarGutter: "stable both-edges",
   },
   root: { blockSize: "100%", display: "flex", flexDirection: "column" },
+  // The way to the service's own page, at the far end of the bar.
+  service: {
+    color: { default: color.mutedForeground, ":hover": color.foreground },
+    fontSize: type.textSm,
+    marginInlineStart: "auto",
+    textDecorationLine: "none",
+  },
   // What a page is steered with, which stays in place below the bar. It is
   // as wide as what it steers, so its ends are above the ends of the
   // content.
@@ -87,7 +95,14 @@ export const PageFrame = <
     .children(
       h.header
         .class(sx(styles.bar))
-        .children(Trail.Breadcrumbs(h, options.trail), options.status),
+        .children(
+          Trail.Breadcrumbs(h, options.trail),
+          options.status,
+          h.a
+            .class(sx(styles.service))
+            .attr("href", AppRoute.Service.href())
+            .children("Service")
+        ),
       options.tools !== undefined &&
         h.div
           .class(sx(styles.tools, options.wide === true && styles.toolsWide))

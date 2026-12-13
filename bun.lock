@@ -36,6 +36,7 @@
       "name": "@module-viewer/server",
       "bin": {
         "module-viewer-server": "./src/main.ts",
+        "module-viewer-server-deployed": "./src/deployed.ts",
       },
       "dependencies": {
         "@effect/platform-bun": "catalog:",
@@ -143,6 +144,10 @@
       "dependencies": {
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:",
+        "vitest": "catalog:",
       },
     },
     "scripts": {

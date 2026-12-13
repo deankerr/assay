@@ -6,9 +6,11 @@ import { Locator, TestHost } from "effect/ui/testing";
 
 import { AnalyzeProject } from "../../commands/AnalyzeProject.ts";
 import { DeleteRevisions } from "../../commands/DeleteRevisions.ts";
+import { RefreshStored } from "../../commands/RefreshStored.ts";
 import { RemoveProject } from "../../commands/RemoveProject.ts";
 import * as fixtures from "../../internal/service.fixture.ts";
 import { ListProjects } from "../../queries/ListProjects.ts";
+import { WatchTasks } from "../../queries/WatchTasks.ts";
 import { AppRoute } from "../../routes.ts";
 import { ProjectPageNoDeps } from "./ProjectPage.ts";
 
@@ -18,7 +20,9 @@ const ProjectPageTest = ProjectPageNoDeps.pipe(
       ListProjects.layer,
       AnalyzeProject.layer,
       DeleteRevisions.layer,
-      RemoveProject.layer
+      RemoveProject.layer,
+      RefreshStored.layer,
+      WatchTasks.layer
     )
   )
 );
