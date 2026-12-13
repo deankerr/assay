@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./WebAssets": "./src/WebAssets.ts"
+    "./WebAssets": "./src/WebAssets.ts",
+    "./WebBundle": "./src/WebBundle.ts"
   },
   "scripts": {
     "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""
@@ -12,6 +13,7 @@
     "@module-viewer/domain": "workspace:*",
     "@module-viewer/project-actions": "workspace:*",
     "@module-viewer/results": "workspace:*",
+    "@module-viewer/service-control": "workspace:*",
     "@stylexjs/stylex": "catalog:",
     "@stylexjs/unplugin": "catalog:",
     "effect": "catalog:",

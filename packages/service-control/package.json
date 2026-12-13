@@ -1,0 +1,19 @@
+{
+  "name": "@module-viewer/service-control",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./Build": "./src/Build.ts",
+    "./Instance": "./src/Instance.ts",
+    "./LogEntry": "./src/LogEntry.ts",
+    "./ServiceControl": "./src/ServiceControl.ts",
+    "./ServiceHost": "./src/ServiceHost.ts",
+    "./ServiceLog": "./src/ServiceLog.ts",
+    "./Task": "./src/Task.ts",
+    "./TaskBoard": "./src/TaskBoard.ts"
+  },
+  "dependencies": {
+    "@effect/platform-bun": "catalog:",
+    "effect": "catalog:"
+  }
+}

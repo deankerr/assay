@@ -4,6 +4,7 @@ import { Router } from "effect/ui";
 import { BrowserHost, BrowserRouter } from "effect/ui/html";
 
 import { App } from "./App.ts";
+import * as FreshPage from "./FreshPage.ts";
 import { rootId } from "./internal/shell.ts";
 import { AppRoute } from "./routes.ts";
 
@@ -23,3 +24,5 @@ const Main = Layer.suspend(() =>
 );
 
 Layer.launch(Main).pipe(Effect.runFork);
+
+Effect.runFork(FreshPage.watch);

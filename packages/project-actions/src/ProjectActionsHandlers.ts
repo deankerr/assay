@@ -2,7 +2,8 @@ import * as AnalysisPipeline from "@module-viewer/analysis-pipeline";
 import * as DataStore from "@module-viewer/data-store";
 import * as ResultKind from "@module-viewer/domain/ResultKind";
 import * as ProjectCatalog from "@module-viewer/project-catalog";
-import { Effect, Layer, Semaphore } from "effect";
+import { TaskBoard } from "@module-viewer/service-control/TaskBoard";
+import { Array, Effect, Layer, Semaphore } from "effect";
 import { RpcTest } from "effect/rpc";
 
 import * as ProjectActions from "./ProjectActions.ts";
@@ -15,6 +16,7 @@ export const layer = ProjectActions.ProjectActions.toLayer(
     const store = yield* DataStore.DataStore;
     const catalog = yield* ProjectCatalog.ProjectCatalog;
     const pipeline = yield* AnalysisPipeline.AnalysisPipeline;
+    const board = yield* TaskBoard;
 
     // One analysis of a project at a time: a second request waits, and then
     // finds stored what the first computed. Removing the project waits for
@@ -57,7 +59,7 @@ export const layer = ProjectActions.ProjectActions.toLayer(
         // takes none, and again in it, where a removal cannot be under way.
         yield* find(name);
 
-        return yield* turnOf(name)
+        const analysis = turnOf(name)
           .withPermit(Effect.flatMap(find(name), pipeline.run))
           .pipe(
             Effect.catchTags({
@@ -67,6 +69,39 @@ export const layer = ProjectActions.ProjectActions.toLayer(
                 ),
               DataStoreError: Effect.die,
             })
+          );
+
+        // A task, so that every client sees it, it carries on when whoever
+        // asked goes away, and the service waits for it before it stops.
+        return yield* board
+          .run(
+            {
+              failure: (error) =>
+                error._tag === "AnalysisFailed"
+                  ? error.reason
+                  : `No project "${error.project}".`,
+              kind: "analysis",
+              subject: name,
+              success: (report) => {
+                const computed = Array.filter(
+                  report.results,
+                  (result) => result.outcome === "computed"
+                ).length;
+
+                return `${computed} of ${report.results.length} computed at ${report.revision}`;
+              },
+            },
+            analysis
+          )
+          .pipe(
+            Effect.catchTag("TaskBoardClosed", () =>
+              Effect.fail(
+                new ProjectActions.AnalysisFailed({
+                  project: name,
+                  reason: "The service is stopping.",
+                })
+              )
+            )
           );
       }),
       DeleteRevision: Effect.fn("ProjectActions.DeleteRevision")((address) =>
@@ -116,7 +151,8 @@ export const layer = ProjectActions.ProjectActions.toLayer(
 
 // The handlers over the services a data directory holds: the projects and
 // what is stored for them, with the pipeline that analyses a checkout. This
-// is the one place the services are put together.
+// is the one place the services are put together. The board is the
+// service's own, which its host provides.
 export const layerFiles = (options: { readonly directory: string }) =>
   layer.pipe(
     Layer.provide(AnalysisPipeline.AnalysisPipeline.layer),

@@ -2,12 +2,17 @@
   "name": "@module-viewer/server",
   "private": true,
   "bin": {
-    "module-viewer-server": "./src/main.ts"
+    "module-viewer-server": "./src/main.ts",
+    "module-viewer-server-deployed": "./src/deployed.ts"
   },
   "type": "module",
+  "exports": {
+    "./BuildLayout": "./src/BuildLayout.ts"
+  },
   "dependencies": {
     "@effect/platform-bun": "catalog:",
     "@module-viewer/project-actions": "workspace:*",
+    "@module-viewer/service-control": "workspace:*",
     "@module-viewer/web": "workspace:*",
     "effect": "catalog:"
   }

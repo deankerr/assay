@@ -1,0 +1,13 @@
+{
+  "name": "@module-viewer/scripts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@effect/platform-bun": "catalog:",
+    "@module-viewer/project-actions": "workspace:*",
+    "@module-viewer/server": "workspace:*",
+    "@module-viewer/service-control": "workspace:*",
+    "@module-viewer/web": "workspace:*",
+    "effect": "catalog:"
+  }
+}

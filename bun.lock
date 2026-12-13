@@ -40,6 +40,7 @@
       "dependencies": {
         "@effect/platform-bun": "catalog:",
         "@module-viewer/project-actions": "workspace:*",
+        "@module-viewer/service-control": "workspace:*",
         "@module-viewer/web": "workspace:*",
         "effect": "catalog:",
       },
@@ -50,6 +51,7 @@
         "@module-viewer/domain": "workspace:*",
         "@module-viewer/project-actions": "workspace:*",
         "@module-viewer/results": "workspace:*",
+        "@module-viewer/service-control": "workspace:*",
         "@stylexjs/stylex": "catalog:",
         "@stylexjs/unplugin": "catalog:",
         "effect": "catalog:",
@@ -108,6 +110,7 @@
         "@module-viewer/data-store": "workspace:*",
         "@module-viewer/domain": "workspace:*",
         "@module-viewer/project-catalog": "workspace:*",
+        "@module-viewer/service-control": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -132,6 +135,24 @@
       "name": "@module-viewer/results",
       "dependencies": {
         "@module-viewer/domain": "workspace:*",
+        "effect": "catalog:",
+      },
+    },
+    "packages/service-control": {
+      "name": "@module-viewer/service-control",
+      "dependencies": {
+        "@effect/platform-bun": "catalog:",
+        "effect": "catalog:",
+      },
+    },
+    "scripts": {
+      "name": "@module-viewer/scripts",
+      "dependencies": {
+        "@effect/platform-bun": "catalog:",
+        "@module-viewer/project-actions": "workspace:*",
+        "@module-viewer/server": "workspace:*",
+        "@module-viewer/service-control": "workspace:*",
+        "@module-viewer/web": "workspace:*",
         "effect": "catalog:",
       },
     },
@@ -247,7 +268,11 @@
 
     "@module-viewer/results": ["@module-viewer/results@workspace:packages/results"],
 
+    "@module-viewer/scripts": ["@module-viewer/scripts@workspace:scripts"],
+
     "@module-viewer/server": ["@module-viewer/server@workspace:apps/server"],
+
+    "@module-viewer/service-control": ["@module-viewer/service-control@workspace:packages/service-control"],
 
     "@module-viewer/web": ["@module-viewer/web@workspace:apps/web"],
 

@@ -35,3 +35,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # analysis results
 data
+
+# instances: their data, logs and deployed build
+var

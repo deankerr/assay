@@ -40,7 +40,7 @@ const asking =
           new CliError.UserError({
             cause: error,
             userMessage: isUnanswered(error)
-              ? `No service answered at ${origin}. Start one with "bun run serve".`
+              ? `No service answered at ${origin}. Start one with "bun run start".`
               : explain(error),
           })
       ),

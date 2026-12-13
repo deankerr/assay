@@ -4,6 +4,7 @@ import * as DataStore from "@module-viewer/data-store";
 import * as ResultKind from "@module-viewer/domain/ResultKind";
 import * as ProjectCatalog from "@module-viewer/project-catalog";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
+import { TaskBoard } from "@module-viewer/service-control/TaskBoard";
 import { Array, DateTime, Effect, Layer, Option, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -82,6 +83,7 @@ const pipeline = Layer.succeed(
 
 const served = ProjectActionsHandlers.layerClient.pipe(
   Layer.provide(ProjectActionsHandlers.layer),
+  Layer.provide(TaskBoard.layer),
   Layer.provide(seeded),
   Layer.provide(catalog),
   Layer.provide(pipeline)

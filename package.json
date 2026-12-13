@@ -4,7 +4,8 @@
   "workspaces": {
     "packages": [
       "apps/*",
-      "packages/*"
+      "packages/*",
+      "scripts"
     ],
     "catalog": {
       "effect": "4.2.0",
@@ -25,8 +26,15 @@
     "test": "bun --bun vitest run",
     "analyze": "bun run apps/cli/src/main.ts analyze",
     "project": "bun run apps/cli/src/main.ts project",
-    "serve": "bun run apps/server/src/main.ts",
-    "dev": "bun --watch --no-clear-screen --check --tsconfig-override tsconfig.dev.json apps/server/src/main.ts",
+    "start": "bun scripts/start.ts",
+    "stop": "bun scripts/stop.ts",
+    "restart": "bun scripts/restart.ts",
+    "status": "bun scripts/status.ts",
+    "logs": "bun scripts/logs.ts",
+    "dev": "bun scripts/restart.ts dev",
+    "build": "bun scripts/build.ts",
+    "deploy": "bun scripts/deploy.ts",
+    "copy-data": "bun scripts/copy-data.ts",
     "prepare": "effect-tsgo patch --oxlint && if git rev-parse --git-dir >/dev/null 2>&1; then lefthook install; fi"
   },
   "devDependencies": {

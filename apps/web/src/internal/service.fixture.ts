@@ -5,6 +5,7 @@ import * as ProjectCatalog from "@module-viewer/project-catalog";
 import * as ImportGraph from "@module-viewer/results/ImportGraph";
 import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
+import { TaskBoard } from "@module-viewer/service-control/TaskBoard";
 import { Array, Effect, Layer, Option } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -242,6 +243,7 @@ const pipeline = Layer.effect(
 const service = (projects: ReadonlyArray<string>) =>
   ProjectActionsHandlers.layerClient.pipe(
     Layer.provide(ProjectActionsHandlers.layer),
+    Layer.provide(TaskBoard.layer),
     Layer.provide(pipeline),
     Layer.provide(seeded),
     Layer.provide(catalog(projects))
