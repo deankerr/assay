@@ -14,7 +14,7 @@ import { RpcClientError } from "effect/rpc";
 const service = Flag.String("service").pipe(
   Flag.withAlias("s"),
   Flag.withDescription("Where the service is listening"),
-  Flag.withDefault("http://localhost:4400")
+  Flag.withDefault("http://localhost:4401")
 );
 
 const project = Argument.String("project").pipe(

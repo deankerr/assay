@@ -175,7 +175,7 @@ The actions as an Effect RPC group, what the service does for each, and the one 
 Everything about running a service that is not what the service is for, in one package that knows nothing of projects, so that another tool could use it as it is. It follows the pattern of `ProjectActions`: one file a client imports, one the service imports.
 
 - **An instance** is one running service: a home directory it alone writes to, and a port. `scripts/instances.ts` lists the instances, and nothing else starts a service. The entry always takes `--home` and `--port`, so leaving them out never starts a second one.
-  - `main` runs the deployed build on port 4400. `dev` runs from source on 4401. `smoke` is a deploy's trial run of a new build.
+  - `main` runs the deployed build on port 4400. `dev` runs from source on 4401. `smoke` is a deploy's trial run of a new build. A script is about `dev` when no instance is named.
   - A home holds `data/`, `logs/` and `instance.json`, the record of the process that has it. The record only says where to find a service that does not answer. Whether one is running is asked of its port, and a second process is refused the home while the first is alive.
 - **In the background.** `Instance.launch` starts the service detached, so it belongs to no terminal and anyone can stop or restart it. What it prints outside its log goes to `logs/output.log`.
 - **`ServiceHost.run`** is the whole of a service's life: it takes the home, logs to it, serves the app's routes with the control actions beside them, and ends in order when asked. A restart starts the same command again and the new process waits for the old one to be gone.
@@ -231,9 +231,8 @@ A small, fixed set of tokens, as CSS custom properties, which every style uses. 
 
 Two commands, each an Effect CLI command of its own and each named for what it starts. One is the service and the other is a client of it.
 
-- **`apps/server`** (`bun run serve`): the service. An HTTP server with the actions at their own path and the web app at every other address. It takes the data directory from `MODULE_VIEWER_DATA`, and it is the only process that reads a checkout or that directory.
-- **`bun run dev`** is the service under Bun's watch mode. It type checks what the service imports and restarts on a change to any source file of the service or the web app, in about half a second. While a type error stands, no service is running. It does not see a change to a stylesheet, and it does not type check the web app, which only `bun run check` does. `tsconfig.dev.json` is what makes it work, and says why.
-- **`apps/cli`**: one command with a subcommand for each thing to ask. `bun run analyze <project>` asks the service to analyse a project and prints the report. `bun run project list`, `project add <name> <root>` and `project remove <project>` manage the projects, and `add` resolves a relative root against where it is typed. `--service` says where the service is, and it is `http://localhost:4400` unless told. With no service running it says so and does nothing.
+- **`apps/server`**: the service. An HTTP server with the actions at their own path and the web app at every other address. It keeps its data in the home it is started with, and it is the only process that reads a checkout or that directory. The scripts start it, as [ServiceControl](#servicecontrol) says.
+- **`apps/cli`**: one command with a subcommand for each thing to ask. `bun run analyze <project>` asks the service to analyse a project and prints the report. `bun run project list`, `project add <name> <root>` and `project remove <project>` manage the projects, and `add` resolves a relative root against where it is typed. `--service` says where the service is. Unless told it is `dev`, at `http://localhost:4401`, so that what is run from the source does not reach `main` without saying so. With no service running it says so and does nothing.
 - Whoever can reach the service's port can analyse a project, remove what is stored, and add as a project any checkout the service can read. That is the tailnet, and the data is a cache.
 - **Next:** `show` a subject as Markdown for agents.
 

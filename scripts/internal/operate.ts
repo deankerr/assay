@@ -24,10 +24,11 @@ import type { Name } from "../instances.ts";
 
 type Status = typeof ServiceControl.Status.Type;
 
-// The instance a script is about, `main` when none is named.
+// The instance a script is about. With none named it is `dev`, so that
+// nothing reaches the one in use without saying so.
 export const instanceArgument = Argument.Literals("instance", names).pipe(
   Argument.withDescription("The instance, as scripts/instances.ts lists them"),
-  Argument.withDefault<Name>("main")
+  Argument.withDefault<Name>("dev")
 );
 
 export const nowFlag = Flag.Boolean("now").pipe(
