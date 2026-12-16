@@ -37,6 +37,7 @@ const symbolsOf = (content: string, beside: ReadonlyArray<string> = []) => {
         path,
       })),
     ],
+    links: [],
     revision: "r1",
   };
 
@@ -248,6 +249,7 @@ declare function ambient(): void;
         { content: "const broken = ;", path: "src/broken.ts" },
         { content: "# Notes", path: "README.md" },
       ],
+      links: [],
       revision: "r1",
     };
 

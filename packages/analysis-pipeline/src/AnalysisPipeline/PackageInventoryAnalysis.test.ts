@@ -43,6 +43,7 @@ const fixture = {
     { content: "{ not json", path: "packages/broken/package.json" },
     { content: "export {};\n", path: "packages/broken/src/orphan.mjs" },
   ],
+  links: [],
   revision: "r1",
 };
 
@@ -128,6 +129,7 @@ describe("PackageInventoryAnalysis.run", () => {
         { content: `{ "name": "plain" }`, path: "apps/plain/package.json" },
         { content: "{ not json", path: "apps/plain/tsconfig.json" },
       ],
+      links: [],
       revision: "r1",
     });
 

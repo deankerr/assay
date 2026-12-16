@@ -4,8 +4,6 @@
 
 module-viewer shows what a TypeScript codebase is made of: its packages, modules and symbols, how they depend on each other, how big they are, and how they have changed. It is a local tool for one developer and the agents they work with. It is never deployed, and it is meant to be changed while it is in use.
 
-Its first subject is `iirc-network`. Nothing in it should depend on that, so that it can later be pointed at another repository, itself included.
-
 ## The experience
 
 - **Name a project and a commit, and see it.** Analysis happens when it is asked for. There is no step to remember to rerun, and no result that has quietly gone stale.

@@ -65,6 +65,7 @@ const = ;
       path: "packages/b/src/broken.ts",
     },
   ],
+  links: [],
   revision: "r1",
 };
 
@@ -245,6 +246,7 @@ import { scoped } from "@/missing";
           path: "apps/other/src/main.ts",
         },
       ],
+      links: [],
       revision: "r1",
     };
 
@@ -325,6 +327,7 @@ export const passed = [Whole, named, Other.unknown];
         { content: "", path: "src/Parts.tsx" },
         { content: "", path: "src/Whole.ts" },
       ],
+      links: [],
       revision: "r1",
     };
 

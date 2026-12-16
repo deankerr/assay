@@ -29,6 +29,8 @@ type Checkout = typeof Project.Project.Type;
 
 type SourceFile = typeof SourceSnapshot.SourceFile.Type;
 
+type Link = typeof SourceSnapshot.Link.Type;
+
 interface Skipped {
   readonly path: string;
   readonly reason: "binary" | "missing" | "not a file" | "too large";
@@ -43,11 +45,18 @@ const decodeUtf8 = Option.liftThrowable((bytes: Uint8Array) =>
 );
 
 // Text never holds a NUL, and neither does a path, so the joined form is
-// unambiguous.
-const hashInput = (files: ReadonlyArray<SourceFile>) =>
+// unambiguous. Links are added only where there are any, so that a tree
+// without them keeps the revision it had before they were read.
+const hashInput = (
+  files: ReadonlyArray<SourceFile>,
+  links: ReadonlyArray<Link>
+) =>
   new TextEncoder().encode(
     Array.join(
-      Array.map(files, ({ content, path }) => `${path}\0${content}\0`),
+      [
+        ...Array.map(files, ({ content, path }) => `${path}\0${content}\0`),
+        ...Array.map(links, ({ path, target }) => `${path}\0->${target}\0`),
+      ],
       ""
     )
   );
@@ -135,6 +144,15 @@ export const make = Effect.gen(function* () {
     });
   });
 
+  // The link at a path, or none when it is not one.
+  const link = (project: Checkout, path: string) =>
+    fs.readLink(paths.join(project.root, path)).pipe(
+      Effect.map((target): Option.Option<Link> =>
+        Option.some({ path, target })
+      ),
+      Effect.orElseSucceed(() => Option.none<Link>())
+    );
+
   const snapshot = Effect.fn("Checkout.snapshot")(
     function* (project: Checkout) {
       const head = String.trim(yield* git(project, ["rev-parse", "HEAD"]));
@@ -162,6 +180,12 @@ export const make = Effect.gen(function* () {
         })
       );
 
+      const links = Array.getSomes(
+        yield* Effect.forEach(listedPaths, (path) => link(project, path), {
+          concurrency: 32,
+        })
+      );
+
       yield* Effect.forEach(
         skipped,
         ({ path, reason }) =>
@@ -177,18 +201,19 @@ export const make = Effect.gen(function* () {
         ? Revision.clean(head)
         : Revision.dirty(
             head,
-            yield* digest.digestHex(Digest.sha256, hashInput(files))
+            yield* digest.digestHex(Digest.sha256, hashInput(files, links))
           );
 
       yield* Effect.logInfo("snapshot read").pipe(
         Effect.annotateLogs({
           files: Array.length(files),
+          links: Array.length(links),
           revision,
           skipped: Array.length(skipped),
         })
       );
 
-      return { files, revision };
+      return { files, links, revision };
     },
     (effect, project) =>
       effect.pipe(

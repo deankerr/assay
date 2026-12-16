@@ -25,6 +25,8 @@ const report = (revision: string, outcome: "computed" | "reused") => ({
     { kind: "package-inventory", outcome, version: 2 },
     { kind: "import-graph", outcome, version: 2 },
     { kind: "module-symbols", outcome, version: 3 },
+    { kind: "agent-docs", outcome, version: 1 },
+    { kind: "dependency-docs", outcome, version: 1 },
   ],
   revision,
 });
@@ -90,6 +92,8 @@ layer(
         { kind: "package-inventory", outcome: "reused", version: 2 },
         { kind: "import-graph", outcome: "computed", version: 2 },
         { kind: "module-symbols", outcome: "computed", version: 3 },
+        { kind: "agent-docs", outcome: "computed", version: 1 },
+        { kind: "dependency-docs", outcome: "computed", version: 1 },
       ]);
       assert.deepStrictEqual(graph, Option.some({ imports: [] }));
     })

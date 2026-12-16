@@ -66,6 +66,36 @@ layer(BunServices.layer)("Checkout.snapshot", (it) => {
     })
   );
 
+  it.effect("lists links, and reads what a link to a file leads to", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const paths = yield* Path.Path;
+      const checkout = yield* Checkout.make;
+      const { commit, project, write } = yield* Fixture.empty("linked");
+
+      yield* write("AGENTS.md", "Rules.\n");
+      yield* write(".agents/skills/a/SKILL.md", "A skill.\n");
+      yield* fs.makeDirectory(paths.join(project.root, ".claude"));
+      yield* fs.symlink(
+        "../.agents/skills",
+        paths.join(project.root, ".claude/skills")
+      );
+      yield* fs.symlink("AGENTS.md", paths.join(project.root, "CLAUDE.md"));
+      yield* commit("first");
+
+      const snapshot = yield* checkout.snapshot(project);
+
+      assert.deepStrictEqual(snapshot.links, [
+        { path: ".claude/skills", target: "../.agents/skills" },
+        { path: "CLAUDE.md", target: "AGENTS.md" },
+      ]);
+      assert.deepStrictEqual(
+        Array.map(snapshot.files, ({ path }) => path),
+        [".agents/skills/a/SKILL.md", "AGENTS.md", "CLAUDE.md"]
+      );
+    })
+  );
+
   it.effect("fails for a directory that is not a git checkout", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

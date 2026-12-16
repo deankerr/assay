@@ -53,7 +53,7 @@ var/                   one home per instance: its data, its logs, and for `main`
 
 ## Concepts
 
-- **Project:** a repository to be analysed, such as `iirc-network`.
+- **Project:** a repository to be analysed.
 - **Revision:** what identifies the content of a project that was analysed. A name such as a branch resolves to a commit, and a commit never changes. A checkout with uncommitted changes is its commit and a hash of what was read (`Revision` in `domain` holds how one is written).
 - **Subject:** the thing a view is about: a project, package, module or symbol. Every subject has an address, so a view can link to any subject it shows.
 - **Analysis:** what is true of the code at one revision. It needs the checkout, it may be costly, and its result is stored. Past the reading of the checkout it is a pure function, of what was read and of other analyses' results.
@@ -69,7 +69,7 @@ The first version does one thing end to end: compute some data from a checkout, 
 - Three analyses: `PackageInventory`, `ImportGraph` and `ModuleSymbols`.
 - Three views, all about a whole project: `LineCounts`, `ModuleDependencies` and `ModuleInterfaces`.
 - The web app shows what is stored, and says so when nothing is. A project's page can have it analysed, and can remove what is stored for a revision.
-- A project is a checkout on disk. `iirc-network` is read from a clone kept for this purpose, `../iirc-network-analysis`, so work in the main checkout cannot disturb an analysis.
+- A project is a checkout on disk.
 
 Left for later, each behind an interface that already exists:
 
@@ -111,7 +111,7 @@ Reads a project's git checkout and brings its results up to date for the revisio
 
 Its internals, in `AnalysisPipeline/`:
 
-- **`Checkout`** reads the working tree into a `SourceSnapshot`: the revision, and the text files git tracks or does not ignore, with their contents. It spawns git, without optional locks so that it only reads. The revision of a clean tree is its `HEAD` commit. A tree with uncommitted changes gets a revision made from that commit and a hash of its content, so a revision always identifies what was read.
+- **`Checkout`** reads the working tree into a `SourceSnapshot`: the revision, the text files git tracks or does not ignore, with their contents, and the symbolic links among them with their targets. It spawns git, without optional locks so that it only reads. The revision of a clean tree is its `HEAD` commit. A tree with uncommitted changes gets a revision made from that commit and a hash of its content, so a revision always identifies what was read.
 - **One module per analysis** (`PackageInventoryAnalysis`, `ImportGraphAnalysis`, `ModuleSymbolsAnalysis`), each a pure `run` from the snapshot, and from the results of the analyses it reads, to a result in `results`. Their tests build a snapshot as a literal and need no checkout.
 
 What is read and how it is analysed are one design. A new analysis that needs something else from the checkout, such as history or installed dependencies, reads it here, beside the analysis that uses it. There is one way to read a project, so there is no interface for swapping it.
@@ -127,6 +127,8 @@ What is read and how it is analysed are one design. A new analysis that needs so
   - **ImportGraph** (now): import and re-export statements with their resolved targets, imported names and whether they are type-only, using oxc's parser. A namespace import also lists the names read from its binding (`total` in `Order.total`, as a value, a type or an element), since a project whose imports are namespaces says nothing else about which names it uses. Relative specifiers, a package's own names and the project's own packages are resolved here; `oxc-resolver` can take over when a project needs more.
   - **ModuleSymbols** (now): every name declared at the top level of every source file, with its kind, its lines, the names it is exported under (its own, `default`, or the ones an `export { }` gives it), and what it is made from as written: the first function a variable's initialiser calls (`Schema.Struct`, `Layer.effect`), or the form of its value (a function, an object, or the type of a value that is written out), and what a class extends. It knows nothing of Effect or of any project's conventions. A lens can group by what is written without reading the source again. It parses each file again after ImportGraph has, which costs little at this size.
     - Not in it yet: what a module only re-exports, an `export default` of an expression, and which symbol uses which inside a module, which needs scopes. Uses across modules are in ImportGraph.
+  - **AgentDocs** (now): what the project gives coding agents to read. Instruction files by name (AGENTS.md, CLAUDE.md and their variants) at any depth, the files they `@` import at any depth, the paths they mention that lead somewhere, and each skill in `.agents/skills` or `.claude/skills` with its frontmatter and every file, all by size in bytes. Which agent reads what, and when, is left to the views. What a document names outside the snapshot, such as a guide in node_modules, is read by `AgentFiles`, so this result depends on what is installed as well as on the revision.
+  - **DependencyDocs** (now): the same, for each installed package: its instruction files, llms.txt and skills (`skills/` as well). Read from node_modules (Bun's or pnpm's store, or else its top level), and marked direct when a package.json of the project names it.
   - **History:** per-file changes following renames, and which files change together.
 - **Lenses** are analyses about one project's conventions. The first is this template's module rules: a module and its private directory, imports that reach into another module's private directory, and `exports` against top-level modules.
 - **Later:** an Effect lens covering services, layers, schemas, errors and HttpApi endpoints, read through the `effect-tsgo` language service, which needs a checkout with installed dependencies.
@@ -137,7 +139,7 @@ A view is one module in `apps/web/src/views`, such as `LineCounts`. The module e
 
 The page drives everything down to the read: it asks for the results it needs, derives from them in the browser and draws. Deriving and drawing are one concern, written together.
 
-- **Now:** `LineCounts` (from PackageInventory), `ModuleDependencies` (from PackageInventory and ImportGraph) and `ModuleInterfaces` (from PackageInventory, ModuleSymbols and ImportGraph).
+- **Now:** `LineCounts` (from PackageInventory), `ModuleDependencies` (from PackageInventory and ImportGraph), `ModuleInterfaces` (from PackageInventory, ModuleSymbols and ImportGraph), `AgentContext` (from AgentDocs) and `InstalledDocs` (from DependencyDocs).
 - **What a view calls a module:** a source file that is neither a test nor a declaration file (`.d.ts`), named by its path with its extension. The stored results still list declaration files and what they import. The views leave both out, so an import by a declaration file is not a use.
 - `ModuleInterfaces` lists each module's exported symbols, and its local ones when asked, which is the module's interface beside what is behind it. Each export says how many modules import it and from how far: nowhere, tests only, its own directory, its own package, or other packages. A row of choices above the table keeps a name, a kind, or one of those reaches.
   - An import is all that counts as a use. What a framework finds by its name or its place, such as a route's page or a function a generated declaration file hands on, reads as used from nowhere, and no rule corrects it.

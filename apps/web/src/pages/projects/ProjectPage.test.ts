@@ -104,7 +104,7 @@ describe("ProjectPage", () => {
       yield* play.expect(view("Line counts")).toExist();
       yield* play.expect(view("Module dependencies")).toBeAbsent();
       yield* play.expect(view("Module interfaces")).toBeAbsent();
-      yield* play.expect(notStored).toHaveCount(2);
+      yield* play.expect(notStored).toHaveCount(4);
       yield* play.expect(Locator.text("Not stored: import-graph")).toExist();
       yield* play
         .expect(Locator.text("Not stored: module-symbols, import-graph"))
@@ -119,7 +119,7 @@ describe("ProjectPage", () => {
       yield* play.expect(nothingStored).toExist();
       yield* play.expect(button("Delete all")).toBeAbsent();
       yield* play.expect(view("Line counts")).toBeAbsent();
-      yield* play.expect(notStored).toHaveCount(3);
+      yield* play.expect(notStored).toHaveCount(5);
     }).pipe(Effect.provide(stored))
   );
 
@@ -131,7 +131,7 @@ describe("ProjectPage", () => {
 
       yield* play
         .expect(HtmlLocator.role("status"))
-        .toHaveText("Analysed at 9c1d5e6: 3 results computed.");
+        .toHaveText("Analysed at 9c1d5e6: 5 results computed.");
       yield* play
         .expect(HtmlLocator.role("row", { name: /^9c1d5e6/u }))
         .toHaveText(

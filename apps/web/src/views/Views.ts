@@ -1,6 +1,8 @@
 import { Array, Match } from "effect";
 import type { Html } from "effect/ui/html";
 
+import * as AgentContext from "./AgentContext.ts";
+import * as InstalledDocs from "./InstalledDocs.ts";
 import * as LineCounts from "./LineCounts.ts";
 import * as ModuleDependencies from "./ModuleDependencies.ts";
 import * as ModuleInterfaces from "./ModuleInterfaces.ts";
@@ -12,6 +14,8 @@ export const kinds = [
   LineCounts.kind,
   ModuleDependencies.kind,
   ModuleInterfaces.kind,
+  AgentContext.kind,
+  InstalledDocs.kind,
 ] as const;
 
 export const find = (id: string) =>
@@ -29,5 +33,7 @@ export const Page = <M>(
       ModuleDependencies.Page(h, page)
     ),
     Match.when(ModuleInterfaces.kind.id, () => ModuleInterfaces.Page(h, page)),
+    Match.when(AgentContext.kind.id, () => AgentContext.Page(h, page)),
+    Match.when(InstalledDocs.kind.id, () => InstalledDocs.Page(h, page)),
     Match.exhaustive
   );

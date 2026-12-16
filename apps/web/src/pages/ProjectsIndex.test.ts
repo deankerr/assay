@@ -71,7 +71,7 @@ describe("ProjectsIndex page", () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ProjectsIndexTest, {});
 
-      yield* play.expect(project(/^docs/u)).toHaveText(/1 of 3 views/u);
+      yield* play.expect(project(/^docs/u)).toHaveText(/1 of 5 views/u);
     }).pipe(Effect.provide(at(fixtures.served).layer))
   );
 

@@ -2,6 +2,8 @@ import * as DataStore from "@module-viewer/data-store";
 import type * as Project from "@module-viewer/domain/Project";
 import type * as ResultKind from "@module-viewer/domain/ResultKind";
 import type * as Revision from "@module-viewer/domain/Revision";
+import * as AgentDocs from "@module-viewer/results/AgentDocs";
+import * as DependencyDocs from "@module-viewer/results/DependencyDocs";
 import * as ImportGraph from "@module-viewer/results/ImportGraph";
 import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
@@ -9,7 +11,10 @@ import { Context, Effect, Layer, Option } from "effect";
 import type { FileSystem, Path } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
+import * as AgentDocsAnalysis from "./AnalysisPipeline/AgentDocsAnalysis.ts";
+import * as AgentFiles from "./AnalysisPipeline/AgentFiles.ts";
 import * as Checkout from "./AnalysisPipeline/Checkout.ts";
+import * as DependencyDocsAnalysis from "./AnalysisPipeline/DependencyDocsAnalysis.ts";
 import * as ImportGraphAnalysis from "./AnalysisPipeline/ImportGraphAnalysis.ts";
 import * as ModuleSymbolsAnalysis from "./AnalysisPipeline/ModuleSymbolsAnalysis.ts";
 import * as PackageInventoryAnalysis from "./AnalysisPipeline/PackageInventoryAnalysis.ts";
@@ -52,18 +57,21 @@ export class AnalysisPipeline extends Context.Service<
     AnalysisPipeline,
     Effect.gen(function* () {
       const checkout = yield* Checkout.make;
+      const agentFiles = yield* AgentFiles.make;
       const store = yield* DataStore.DataStore;
 
+      // Computes a result only when it is not stored, so what it reads is
+      // only read then.
       const upToDate = Effect.fn("AnalysisPipeline.upToDate")(function* <A, I>(
         kind: ResultKind.ResultKind<A, I>,
         address: DataStore.Address,
-        compute: () => A
+        compute: Effect.Effect<A>
       ) {
         const stored = yield* store.get(kind, address);
 
         const value = yield* Option.match(stored, {
           onNone: () =>
-            Effect.tap(Effect.sync(compute), (computed) =>
+            Effect.tap(compute, (computed) =>
               store.put(kind, address, computed)
             ),
           onSome: Effect.succeed,
@@ -97,21 +105,51 @@ export class AnalysisPipeline extends Context.Service<
         const snapshot = yield* checkout.snapshot(project);
         const address = { project: project.name, revision: snapshot.revision };
 
-        const inventory = yield* upToDate(PackageInventory.kind, address, () =>
-          PackageInventoryAnalysis.run(snapshot)
+        const inventory = yield* upToDate(
+          PackageInventory.kind,
+          address,
+          Effect.sync(() => PackageInventoryAnalysis.run(snapshot))
         );
 
-        const imports = yield* upToDate(ImportGraph.kind, address, () =>
-          ImportGraphAnalysis.run(snapshot, inventory.value)
+        const imports = yield* upToDate(
+          ImportGraph.kind,
+          address,
+          Effect.sync(() => ImportGraphAnalysis.run(snapshot, inventory.value))
         );
 
-        const symbols = yield* upToDate(ModuleSymbols.kind, address, () =>
-          ModuleSymbolsAnalysis.run(snapshot, inventory.value)
+        const symbols = yield* upToDate(
+          ModuleSymbols.kind,
+          address,
+          Effect.sync(() =>
+            ModuleSymbolsAnalysis.run(snapshot, inventory.value)
+          )
+        );
+
+        const agentDocs = yield* upToDate(
+          AgentDocs.kind,
+          address,
+          Effect.map(agentFiles.project(project, snapshot), (tree) =>
+            AgentDocsAnalysis.run(tree, "project")
+          )
+        );
+
+        const dependencyDocs = yield* upToDate(
+          DependencyDocs.kind,
+          address,
+          Effect.map(agentFiles.packages(project), (installed) =>
+            DependencyDocsAnalysis.run(snapshot, installed)
+          )
         );
 
         return {
           project: project.name,
-          results: [inventory.result, imports.result, symbols.result],
+          results: [
+            inventory.result,
+            imports.result,
+            symbols.result,
+            agentDocs.result,
+            dependencyDocs.result,
+          ],
           revision: snapshot.revision,
         };
       });

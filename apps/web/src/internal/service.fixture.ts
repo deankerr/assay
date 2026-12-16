@@ -2,6 +2,8 @@ import * as AnalysisPipeline from "@module-viewer/analysis-pipeline";
 import * as DataStore from "@module-viewer/data-store";
 import * as ProjectActionsHandlers from "@module-viewer/project-actions/ProjectActionsHandlers";
 import * as ProjectCatalog from "@module-viewer/project-catalog";
+import * as AgentDocs from "@module-viewer/results/AgentDocs";
+import * as DependencyDocs from "@module-viewer/results/DependencyDocs";
 import * as ImportGraph from "@module-viewer/results/ImportGraph";
 import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
 import * as PackageInventory from "@module-viewer/results/PackageInventory";
@@ -167,6 +169,120 @@ const symbols: typeof ModuleSymbols.ModuleSymbols.Type = {
   ],
 };
 
+const document = (
+  path: string,
+  bytes: number,
+  references: (typeof AgentDocs.Document.Type)["references"] = []
+) => ({ bytes, path, references });
+
+const target = (path: string, bytes: number, files = 1) =>
+  Option.some({ bytes, directory: files > 1, files, path });
+
+// An AGENTS.md that imports one file and points at a guide in node_modules,
+// a CLAUDE.md further down, and two skills, one reached by a link as well.
+export const agentDocs: typeof AgentDocs.AgentDocs.Type = {
+  imported: [document("docs/rules.md", 800)],
+  links: [
+    {
+      path: ".claude/skills",
+      resolved: Option.some(".agents/skills"),
+      target: "../.agents/skills",
+    },
+  ],
+  llms: [],
+  memory: [
+    document("AGENTS.md", 4000, [
+      {
+        kind: "import",
+        target: target("docs/rules.md", 800),
+        written: "docs/rules.md",
+      },
+      {
+        kind: "mention",
+        target: target("node_modules/lib/docs", 50_000, 12),
+        written: "node_modules/lib/docs/",
+      },
+      { kind: "import", target: Option.none(), written: "gone.md" },
+    ]),
+    document("packages/core/CLAUDE.md", 1200),
+  ],
+  skills: [
+    {
+      description: Option.some("Cuts a release."),
+      directory: ".agents/skills/release",
+      files: [
+        { bytes: 2000, path: ".agents/skills/release/SKILL.md" },
+        { bytes: 6000, path: ".agents/skills/release/references/steps.md" },
+      ],
+      frontmatterBytes: 60,
+      name: "release",
+      references: [],
+    },
+    {
+      description: Option.none(),
+      directory: ".agents/skills/plain",
+      files: [{ bytes: 300, path: ".agents/skills/plain/SKILL.md" }],
+      frontmatterBytes: 0,
+      name: "plain",
+      references: [],
+    },
+  ],
+};
+
+const noDocs: typeof AgentDocs.AgentDocs.Type = {
+  imported: [],
+  links: [],
+  llms: [],
+  memory: [],
+  skills: [],
+};
+
+// Two of forty installed packages ship docs: one named by the project, one
+// only by another package.
+export const dependencyDocs: typeof DependencyDocs.DependencyDocs.Type = {
+  installed: 40,
+  packages: [
+    {
+      direct: false,
+      docs: { ...noDocs, memory: [document("CLAUDE.md", 2900)] },
+      name: "bun-types",
+      version: "1.4.5",
+    },
+    {
+      direct: true,
+      docs: {
+        ...noDocs,
+        memory: [
+          document("AGENTS.md", 22_000, [
+            {
+              kind: "mention",
+              target: target("ai-docs", 300_000, 100),
+              written: "ai-docs/",
+            },
+            {
+              kind: "mention",
+              target: target("ai-docs/a.ts", 1000),
+              written: "ai-docs/a.ts",
+            },
+          ]),
+        ],
+        skills: [
+          {
+            description: Option.some("Uses lib."),
+            directory: "skills/lib",
+            files: [{ bytes: 3000, path: "skills/lib/SKILL.md" }],
+            frontmatterBytes: 40,
+            name: "lib",
+            references: [],
+          },
+        ],
+      },
+      name: "lib",
+      version: "4.2.0",
+    },
+  ],
+};
+
 // The revision an analysis finds every checkout at.
 export const analysedRevision = "9c1d5e6b7a8091a2b3c4d5e6f708192a3b4c3f2a";
 
@@ -194,6 +310,12 @@ const seeded = Layer.effectDiscard(
       ModuleSymbols.kind,
       { project: "shop", revision },
       symbols
+    );
+    yield* store.put(AgentDocs.kind, { project: "shop", revision }, agentDocs);
+    yield* store.put(
+      DependencyDocs.kind,
+      { project: "shop", revision },
+      dependencyDocs
     );
     yield* store.put(
       PackageInventory.kind,
@@ -225,6 +347,8 @@ const pipeline = Layer.effect(
         yield* store.put(ImportGraph.kind, address, imports);
         yield* store.put(PackageInventory.kind, address, inventory);
         yield* store.put(ModuleSymbols.kind, address, symbols);
+        yield* store.put(AgentDocs.kind, address, agentDocs);
+        yield* store.put(DependencyDocs.kind, address, dependencyDocs);
 
         const report: AnalysisPipeline.RunReport = {
           project: name,
@@ -232,6 +356,8 @@ const pipeline = Layer.effect(
             { kind: "package-inventory", outcome: "computed", version: 1 },
             { kind: "import-graph", outcome: "computed", version: 1 },
             { kind: "module-symbols", outcome: "computed", version: 2 },
+            { kind: "agent-docs", outcome: "computed", version: 1 },
+            { kind: "dependency-docs", outcome: "computed", version: 1 },
           ],
           revision: analysedRevision,
         };

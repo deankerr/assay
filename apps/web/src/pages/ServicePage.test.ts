@@ -65,7 +65,7 @@ describe("ServicePage", () => {
       yield* play.expect(Locator.text("analysis of shop")).toExist();
       yield* play
         .expect(Locator.attr("data-state", "Succeeded"))
-        .toHaveText(/3 of 3 computed/u);
+        .toHaveText(/5 of 5 computed/u);
     }).pipe(Effect.provide(served))
   );
 

@@ -1,8 +1,12 @@
-import { DateTime, String, pipe } from "effect";
+import { ByteSize, DateTime, String, pipe } from "effect";
 
 const integer = new Intl.NumberFormat("en-US");
 
 export const count = (value: number): string => integer.format(value);
+
+// A size in bytes, in the unit that keeps it short, such as `21.5 KiB`.
+export const size = (bytes: number): string =>
+  ByteSize.format(ByteSize.bytes(bytes));
 
 export const plural = (value: number, one: string, many: string): string =>
   `${count(value)} ${value === 1 ? one : many}`;

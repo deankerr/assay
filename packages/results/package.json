@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./AgentDocs": "./src/AgentDocs.ts",
+    "./DependencyDocs": "./src/DependencyDocs.ts",
     "./ImportGraph": "./src/ImportGraph.ts",
     "./ModuleSymbols": "./src/ModuleSymbols.ts",
     "./PackageInventory": "./src/PackageInventory.ts"

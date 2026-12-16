@@ -8,9 +8,18 @@ export const SourceFile = Schema.Struct({
   path: Schema.String,
 });
 
+// A symbolic link git lists, such as `.claude/skills` to `../.agents/skills`.
+// What it leads to is read as well, when that is a file.
+export const Link = Schema.Struct({
+  path: Schema.String,
+  // As the link holds it.
+  target: Schema.String,
+});
+
 // A project's text files at one revision. Analyses are pure functions of it.
 export const SourceSnapshot = Schema.Struct({
   files: Schema.Array(SourceFile),
+  links: Schema.Array(Link),
   // Identifies the content: two snapshots with the same revision hold the
   // same files.
   revision: Revision.Revision,
