@@ -2,7 +2,7 @@
 
 A local dev tool that shows what a TypeScript codebase is made of. It analyses a project, stores the results as JSON, and shows them in an `effect/ui` web app. Read [VISION.md](VISION.md) for what it is for and [ARCHITECTURE.md](ARCHITECTURE.md) for a map of its parts and how they meet.
 
-Bun monorepo: entry points in `apps/*`, everything they compose in `packages/*`, Effect 4, Vitest, oxlint and oxfmt through Ultracite, knip.
+This is personal software with a fast feedback loop - no PRs, no remote/public deployment, the only user is the developer, and data can be regenerated easily. Most changes, including adding/modifying analyses, can be committed when ready with the main instance updated.
 
 ## Reference
 
