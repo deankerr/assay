@@ -1,8 +1,6 @@
 # Vision
 
-> **Draft.** This will change as a proof of concept tests its ideas.
-
-module-viewer shows what a TypeScript codebase is made of: its packages, modules and symbols, how they depend on each other, how big they are, and how they have changed. It is a local tool for one developer and the agents they work with. It is never deployed, and it is meant to be changed while it is in use.
+module-viewer shows what a TypeScript codebase is made of: its packages, modules and symbols, how they depend on each other, how big they are, and how they have changed. It also shows what a codebase gives the agents that work in it to read, and what that costs them. It is a local tool for one developer and the agents they work with. It is never hosted, and it is meant to be changed while it is in use.
 
 ## The experience
 
@@ -32,6 +30,11 @@ module-viewer shows what a TypeScript codebase is made of: its packages, modules
 
 ## Later
 
-- **Effect programs, read directly:** services and the layers that provide them, schemas, tagged errors and HTTP APIs.
+- **History:** per-file changes that follow renames, churn, and which files change together.
+- **Reading from git, not the working tree:** a commit read from git objects, with per-file results keyed by blob id, so that walking through history recomputes only what changed and a new analysis applies to old commits at the same cost.
+- **Lenses:** the first is this template's module rules: a module and its private directory, imports that reach into another module's private directory, and `exports` against top-level modules. Matching each test to its module is another.
+- **Effect programs, read directly:** services and the layers that provide them, schemas, tagged errors and HTTP APIs, read through the `effect-tsgo` language service.
 - **Running programs:** what a running target actually does, beside what its source says.
 - **Comparing two commits:** what a branch did to the shape of the codebase.
+- **A shell:** a tree of packages, modules and symbols, a command palette, and panes.
+- **Agents as clients:** an MCP server beside the web app and the command line, and every subject shown as Markdown.

@@ -36,6 +36,7 @@ interface Skipped {
   readonly reason: "binary" | "missing" | "not a file" | "too large";
 }
 
+// What is skipped is left out of the snapshot, and the analyses are not told.
 const maxSize = ByteSize.mebibytes(1);
 
 const utf8 = new TextDecoder("utf-8", { fatal: true });

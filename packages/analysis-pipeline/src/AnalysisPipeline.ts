@@ -125,6 +125,8 @@ export class AnalysisPipeline extends Context.Service<
           )
         );
 
+        // These two also read node_modules, which the revision does not cover.
+        // A result stored at a revision is of what was installed when it ran.
         const agentDocs = yield* upToDate(
           AgentDocs.kind,
           address,

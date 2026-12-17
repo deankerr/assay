@@ -54,6 +54,9 @@ Things that have gone wrong in this interface before. Each is easy to miss in co
 ## Components
 
 - `components/` holds parts that know nothing about projects or views. `parts/` holds the ones that do.
+- Every style is written in tokens from `ThemeTokens.css`. Colour is semantic, never literal, and nothing is sized outside the scales.
+- Every table is a `Table`.
+- Views are drawn as our own HTML and SVG. A third-party library attaches through `Mount` or as a custom element, so it needs a core that works without a framework, and is themed from the tokens, not the reverse. One that draws to canvas cannot read CSS variables, and needs the computed tokens passed into its theme.
 - A page or view should need no styles for what a component draws. If it does, the component is missing an option or a slot.
 - A component's variants are a table of styles indexed by the value, as `Button` tones are. Do not style from a data attribute.
 - `App.css` holds only what is said of every element of a kind, inside `:where` so that any component style wins.

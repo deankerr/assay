@@ -84,6 +84,8 @@ export class AnalysisFailed extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("AnalysisFailed", { project: Schema.String, reason: Schema.String }) {}
 
+// A service keeps the code it started with. A client of newer code can ask
+// for an action it does not have, and gets a defect, not an error to read.
 export const ProjectActions = RpcGroup.make(
   Rpc.make("ListProjects", { success: Projects }),
   // The root is a path on the machine the service runs on.

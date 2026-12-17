@@ -3,8 +3,8 @@
 A local dev tool that shows what a TypeScript codebase is made of: its packages, modules and symbols, how they depend on each other, how big they are, and how they have changed.
 
 - [VISION.md](VISION.md): what it is for.
-- [ARCHITECTURE.md](ARCHITECTURE.md): its modules and how they fit together.
-- [AGENTS.md](AGENTS.md): code conventions and checks.
+- [ARCHITECTURE.md](ARCHITECTURE.md): a map of its parts and how they meet.
+- [AGENTS.md](AGENTS.md): the rules for working on it, and its checks.
 
 ## Use
 
@@ -33,6 +33,8 @@ bun run build                        # make a build in dist/ without deploying i
 ```
 
 The service is the one process that reads a checkout or its home. The web app and the command line are its clients, and a project can be added and removed from either. The web app's Service page shows the build, the tasks and the log, and can stop or restart the service.
+
+The service listens on every address, with no login. Whoever can reach its port can analyse, delete what is stored, stop it, and add as a project any checkout it can read. That is the tailnet, and the data is a cache.
 
 ## Commands
 

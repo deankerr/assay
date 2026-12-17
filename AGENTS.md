@@ -1,6 +1,6 @@
 # module-viewer
 
-A local dev tool that shows what a TypeScript codebase is made of. It analyses a project, stores the results as JSON, and shows them in an `effect/ui` web app. Read [VISION.md](VISION.md) for what it is for and [ARCHITECTURE.md](ARCHITECTURE.md) for its modules and where each kind of module lives.
+A local dev tool that shows what a TypeScript codebase is made of. It analyses a project, stores the results as JSON, and shows them in an `effect/ui` web app. Read [VISION.md](VISION.md) for what it is for and [ARCHITECTURE.md](ARCHITECTURE.md) for a map of its parts and how they meet.
 
 Bun monorepo: entry points in `apps/*`, everything they compose in `packages/*`, Effect 4, Vitest, oxlint and oxfmt through Ultracite, knip.
 
@@ -15,11 +15,25 @@ Bun monorepo: entry points in `apps/*`, everything they compose in `packages/*`,
 - **A file is public, its directory is private.** A module is one file about one noun (`Order.ts`). A directory beside it with the same name (`Order/`) holds that module's internals, imported only by the module and the files inside the directory. The pattern can be applied recursively. Library package `exports` lists the top-level modules.
 - **Shared internals:** a part two modules need is often a concept worth its own module. Where it isn't, it can live in a private directory both import from, such as `internal/`.
 - **Case:** a noun module is PascalCase, at any level; other files are kebab-case.
+- **Names:** two words where one would be an overloaded term (`DataStore`, not `Data` or `Store`).
 - **Use:** a noun module is imported as a namespace, as Effect's are (`import * as Order from "./Order.ts"`). Names inside are short and read with the noun at the call site (`Order.total`), and the main shape shares the module's name (`Order.Order`).
-- **Schemas:** a module exports the schema, not a type beside it. A use site writes `typeof Order.Order.Type`.
+- **Schemas:** where a shape has a Schema, a module exports the Schema and not a type beside it. A use site writes `typeof Order.Order.Type`.
 - **Boundaries:** input is decoded once, where it arrives, and trusted after that. Entry points (`main.ts`, routes, handlers) wire: decode, call modules, map the result.
 - **Tests** sit beside the module they test (`Order.test.ts`), and go through the same public interface that its callers rely on.
 - **Docs:** the code is the documentation. Write only what the code itself cannot explain.
+- **Logging:** an action a module takes is one `Effect.logInfo` line, annotated with `module` and what it acted on (`project`, `revision`, `kind`). A module's functions are `Effect.fn("Module.function")` spans.
+
+## Packages
+
+- Which package may import which is set by each package.json's `dependencies`, which Bun's isolated install enforces.
+- `results` is Schemas and nothing else.
+
+## Analyses and views
+
+- A computation that needs the checkout is an analysis. One that is too slow to redo for each page, or that several views want, is a stored result, which an analysis can compute from other results. Anything else belongs to the view.
+- A change to what an analysis produces takes a new version of its result kind, or old results are read as new ones.
+- An analysis is a pure `run` inside `packages/analysis-pipeline/src/AnalysisPipeline/`, named in `AnalysisPipeline.ts`. Its tests build a snapshot as a literal.
+- A view is one module in `apps/web/src/views`, with its pure `derive` in its private directory, listed in `Views.ts` by its kind and its page.
 
 ## Checks
 
@@ -34,7 +48,6 @@ Bun monorepo: entry points in `apps/*`, everything they compose in `packages/*`,
 - Type checking is part of `check`: oxlint runs TypeScript (`typeCheck`) with the Effect diagnostics. There is no separate `typecheck` script.
 - Do not use `bun test` which is Bun's own runner, not Vitest config.
 - Commits run `fix` on staged files; pushes run `check`, `knip` and the tests.
-- A `describe` title that equals an imported namespace's name is rewritten by `fix` to pass the namespace itself, which Vitest rejects. Title it by what is tested, such as `"InventoryAnalysis.run"`.
 - `unicorn/no-array-sort` and `unicorn/no-array-reduce` fire on Effect's `Array.sort` and `Array.reduce` inside `pipe`. Call them data-first.
 
 ## The running service

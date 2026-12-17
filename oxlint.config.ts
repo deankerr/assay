@@ -43,12 +43,45 @@ export default defineConfig({
       rules: effectNativeAt("off"),
     },
     {
+      // What runs in the browser never reaches server code. `web` lists the
+      // server packages as dev dependencies for its tests' fixtures alone.
+      files: ["apps/web/src/**/*.ts"],
+      rules: {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                group: [
+                  "@module-viewer/*/*Handlers",
+                  "@module-viewer/analysis-pipeline",
+                  "@module-viewer/analysis-pipeline/*",
+                  "@module-viewer/data-store",
+                  "@module-viewer/data-store/*",
+                  "@module-viewer/project-catalog",
+                  "@module-viewer/project-catalog/*",
+                ],
+                message: "Server code, which the browser must not import.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: ["apps/web/src/**/*.test.ts", "apps/web/src/**/*.fixture.ts"],
+      rules: { "eslint/no-restricted-imports": "off" },
+    },
+    {
       // `expect` inside `it.effect(() => Effect.gen(...))` is in a test.
       // Ultracite's Vitest preset sets this rule in its own test-file
       // override, so this one takes effect only with the plugin enabled here.
       files: ["**/*.test.ts"],
       plugins: ["vitest"],
       rules: {
+        // Its fix turns a title that names an imported namespace into the
+        // namespace itself, which Vitest rejects.
+        "vitest/prefer-describe-function-title": "off",
         "vitest/no-standalone-expect": [
           "error",
           {
