@@ -5,6 +5,7 @@ import {
   Order,
   Predicate,
   Record,
+  Result,
   String,
 } from "effect";
 import { Visitor, parseSync } from "oxc-parser";
@@ -18,6 +19,7 @@ import type {
 // One import or re-export statement as written, before its specifier is
 // resolved.
 export interface Statement {
+  readonly form: "dynamic" | "static" | "type";
   readonly members: ReadonlyArray<string>;
   readonly names: ReadonlyArray<string>;
   readonly specifier: string;
@@ -94,6 +96,20 @@ const membersRead = (program: Program, bindings: ReadonlySet<string>) => {
     Option.getOrElse(MutableHashMap.get(read, binding), () => []);
 };
 
+// Where each `import type` and `export type ... from` statement starts, which
+// is where the module record says its import or export starts.
+const typeStatements = (program: Program): ReadonlySet<number> =>
+  new Set(
+    Array.filterMap(program.body, (node) =>
+      (node.type === "ImportDeclaration" && node.importKind === "type") ||
+      ((node.type === "ExportNamedDeclaration" ||
+        node.type === "ExportAllDeclaration") &&
+        node.exportKind === "type")
+        ? Result.succeed(node.start)
+        : Result.failVoid
+    )
+  );
+
 // A string literal with no escapes, which is its value between the quotes.
 const stringLiteral = /^(?:"[^"\\]*"|'[^'\\]*')$/u;
 
@@ -108,6 +124,11 @@ export const read = (
     return [];
   }
 
+  const typed = typeStatements(program);
+
+  const formAt = (start: number) =>
+    typed.has(start) ? ("type" as const) : ("static" as const);
+
   const readFrom = membersRead(
     program,
     new Set(Array.flatMap(module.staticImports, namespacesOf))
@@ -116,6 +137,7 @@ export const read = (
   const imports = Array.map(
     module.staticImports,
     ({ entries, moduleRequest, start }) => ({
+      form: formAt(start),
       members: Array.sort(
         Array.dedupe(Array.flatMap(namespacesOf({ entries }), readFrom)),
         Order.String
@@ -138,6 +160,7 @@ export const read = (
           Option.fromNullishOr(moduleRequest)
         ),
         ({ value }) => ({
+          form: formAt(start),
           members: [],
           names: Array.getSomes(
             Array.map(entries, ({ importName }) => nameOf(importName))
@@ -158,6 +181,7 @@ export const read = (
           (argument) => stringLiteral.test(argument)
         ),
         (literal) => ({
+          form: "dynamic" as const,
           members: [],
           names: [],
           specifier: String.slice(literal, 1, -1),

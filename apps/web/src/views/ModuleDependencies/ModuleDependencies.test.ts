@@ -4,7 +4,7 @@ import { Component } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
-import * as fixtures from "../internal/service.fixture.ts";
+import * as fixtures from "../../internal/service.fixture.ts";
 import * as ModuleDependencies from "./ModuleDependencies.ts";
 
 const ModuleDependenciesPageTest = ModuleDependencies.PageNoDeps.pipe(
@@ -24,7 +24,8 @@ const edges = Locator.tag("path");
 
 const traced = Locator.and(edges, Locator.attr("data-relation"));
 const details = Locator.attr("data-details");
-const hint = Locator.text("Point at a module");
+const note = Locator.text("A module sits right of every module it loads.");
+const legend = HtmlLocator.role("list", { name: "Legend" });
 const clear = HtmlLocator.role("button", { name: "Clear selection" });
 
 describe("ModuleDependencies page", () => {
@@ -43,8 +44,8 @@ describe("ModuleDependencies page", () => {
       yield* play.expect(nodes).toHaveCount(4);
       yield* play.expect(edges).toHaveCount(5);
       yield* play
-        .expect(Locator.and(edges, Locator.attr("data-type-only")))
-        .toHaveCount(2);
+        .expect(Locator.and(edges, Locator.attr("data-loads-nothing")))
+        .toHaveCount(1);
       yield* play.expect(node("Order/tax")).toHaveAttribute("data-cyclic");
       yield* play.expect(node("Order")).toHaveAttribute("data-cyclic", false);
     }).pipe(Effect.provide(analysed))
@@ -56,7 +57,7 @@ describe("ModuleDependencies page", () => {
         project: "shop",
       });
 
-      yield* play.expect(hint).toExist();
+      yield* play.expect(note).toExist();
 
       yield* play.fire(node("Order"), "pointerenter", { pointerType: "mouse" });
 
@@ -82,7 +83,7 @@ describe("ModuleDependencies page", () => {
 
       yield* play.fire(node("Order"), "pointerleave");
 
-      yield* play.expect(hint).toExist();
+      yield* play.expect(note).toExist();
     }).pipe(Effect.provide(analysed))
   );
 
@@ -144,19 +145,38 @@ describe("ModuleDependencies page", () => {
 
       yield* play.click(node("Order"));
       yield* play.click(node("Order"));
-      yield* play.expect(hint).toExist();
+      yield* play.expect(note).toExist();
 
       yield* play.click(node("Order"));
       yield* play.click(clear);
-      yield* play.expect(hint).toExist();
+      yield* play.expect(note).toExist();
 
       yield* play.click(node("Order"));
       yield* play.click(Locator.attr("data-ground"));
-      yield* play.expect(hint).toExist();
+      yield* play.expect(note).toExist();
 
       yield* play.click(node("Order"));
       yield* play.press("Escape");
-      yield* play.expect(hint).toExist();
+      yield* play.expect(note).toExist();
+    }).pipe(Effect.provide(analysed))
+  );
+
+  it.effect("says how imports are drawn while no module is traced", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ModuleDependenciesPageTest, {
+        project: "shop",
+      });
+
+      yield* play
+        .expect(note)
+        .toHaveText(/count toward neither columns nor cycles/u);
+      yield* play
+        .expect(legend)
+        .toHaveText(/import\s*import type, import\(\)\s*↻ in a cycle$/u);
+
+      yield* play.click(node("Order"));
+
+      yield* play.expect(note).toHaveCount(0);
     }).pipe(Effect.provide(analysed))
   );
 

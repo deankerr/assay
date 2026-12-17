@@ -32,7 +32,7 @@ module-viewer shows what a TypeScript codebase is made of: its packages, modules
 
 - **History:** per-file changes that follow renames, churn, and which files change together.
 - **Reading from git, not the working tree:** a commit read from git objects, with per-file results keyed by blob id, so that walking through history recomputes only what changed and a new analysis applies to old commits at the same cost.
-- **Lenses:** the first is this template's module rules: a module and its private directory, imports that reach into another module's private directory, and `exports` against top-level modules. Matching each test to its module is another.
+- **Lenses:** the first is this template's module rules: a module and the files of its directory, imports that reach into another module's directory, and `exports` against top-level modules. Matching each test to its module is another.
 - **Effect programs, read directly:** services and the layers that provide them, schemas, tagged errors and HTTP APIs, read through the `effect-tsgo` language service.
 - **Running programs:** what a running target actually does, beside what its source says.
 - **Comparing two commits:** what a branch did to the shape of the codebase.

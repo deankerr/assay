@@ -4,7 +4,7 @@ import { Component } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
-import * as fixtures from "../internal/service.fixture.ts";
+import * as fixtures from "../../internal/service.fixture.ts";
 import * as LineCounts from "./LineCounts.ts";
 
 const LineCountsPageTest = LineCounts.PageNoDeps.pipe(

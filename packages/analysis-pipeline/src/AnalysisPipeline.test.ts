@@ -6,7 +6,7 @@ import * as PackageInventory from "@module-viewer/results/PackageInventory";
 import { Effect, Layer, Option, String } from "effect";
 
 import * as AnalysisPipeline from "./AnalysisPipeline.ts";
-import * as Fixture from "./AnalysisPipeline/Checkout.fixture.ts";
+import * as Fixture from "./Checkout.fixture.ts";
 
 // A checkout with one commit: a package whose one module imports another.
 const makeCheckout = Effect.fn("makeCheckout")(function* () {
@@ -23,7 +23,7 @@ const report = (revision: string, outcome: "computed" | "reused") => ({
   project: "fixture",
   results: [
     { kind: "package-inventory", outcome, version: 2 },
-    { kind: "import-graph", outcome, version: 2 },
+    { kind: "import-graph", outcome, version: 3 },
     { kind: "module-symbols", outcome, version: 3 },
     { kind: "agent-docs", outcome, version: 1 },
     { kind: "dependency-docs", outcome, version: 1 },
@@ -55,6 +55,7 @@ layer(
         Option.map(graph, ({ imports }) => imports),
         Option.some([
           {
+            form: "static" as const,
             from: "src/a.ts",
             members: [],
             names: [],
@@ -90,7 +91,7 @@ layer(
 
       assert.deepStrictEqual(results, [
         { kind: "package-inventory", outcome: "reused", version: 2 },
-        { kind: "import-graph", outcome: "computed", version: 2 },
+        { kind: "import-graph", outcome: "computed", version: 3 },
         { kind: "module-symbols", outcome: "computed", version: 3 },
         { kind: "agent-docs", outcome: "computed", version: 1 },
         { kind: "dependency-docs", outcome: "computed", version: 1 },

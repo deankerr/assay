@@ -5,9 +5,9 @@ import { Array, Effect, HashMap, Layer, Option, Schema, pipe } from "effect";
 import { Component, Head, Query, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 
-import { Button } from "../components/Button.ts";
-import { count, plural } from "../components/format.ts";
-import { sx } from "../components/sx.ts";
+import { Button } from "../../components/Button.ts";
+import { count, plural } from "../../components/format.ts";
+import { sx } from "../../components/sx.ts";
 import {
   color,
   duration,
@@ -17,17 +17,17 @@ import {
   size,
   space,
   type,
-} from "../components/tokens.stylex.ts";
-import { serviceActions } from "../internal/service.ts";
-import * as PackagePalette from "../parts/PackagePalette.ts";
-import { paletteVars } from "../parts/palette.stylex.ts";
-import { ViewFrame } from "../parts/ViewFrame.ts";
-import { StoredTag } from "../queries/StoredTag.ts";
-import * as ViewData from "../queries/ViewData.ts";
-import * as Dependencies from "./ModuleDependencies/Dependencies.ts";
-import { graph as cell, graphVars } from "./ModuleDependencies/graph.stylex.ts";
-import * as GraphLayout from "./ModuleDependencies/GraphLayout.ts";
-import * as ViewKind from "./ViewKind.ts";
+} from "../../components/tokens.stylex.ts";
+import { serviceActions } from "../../internal/service.ts";
+import * as PackagePalette from "../../parts/PackagePalette.ts";
+import { paletteVars } from "../../parts/palette.stylex.ts";
+import { ViewFrame } from "../../parts/ViewFrame.ts";
+import { StoredTag } from "../../queries/StoredTag.ts";
+import * as ViewData from "../../queries/ViewData.ts";
+import * as ViewKind from "../ViewKind.ts";
+import * as Dependencies from "./Dependencies.ts";
+import { graph as cell, graphVars } from "./graph.stylex.ts";
+import * as GraphLayout from "./GraphLayout.ts";
 
 const styles = stylex.create({
   clear: { marginInlineStart: "auto" },
@@ -62,7 +62,7 @@ const styles = stylex.create({
     fontFamily: type.mono,
     gap: space.s2,
   },
-  hint: { color: color.mutedForeground },
+  note: { color: color.mutedForeground },
   legend: {
     color: color.mutedForeground,
     columnGap: space.s4,
@@ -83,7 +83,7 @@ const styles = stylex.create({
     borderBlockStartWidth: line.hairline,
     inlineSize: space.s6,
   },
-  legendLineTypeOnly: { borderBlockStartStyle: "dashed" },
+  legendLineLoadsNothing: { borderBlockStartStyle: "dashed" },
   // The line a relation is drawn with, beside the count of it.
   relationMark: {
     borderBlockStartColor: color.foreground,
@@ -124,7 +124,7 @@ const drawing = stylex.create({
     transitionProperty: "opacity",
     vectorEffect: "non-scaling-stroke",
   },
-  edgeTypeOnly: { strokeDasharray: line.dash },
+  edgeLoadsNothing: { strokeDasharray: line.dash },
   edges: { overflow: "visible", pointerEvents: "none" },
   // Behind everything, so a click that misses every module lands on it.
   ground: { fill: "transparent", height: "100%", width: "100%" },
@@ -347,14 +347,14 @@ const EdgePath = (
     .class(
       sx(
         drawing.edge,
-        edge.dependency.typeOnly && drawing.edgeTypeOnly,
+        !edge.dependency.loads && drawing.edgeLoadsNothing,
         relation !== undefined && edgeRelations[relation]
       )
     )
     .attrs({
       d: edge.path,
       "data-relation": relation,
-      "data-type-only": edge.dependency.typeOnly ? "" : undefined,
+      "data-loads-nothing": edge.dependency.loads ? undefined : "",
     });
 
 // The curves are drawn in the layout's grid and stretched over the drawing,
@@ -545,7 +545,9 @@ const cycleOf = (graph: Graph, path: string): ReadonlyArray<string> => {
   );
 };
 
-const hint = "Point at a module to see what it imports and what imports it.";
+// How the drawing is laid out, shown while no module is traced.
+const note =
+  "A module sits right of every module it loads. Dashed imports load nothing up front, so they count toward neither columns nor cycles.";
 
 // One line that always has the same height, so tracing a module moves
 // nothing else on the page.
@@ -562,7 +564,7 @@ const Details = (
       pipe(
         Array.findFirst(graph.modules, (module) => module.path === path),
         Option.match({
-          onNone: () => [h.span.class(sx(styles.hint)).children(hint)],
+          onNone: () => [h.span.class(sx(styles.note)).children(note)],
           onSome: (module) => {
             const cycle = cycleOf(graph, module.path);
             const category = PackagePalette.category(palette, module.package);
@@ -618,16 +620,13 @@ const Legend = (h: Html.H<Message>, palette: ReadonlyArray<string>) =>
       h.li
         .key("import")
         .class(sx(styles.legendItem))
-        .children(
-          h.span.class(sx(styles.legendLine)),
-          "imports, right to left"
-        ),
+        .children(h.span.class(sx(styles.legendLine)), "import"),
       h.li
-        .key("type-only")
+        .key("loads-nothing")
         .class(sx(styles.legendItem))
         .children(
-          h.span.class(sx(styles.legendLine, styles.legendLineTypeOnly)),
-          "type-only import"
+          h.span.class(sx(styles.legendLine, styles.legendLineLoadsNothing)),
+          "import type, import()"
         ),
       h.li
         .key("cycle")

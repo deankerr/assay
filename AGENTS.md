@@ -12,15 +12,16 @@ Bun monorepo: entry points in `apps/*`, everything they compose in `packages/*`,
 
 ## Modules
 
-- **A file is public, its directory is private.** A module is one file about one noun (`Order.ts`). A directory beside it with the same name (`Order/`) holds that module's internals, imported only by the module and the files inside the directory. The pattern can be applied recursively. Library package `exports` lists the top-level modules.
+- **A module is a file, or a directory when it is more than one.** A module is about one noun: `Order.ts`, or `Order/Order.ts` with its internals and a `README.md` beside it. Every other file in `Order/` is private to it, imported only from inside the directory. The pattern can be applied recursively. Tests alone do not make a module a directory.
+- **A package's `exports` is its public interface.** The modules at the top of a package's `src/` are its own, and import each other freely. A library package's `exports` lists the ones other packages may use.
 - **Shared internals:** a part two modules need is often a concept worth its own module. Where it isn't, it can live in a private directory both import from, such as `internal/`.
 - **Case:** a noun module is PascalCase, at any level; other files are kebab-case.
 - **Names:** two words where one would be an overloaded term (`DataStore`, not `Data` or `Store`).
 - **Use:** a noun module is imported as a namespace, as Effect's are (`import * as Order from "./Order.ts"`). Names inside are short and read with the noun at the call site (`Order.total`), and the main shape shares the module's name (`Order.Order`).
 - **Schemas:** where a shape has a Schema, a module exports the Schema and not a type beside it. A use site writes `typeof Order.Order.Type`.
 - **Boundaries:** input is decoded once, where it arrives, and trusted after that. Entry points (`main.ts`, routes, handlers) wire: decode, call modules, map the result.
-- **Tests** sit beside the module they test (`Order.test.ts`), and go through the same public interface that its callers rely on.
-- **Docs:** the code is the documentation. Write only what the code itself cannot explain.
+- **Tests** sit beside the module they test (`Order.test.ts`, or `Order/Order.test.ts`), and go through the same public interface that its callers rely on.
+- **Docs:** the code is the documentation. Write only what the code itself cannot explain: beside the code it is about, or in a module's `README.md` when it is about the whole module. Read a module's `README.md` before changing it.
 - **Logging:** an action a module takes is one `Effect.logInfo` line, annotated with `module` and what it acted on (`project`, `revision`, `kind`). A module's functions are `Effect.fn("Module.function")` spans.
 
 ## Packages
@@ -32,8 +33,8 @@ Bun monorepo: entry points in `apps/*`, everything they compose in `packages/*`,
 
 - A computation that needs the checkout is an analysis. One that is too slow to redo for each page, or that several views want, is a stored result, which an analysis can compute from other results. Anything else belongs to the view.
 - A change to what an analysis produces takes a new version of its result kind, or old results are read as new ones.
-- An analysis is a pure `run` inside `packages/analysis-pipeline/src/AnalysisPipeline/`, named in `AnalysisPipeline.ts`. Its tests build a snapshot as a literal.
-- A view is one module in `apps/web/src/views`, with its pure `derive` in its private directory, listed in `Views.ts` by its kind and its page.
+- An analysis is a module of `packages/analysis-pipeline/src` with a pure `run`, named in `AnalysisPipeline.ts`. Its tests build a snapshot as a literal.
+- A view is a module in `apps/web/src/views`, with its pure `derive` among its internals, listed in `Views.ts` by its kind and its page.
 
 ## Checks
 

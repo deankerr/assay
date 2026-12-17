@@ -12,7 +12,7 @@ import {
   pipe,
 } from "effect";
 
-import * as AgentDocsAnalysis from "./AgentDocsAnalysis.ts";
+import * as AgentDocsAnalysis from "./AgentDocsAnalysis/AgentDocsAnalysis.ts";
 import type * as SourceSnapshot from "./SourceSnapshot.ts";
 
 // Reads what agent documents name beyond the snapshot, such as a guide in

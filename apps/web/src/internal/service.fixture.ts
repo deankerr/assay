@@ -56,8 +56,10 @@ const importing = (
   from: string,
   to: string,
   name: string,
-  typeOnly = false
+  form: (typeof ImportGraph.Import.Type)["form"] = "static",
+  typeOnly = form === "type"
 ): typeof ImportGraph.Import.Type => ({
+  form,
   from,
   members: [],
   names: [name],
@@ -83,9 +85,10 @@ const imports: typeof ImportGraph.ImportGraph.Type = {
     reading(checkout, order, ["Order", "total"]),
     reading(orderTest, order, ["OrderNotFound", "total"]),
     importing(order, pricing, "price"),
-    importing(order, tax, "Tax", true),
+    importing(order, tax, "Tax", "type"),
     importing(pricing, tax, "rate"),
-    importing(tax, pricing, "Price", true),
+    // `import { type Price }`, which still loads pricing: a cycle.
+    importing(tax, pricing, "Price", "static", true),
   ],
 };
 

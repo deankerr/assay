@@ -2,8 +2,8 @@ import type * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
 import type * as PackageInventory from "@module-viewer/results/PackageInventory";
 import { Array } from "effect";
 
-import * as Declaration from "./ModuleSymbolsAnalysis/Declaration.ts";
-import * as SourceSnapshot from "./SourceSnapshot.ts";
+import * as SourceSnapshot from "../SourceSnapshot.ts";
+import * as Declaration from "./Declaration.ts";
 
 export const run = (
   snapshot: typeof SourceSnapshot.SourceSnapshot.Type,

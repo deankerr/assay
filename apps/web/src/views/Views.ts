@@ -1,11 +1,11 @@
 import { Array, Match } from "effect";
 import type { Html } from "effect/ui/html";
 
-import * as AgentContext from "./AgentContext.ts";
-import * as InstalledDocs from "./InstalledDocs.ts";
-import * as LineCounts from "./LineCounts.ts";
-import * as ModuleDependencies from "./ModuleDependencies.ts";
-import * as ModuleInterfaces from "./ModuleInterfaces.ts";
+import * as AgentContext from "./AgentContext/AgentContext.ts";
+import * as InstalledDocs from "./InstalledDocs/InstalledDocs.ts";
+import * as LineCounts from "./LineCounts/LineCounts.ts";
+import * as ModuleDependencies from "./ModuleDependencies/ModuleDependencies.ts";
+import * as ModuleInterfaces from "./ModuleInterfaces/ModuleInterfaces.ts";
 
 // Every view, in the order they are listed. A view is one module beside this
 // one: it names the results it reads, derives what it shows from them and

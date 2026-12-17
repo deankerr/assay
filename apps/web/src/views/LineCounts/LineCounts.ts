@@ -5,26 +5,26 @@ import { Component, Head, Query } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Meter } from "effect/ui/kit";
 
-import { count, plural } from "../components/format.ts";
-import { Path } from "../components/Path.ts";
-import { sx } from "../components/sx.ts";
-import * as Table from "../components/Table.ts";
-import { Tag } from "../components/Tag.ts";
+import { count, plural } from "../../components/format.ts";
+import { Path } from "../../components/Path.ts";
+import { sx } from "../../components/sx.ts";
+import * as Table from "../../components/Table.ts";
+import { Tag } from "../../components/Tag.ts";
 import {
   color,
   opacity,
   radius,
   size,
   space,
-} from "../components/tokens.stylex.ts";
-import { serviceActions } from "../internal/service.ts";
-import * as PackagePalette from "../parts/PackagePalette.ts";
-import { paletteVars } from "../parts/palette.stylex.ts";
-import { ViewFrame } from "../parts/ViewFrame.ts";
-import { StoredTag } from "../queries/StoredTag.ts";
-import * as ViewData from "../queries/ViewData.ts";
-import * as Counts from "./LineCounts/Counts.ts";
-import * as ViewKind from "./ViewKind.ts";
+} from "../../components/tokens.stylex.ts";
+import { serviceActions } from "../../internal/service.ts";
+import * as PackagePalette from "../../parts/PackagePalette.ts";
+import { paletteVars } from "../../parts/palette.stylex.ts";
+import { ViewFrame } from "../../parts/ViewFrame.ts";
+import { StoredTag } from "../../queries/StoredTag.ts";
+import * as ViewData from "../../queries/ViewData.ts";
+import * as ViewKind from "../ViewKind.ts";
+import * as Counts from "./Counts.ts";
 
 const styles = stylex.create({
   // The bars take the room the other columns leave, and never less than a

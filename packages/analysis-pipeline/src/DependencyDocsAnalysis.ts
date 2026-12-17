@@ -1,7 +1,7 @@
 import type * as DependencyDocs from "@module-viewer/results/DependencyDocs";
 import { Array, Option, Record, Schema, String, pipe } from "effect";
 
-import * as AgentDocsAnalysis from "./AgentDocsAnalysis.ts";
+import * as AgentDocsAnalysis from "./AgentDocsAnalysis/AgentDocsAnalysis.ts";
 import type * as SourceSnapshot from "./SourceSnapshot.ts";
 
 // What the packages a project has installed hold for agents, each package

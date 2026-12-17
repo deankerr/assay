@@ -2,8 +2,8 @@ import { assert, describe, it } from "@effect/vitest";
 import type * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
 import { Array, Match, Option } from "effect";
 
+import * as PackageInventoryAnalysis from "../PackageInventoryAnalysis.ts";
 import * as ModuleSymbolsAnalysis from "./ModuleSymbolsAnalysis.ts";
-import * as PackageInventoryAnalysis from "./PackageInventoryAnalysis.ts";
 
 const written = (origin: typeof ModuleSymbols.Origin.Type) =>
   Match.value(origin).pipe(

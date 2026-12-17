@@ -4,20 +4,20 @@ import { Array, Effect, Layer, Match, Schema } from "effect";
 import { Component, Head, Query } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { plural, size } from "../components/format.ts";
-import { Empty } from "../components/Notice.ts";
-import { Path } from "../components/Path.ts";
-import { Section } from "../components/Section.ts";
-import { SizeBar, largest } from "../components/SizeBar.ts";
-import * as Table from "../components/Table.ts";
-import { Tag } from "../components/Tag.ts";
-import { size as sizes } from "../components/tokens.stylex.ts";
-import { serviceActions } from "../internal/service.ts";
-import { ViewFrame } from "../parts/ViewFrame.ts";
-import { StoredTag } from "../queries/StoredTag.ts";
-import * as ViewData from "../queries/ViewData.ts";
-import * as Context from "./AgentContext/Context.ts";
-import * as ViewKind from "./ViewKind.ts";
+import { plural, size } from "../../components/format.ts";
+import { Empty } from "../../components/Notice.ts";
+import { Path } from "../../components/Path.ts";
+import { Section } from "../../components/Section.ts";
+import { SizeBar, largest } from "../../components/SizeBar.ts";
+import * as Table from "../../components/Table.ts";
+import { Tag } from "../../components/Tag.ts";
+import { size as sizes } from "../../components/tokens.stylex.ts";
+import { serviceActions } from "../../internal/service.ts";
+import { ViewFrame } from "../../parts/ViewFrame.ts";
+import { StoredTag } from "../../queries/StoredTag.ts";
+import * as ViewData from "../../queries/ViewData.ts";
+import * as ViewKind from "../ViewKind.ts";
+import * as Context from "./Context.ts";
 
 const styles = stylex.create({
   // The bars take the room the other columns leave, and never less than a

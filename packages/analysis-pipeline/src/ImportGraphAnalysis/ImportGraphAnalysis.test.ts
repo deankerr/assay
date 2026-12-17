@@ -1,8 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array } from "effect";
 
+import * as PackageInventoryAnalysis from "../PackageInventoryAnalysis.ts";
 import * as ImportGraphAnalysis from "./ImportGraphAnalysis.ts";
-import * as PackageInventoryAnalysis from "./PackageInventoryAnalysis.ts";
 
 const fixture = {
   files: [
@@ -88,6 +88,7 @@ describe("ImportGraphAnalysis.run", () => {
     assert.deepStrictEqual(graph, {
       imports: [
         {
+          form: "static",
           from: "packages/a/src/Thing.test.ts",
           members: [],
           names: ["it"],
@@ -96,6 +97,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: false,
         },
         {
+          form: "static",
           from: "packages/a/src/Thing.test.ts",
           members: ["thing"],
           names: ["*"],
@@ -104,6 +106,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: false,
         },
         {
+          form: "type",
           from: "packages/a/src/Thing.ts",
           members: [],
           names: ["Part"],
@@ -112,6 +115,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: true,
         },
         {
+          form: "static",
           from: "packages/a/src/Thing.ts",
           members: [],
           names: ["make", "Options"],
@@ -120,6 +124,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: false,
         },
         {
+          form: "static",
           from: "packages/a/src/Thing.ts",
           members: [],
           names: ["*"],
@@ -128,6 +133,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: false,
         },
         {
+          form: "static",
           from: "packages/b/src/main.ts",
           members: [],
           names: [],
@@ -136,6 +142,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: false,
         },
         {
+          form: "static",
           from: "packages/b/src/main.ts",
           members: [],
           names: ["Effect"],
@@ -144,6 +151,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: false,
         },
         {
+          form: "static",
           from: "packages/b/src/main.ts",
           members: [],
           names: ["readFileSync"],
@@ -152,6 +160,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: false,
         },
         {
+          form: "static",
           from: "packages/b/src/main.ts",
           members: [],
           names: ["*"],
@@ -160,6 +169,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: false,
         },
         {
+          form: "type",
           from: "packages/b/src/main.ts",
           members: [],
           names: ["*"],
@@ -168,6 +178,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: true,
         },
         {
+          form: "static",
           from: "packages/b/src/main.ts",
           members: [],
           names: ["default"],
@@ -176,6 +187,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: false,
         },
         {
+          form: "static",
           from: "packages/b/src/main.ts",
           members: [],
           names: ["default", "Gone", "Lost"],
@@ -184,6 +196,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: false,
         },
         {
+          form: "static",
           from: "packages/b/src/main.ts",
           members: [],
           names: ["default"],
@@ -192,6 +205,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: false,
         },
         {
+          form: "static",
           from: "packages/b/src/main.ts",
           members: [],
           names: ["Options", "make"],
@@ -200,6 +214,7 @@ describe("ImportGraphAnalysis.run", () => {
           typeOnly: false,
         },
         {
+          form: "dynamic",
           from: "packages/b/src/main.ts",
           members: [],
           names: [],
@@ -352,6 +367,51 @@ export const passed = [Whole, named, Other.unknown];
         { members: ["Cell", "Row"], names: ["*"], specifier: "./Parts.tsx" },
         { members: [], names: ["*"], specifier: "./Whole.ts" },
         { members: [], names: ["named"], specifier: "./Order.ts" },
+      ]
+    );
+  });
+
+  it("tells a statement the compiler removes from one that loads its target", () => {
+    const snapshot = {
+      files: [
+        { content: `{ "name": "app" }`, path: "package.json" },
+        {
+          content: `import type { A } from "./a.ts";
+import { type B } from "./b.ts";
+import type * as C from "./c.ts";
+import { D, type E } from "./d.ts";
+export type { F } from "./f.ts";
+export type * from "./g.ts";
+export { type H } from "./h.ts";
+export const later = () => import("./i.ts");
+`,
+          path: "src/main.ts",
+        },
+      ],
+      links: [],
+      revision: "r1",
+    };
+
+    const { imports } = ImportGraphAnalysis.run(
+      snapshot,
+      PackageInventoryAnalysis.run(snapshot)
+    );
+
+    assert.deepStrictEqual(
+      Array.map(imports, ({ form, specifier, typeOnly }) => ({
+        form,
+        specifier,
+        typeOnly,
+      })),
+      [
+        { form: "type", specifier: "./a.ts", typeOnly: true },
+        { form: "static", specifier: "./b.ts", typeOnly: true },
+        { form: "type", specifier: "./c.ts", typeOnly: true },
+        { form: "static", specifier: "./d.ts", typeOnly: false },
+        { form: "type", specifier: "./f.ts", typeOnly: true },
+        { form: "type", specifier: "./g.ts", typeOnly: true },
+        { form: "static", specifier: "./h.ts", typeOnly: true },
+        { form: "dynamic", specifier: "./i.ts", typeOnly: false },
       ]
     );
   });

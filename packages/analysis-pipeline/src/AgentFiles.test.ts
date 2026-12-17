@@ -2,7 +2,7 @@ import { BunServices } from "@effect/platform-bun";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, FileSystem, Option, Path } from "effect";
 
-import * as AgentDocsAnalysis from "./AgentDocsAnalysis.ts";
+import * as AgentDocsAnalysis from "./AgentDocsAnalysis/AgentDocsAnalysis.ts";
 import * as AgentFiles from "./AgentFiles.ts";
 
 // A project with packages installed as Bun keeps them: each in a store

@@ -2,8 +2,8 @@ import type * as AgentDocs from "@module-viewer/results/AgentDocs";
 import { Array, Option, Order, Result, Schema, String, pipe } from "effect";
 import { Yaml } from "effect/encoding";
 
-import * as References from "./AgentDocsAnalysis/References.ts";
-import * as ProjectPath from "./ProjectPath.ts";
+import * as ProjectPath from "../ProjectPath.ts";
+import * as References from "./References.ts";
 
 // A tree of files as far as it was read: the text files with their content,
 // the files known only by their size, and the symbolic links. A project's is

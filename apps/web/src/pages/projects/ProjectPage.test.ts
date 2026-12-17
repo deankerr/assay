@@ -89,7 +89,7 @@ describe("ProjectPage", () => {
       yield* play
         .expect(HtmlLocator.role("row", { name: /^3f2a9c1/u }))
         .toHaveText(
-          /2026-12-09 14:32 UTC\s*import-graph v2 · package-inventory v2 · module-symbols v3/u
+          /2026-12-09 14:32 UTC\s*import-graph v3 · package-inventory v2 · module-symbols v3/u
         );
       yield* play
         .expect(Locator.text("3f2a9c1"))
@@ -135,7 +135,7 @@ describe("ProjectPage", () => {
       yield* play
         .expect(HtmlLocator.role("row", { name: /^9c1d5e6/u }))
         .toHaveText(
-          /import-graph v2 · package-inventory v2 · module-symbols v3/u
+          /import-graph v3 · package-inventory v2 · module-symbols v3/u
         );
       yield* play
         .expect(view("Module dependencies"))

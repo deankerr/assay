@@ -116,6 +116,7 @@ const importing = (
   names: ReadonlyArray<string>,
   members: ReadonlyArray<string> = []
 ): typeof ImportGraph.Import.Type => ({
+  form: "static",
   from: `packages/${from}`,
   members,
   names,
@@ -139,6 +140,7 @@ const graph: typeof ImportGraph.ImportGraph.Type = {
     // A declaration file takes all of a module, which is no use of it.
     importing("shop/src/generated.d.ts", "Order/pricing.ts", ["*"]),
     {
+      form: "static",
       from: "packages/shop/src/Order/tax.ts",
       members: [],
       names: ["Schema"],

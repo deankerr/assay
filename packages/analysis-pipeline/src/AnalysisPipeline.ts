@@ -11,15 +11,15 @@ import { Context, Effect, Layer, Option } from "effect";
 import type { FileSystem, Path } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
-import * as AgentDocsAnalysis from "./AnalysisPipeline/AgentDocsAnalysis.ts";
-import * as AgentFiles from "./AnalysisPipeline/AgentFiles.ts";
-import * as Checkout from "./AnalysisPipeline/Checkout.ts";
-import * as DependencyDocsAnalysis from "./AnalysisPipeline/DependencyDocsAnalysis.ts";
-import * as ImportGraphAnalysis from "./AnalysisPipeline/ImportGraphAnalysis.ts";
-import * as ModuleSymbolsAnalysis from "./AnalysisPipeline/ModuleSymbolsAnalysis.ts";
-import * as PackageInventoryAnalysis from "./AnalysisPipeline/PackageInventoryAnalysis.ts";
+import * as AgentDocsAnalysis from "./AgentDocsAnalysis/AgentDocsAnalysis.ts";
+import * as AgentFiles from "./AgentFiles.ts";
+import * as Checkout from "./Checkout.ts";
+import * as DependencyDocsAnalysis from "./DependencyDocsAnalysis.ts";
+import * as ImportGraphAnalysis from "./ImportGraphAnalysis/ImportGraphAnalysis.ts";
+import * as ModuleSymbolsAnalysis from "./ModuleSymbolsAnalysis/ModuleSymbolsAnalysis.ts";
+import * as PackageInventoryAnalysis from "./PackageInventoryAnalysis.ts";
 
-export { CheckoutError } from "./AnalysisPipeline/Checkout.ts";
+export { CheckoutError } from "./Checkout.ts";
 
 // What one run did for each kind of result, and the revision it ran at.
 export interface RunReport {

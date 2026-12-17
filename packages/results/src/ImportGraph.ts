@@ -13,6 +13,13 @@ export const Target = Schema.Union([
 
 // One import or re-export statement.
 export const Import = Schema.Struct({
+  // How the statement brings in its target:
+  // - `static`: `import` or `export ... from`, which loads the target before
+  //   the importing file runs, including `import { type A }`
+  // - `type`: `import type` or `export type ... from`, which the compiler
+  //   removes whatever its settings, so nothing is loaded
+  // - `dynamic`: `import()`, which loads the target when the call runs
+  form: Schema.Literals(["dynamic", "static", "type"]),
   from: Schema.String,
   // The names read from the binding of a namespace import, as `total` in
   // `Order.total`. None for every other import, and none for a namespace
@@ -34,5 +41,5 @@ export const ImportGraph = Schema.Struct({
 export const kind = ResultKind.make({
   id: "import-graph",
   schema: ImportGraph,
-  version: 2,
+  version: 3,
 });

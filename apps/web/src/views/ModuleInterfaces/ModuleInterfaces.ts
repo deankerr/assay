@@ -6,22 +6,22 @@ import { Array, Effect, Layer, Option, Schema } from "effect";
 import { Component, Head, Query, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Checkbox } from "../components/Checkbox.ts";
-import { count, plural } from "../components/format.ts";
-import { Path } from "../components/Path.ts";
-import { Select } from "../components/Select.ts";
-import { sx } from "../components/sx.ts";
-import * as Table from "../components/Table.ts";
-import { Tag } from "../components/Tag.ts";
-import { TextField } from "../components/TextField.ts";
-import { color, symbol, type } from "../components/tokens.stylex.ts";
-import { serviceActions } from "../internal/service.ts";
-import * as PackagePalette from "../parts/PackagePalette.ts";
-import { ViewFrame } from "../parts/ViewFrame.ts";
-import { StoredTag } from "../queries/StoredTag.ts";
-import * as ViewData from "../queries/ViewData.ts";
-import * as Interfaces from "./ModuleInterfaces/Interfaces.ts";
-import * as ViewKind from "./ViewKind.ts";
+import { Checkbox } from "../../components/Checkbox.ts";
+import { count, plural } from "../../components/format.ts";
+import { Path } from "../../components/Path.ts";
+import { Select } from "../../components/Select.ts";
+import { sx } from "../../components/sx.ts";
+import * as Table from "../../components/Table.ts";
+import { Tag } from "../../components/Tag.ts";
+import { TextField } from "../../components/TextField.ts";
+import { color, symbol, type } from "../../components/tokens.stylex.ts";
+import { serviceActions } from "../../internal/service.ts";
+import * as PackagePalette from "../../parts/PackagePalette.ts";
+import { ViewFrame } from "../../parts/ViewFrame.ts";
+import { StoredTag } from "../../queries/StoredTag.ts";
+import * as ViewData from "../../queries/ViewData.ts";
+import * as ViewKind from "../ViewKind.ts";
+import * as Interfaces from "./Interfaces.ts";
 
 const styles = stylex.create({
   moduleName: { fontWeight: type.weightStrong },
