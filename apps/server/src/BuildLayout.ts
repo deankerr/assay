@@ -2,7 +2,7 @@
 // writes them and the built service reads those beside it.
 
 // The service, as one file for Bun to run.
-export const entry = "module-viewer-server.js";
+export const entry = "assay-server.js";
 
 // The description of the build.
 export const build = "build.json";

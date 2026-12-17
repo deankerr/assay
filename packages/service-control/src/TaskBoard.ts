@@ -77,7 +77,7 @@ export class TaskBoard extends Context.Service<
     ) => Effect.Effect<A, E | TaskBoardClosed, R>;
     readonly tasks: Effect.Effect<ReadonlyArray<TaskValue>>;
   }
->()("@module-viewer/service-control/TaskBoard") {
+>()("@assay/service-control/TaskBoard") {
   static readonly layer = Layer.effect(
     TaskBoard,
     Effect.gen(function* () {

@@ -1,6 +1,6 @@
-import * as Project from "@module-viewer/domain/Project";
-import * as ResultEntry from "@module-viewer/domain/ResultEntry";
-import * as Revision from "@module-viewer/domain/Revision";
+import * as Project from "@assay/domain/Project";
+import * as ResultEntry from "@assay/domain/ResultEntry";
+import * as Revision from "@assay/domain/Revision";
 import { Context, Layer, Schema } from "effect";
 import type { Effect } from "effect";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
@@ -125,7 +125,7 @@ const makeClient = RpcClient.make(ProjectActions);
 export class Client extends Context.Service<
   Client,
   Effect.Success<typeof makeClient>
->()("@module-viewer/project-actions/Client") {
+>()("@assay/project-actions/Client") {
   // Over HTTP, to the service at an origin such as `http://localhost:4400`.
   // The empty origin is the one a web page was served from.
   static readonly layerHttp = (origin: string) =>

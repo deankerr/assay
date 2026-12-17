@@ -1,5 +1,5 @@
 {
-  "name": "@module-viewer/project-catalog",
+  "name": "@assay/project-catalog",
   "private": true,
   "type": "module",
   "exports": {
@@ -9,7 +9,7 @@
     "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""
   },
   "dependencies": {
-    "@module-viewer/domain": "workspace:*",
+    "@assay/domain": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

@@ -1,8 +1,8 @@
-import * as AnalysisPipeline from "@module-viewer/analysis-pipeline";
-import * as DataStore from "@module-viewer/data-store";
-import * as ResultKind from "@module-viewer/domain/ResultKind";
-import * as ProjectCatalog from "@module-viewer/project-catalog";
-import { TaskBoard } from "@module-viewer/service-control/TaskBoard";
+import * as AnalysisPipeline from "@assay/analysis-pipeline";
+import * as DataStore from "@assay/data-store";
+import * as ResultKind from "@assay/domain/ResultKind";
+import * as ProjectCatalog from "@assay/project-catalog";
+import { TaskBoard } from "@assay/service-control/TaskBoard";
 import { Array, Effect, Layer, Semaphore } from "effect";
 import { RpcTest } from "effect/rpc";
 

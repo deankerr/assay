@@ -1,4 +1,4 @@
-import * as ResultKind from "@module-viewer/domain/ResultKind";
+import * as ResultKind from "@assay/domain/ResultKind";
 import { Schema } from "effect";
 
 // What a tree of files holds for coding agents to read: the instruction files

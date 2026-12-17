@@ -1,6 +1,6 @@
-import * as ImportGraph from "@module-viewer/results/ImportGraph";
-import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
-import * as PackageInventory from "@module-viewer/results/PackageInventory";
+import * as ImportGraph from "@assay/results/ImportGraph";
+import * as ModuleSymbols from "@assay/results/ModuleSymbols";
+import * as PackageInventory from "@assay/results/PackageInventory";
 import * as stylex from "@stylexjs/stylex";
 import { Array, Effect, Layer, Option, Schema } from "effect";
 import { Component, Head, Query, UiSchema } from "effect/ui";

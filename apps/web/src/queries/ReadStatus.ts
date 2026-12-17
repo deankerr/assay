@@ -1,4 +1,4 @@
-import * as ServiceControl from "@module-viewer/service-control/ServiceControl";
+import * as ServiceControl from "@assay/service-control/ServiceControl";
 import { Effect } from "effect";
 import { RpcClientError } from "effect/rpc";
 import { Query } from "effect/ui";

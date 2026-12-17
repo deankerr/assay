@@ -1,5 +1,5 @@
-import type * as ImportGraph from "@module-viewer/results/ImportGraph";
-import type * as PackageInventory from "@module-viewer/results/PackageInventory";
+import type * as ImportGraph from "@assay/results/ImportGraph";
+import type * as PackageInventory from "@assay/results/PackageInventory";
 import { Array, Graph, Option, Order, Record, Schema, pipe } from "effect";
 
 import * as SourceModule from "../internal/SourceModule.ts";

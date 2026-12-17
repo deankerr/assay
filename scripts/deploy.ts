@@ -1,4 +1,4 @@
-import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
+import * as ProjectActions from "@assay/project-actions/ProjectActions";
 import { Console, Effect, FileSystem, Formatter, Layer, Result } from "effect";
 import { Command, Flag } from "effect/cli";
 import { FetchHttpClient } from "effect/http";

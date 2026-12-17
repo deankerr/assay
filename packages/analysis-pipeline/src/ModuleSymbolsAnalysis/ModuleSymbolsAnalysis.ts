@@ -1,5 +1,5 @@
-import type * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
-import type * as PackageInventory from "@module-viewer/results/PackageInventory";
+import type * as ModuleSymbols from "@assay/results/ModuleSymbols";
+import type * as PackageInventory from "@assay/results/PackageInventory";
 import { Array } from "effect";
 
 import * as SourceSnapshot from "../SourceSnapshot.ts";

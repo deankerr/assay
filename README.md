@@ -1,4 +1,4 @@
-# module-viewer
+# Assay
 
 A local dev tool that shows what a TypeScript codebase is made of: its packages, modules and symbols, how they depend on each other, how big they are, and how they have changed.
 

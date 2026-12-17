@@ -1,5 +1,5 @@
+import * as ProjectActions from "@assay/project-actions/ProjectActions";
 import { describe, it } from "@effect/vitest";
-import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
 import { Effect, Layer } from "effect";
 import { Component } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";

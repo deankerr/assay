@@ -1,4 +1,4 @@
-import type * as AgentDocs from "@module-viewer/results/AgentDocs";
+import type * as AgentDocs from "@assay/results/AgentDocs";
 import { Array, Option, Order, Result, Schema, String, pipe } from "effect";
 import { Yaml } from "effect/encoding";
 

@@ -1,4 +1,4 @@
-import type * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
+import type * as ModuleSymbols from "@assay/results/ModuleSymbols";
 import { Array, Option, Predicate, Record, String, pipe } from "effect";
 import { parseSync } from "oxc-parser";
 import type {

@@ -1,12 +1,12 @@
-import * as DataStore from "@module-viewer/data-store";
-import type * as Project from "@module-viewer/domain/Project";
-import type * as ResultKind from "@module-viewer/domain/ResultKind";
-import type * as Revision from "@module-viewer/domain/Revision";
-import * as AgentDocs from "@module-viewer/results/AgentDocs";
-import * as DependencyDocs from "@module-viewer/results/DependencyDocs";
-import * as ImportGraph from "@module-viewer/results/ImportGraph";
-import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
-import * as PackageInventory from "@module-viewer/results/PackageInventory";
+import * as DataStore from "@assay/data-store";
+import type * as Project from "@assay/domain/Project";
+import type * as ResultKind from "@assay/domain/ResultKind";
+import type * as Revision from "@assay/domain/Revision";
+import * as AgentDocs from "@assay/results/AgentDocs";
+import * as DependencyDocs from "@assay/results/DependencyDocs";
+import * as ImportGraph from "@assay/results/ImportGraph";
+import * as ModuleSymbols from "@assay/results/ModuleSymbols";
+import * as PackageInventory from "@assay/results/PackageInventory";
 import { Context, Effect, Layer, Option } from "effect";
 import type { FileSystem, Path } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
@@ -45,7 +45,7 @@ export class AnalysisPipeline extends Context.Service<
       Checkout.CheckoutError | DataStore.DataStoreError
     >;
   }
->()("@module-viewer/analysis-pipeline/AnalysisPipeline") {
+>()("@assay/analysis-pipeline/AnalysisPipeline") {
   static readonly layer: Layer.Layer<
     AnalysisPipeline,
     never,

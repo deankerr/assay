@@ -1,6 +1,6 @@
-import type * as ImportGraph from "@module-viewer/results/ImportGraph";
-import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
-import type * as PackageInventory from "@module-viewer/results/PackageInventory";
+import type * as ImportGraph from "@assay/results/ImportGraph";
+import * as ModuleSymbols from "@assay/results/ModuleSymbols";
+import type * as PackageInventory from "@assay/results/PackageInventory";
 import {
   Array,
   Match,

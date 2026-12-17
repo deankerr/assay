@@ -61,7 +61,7 @@ const makeClient = RpcClient.make(ServiceControl);
 export class Client extends Context.Service<
   Client,
   Effect.Success<typeof makeClient>
->()("@module-viewer/service-control/Client") {
+>()("@assay/service-control/Client") {
   // Over HTTP, to the service at an origin. The empty origin is the one a
   // web page was served from.
   static readonly layerHttp = (origin: string) =>

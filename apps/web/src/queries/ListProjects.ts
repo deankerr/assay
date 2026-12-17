@@ -1,4 +1,4 @@
-import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
+import * as ProjectActions from "@assay/project-actions/ProjectActions";
 import { Effect } from "effect";
 import { RpcClientError } from "effect/rpc";
 import { Query } from "effect/ui";

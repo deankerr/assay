@@ -22,7 +22,7 @@ export class Host extends Context.Service<
     >;
     readonly end: (ending: Ending) => Effect.Effect<void>;
   }
->()("@module-viewer/service-control/Host") {}
+>()("@assay/service-control/Host") {}
 
 // What each control action does, over the host, its tasks and its log.
 export const layer = ServiceControl.ServiceControl.toLayer(

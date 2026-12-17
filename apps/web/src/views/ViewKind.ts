@@ -1,6 +1,6 @@
-import type * as ResultEntry from "@module-viewer/domain/ResultEntry";
-import type * as ResultKind from "@module-viewer/domain/ResultKind";
-import type * as Revision from "@module-viewer/domain/Revision";
+import type * as ResultEntry from "@assay/domain/ResultEntry";
+import type * as ResultKind from "@assay/domain/ResultKind";
+import type * as Revision from "@assay/domain/Revision";
 import { Array, DateTime, Option, Order, Record, Result, pipe } from "effect";
 
 // The identity of one way of looking at a project: what it is called, what it

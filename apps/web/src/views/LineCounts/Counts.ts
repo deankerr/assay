@@ -1,4 +1,4 @@
-import type * as PackageInventory from "@module-viewer/results/PackageInventory";
+import type * as PackageInventory from "@assay/results/PackageInventory";
 import { Array, Number, Option, Order, Record, Schema, pipe } from "effect";
 
 import * as SourceModule from "../internal/SourceModule.ts";

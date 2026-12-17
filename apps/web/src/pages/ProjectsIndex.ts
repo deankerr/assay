@@ -1,4 +1,4 @@
-import type * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
+import type * as ProjectActions from "@assay/project-actions/ProjectActions";
 import { Array, Layer, Match, Result, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, UiSchema } from "effect/ui";

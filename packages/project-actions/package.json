@@ -1,5 +1,5 @@
 {
-  "name": "@module-viewer/project-actions",
+  "name": "@assay/project-actions",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,16 +10,16 @@
     "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""
   },
   "dependencies": {
-    "@module-viewer/analysis-pipeline": "workspace:*",
-    "@module-viewer/data-store": "workspace:*",
-    "@module-viewer/domain": "workspace:*",
-    "@module-viewer/project-catalog": "workspace:*",
-    "@module-viewer/service-control": "workspace:*",
+    "@assay/analysis-pipeline": "workspace:*",
+    "@assay/data-store": "workspace:*",
+    "@assay/domain": "workspace:*",
+    "@assay/project-catalog": "workspace:*",
+    "@assay/service-control": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@assay/results": "workspace:*",
     "@effect/vitest": "catalog:",
-    "@module-viewer/results": "workspace:*",
     "vitest": "catalog:"
   }
 }

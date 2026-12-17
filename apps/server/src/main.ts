@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import * as WebBundle from "@module-viewer/web/WebBundle";
+import * as WebBundle from "@assay/web/WebBundle";
 import { DateTime, Effect } from "effect";
 
 import { main } from "./service.ts";

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
+import * as ProjectActions from "@assay/project-actions/ProjectActions";
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
 import { Array, Console, Effect, Layer, Match, Path, Schema } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { absurd } from "effect/Function";
@@ -154,7 +154,7 @@ const projects = Command.make("project").pipe(
 );
 
 BunRuntime.runMain(
-  Command.make("module-viewer").pipe(
+  Command.make("assay").pipe(
     Command.withSubcommands([analyze, projects]),
     Command.run({ version: "0.0.0" }),
     Effect.provide(BunServices.layer)

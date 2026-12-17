@@ -1,4 +1,4 @@
-import type * as Project from "@module-viewer/domain/Project";
+import type * as Project from "@assay/domain/Project";
 import {
   Array,
   ByteSize,

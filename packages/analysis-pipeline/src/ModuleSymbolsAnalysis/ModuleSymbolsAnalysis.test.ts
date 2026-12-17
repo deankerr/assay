@@ -1,5 +1,5 @@
+import type * as ModuleSymbols from "@assay/results/ModuleSymbols";
 import { assert, describe, it } from "@effect/vitest";
-import type * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
 import { Array, Match, Option } from "effect";
 
 import * as PackageInventoryAnalysis from "../PackageInventoryAnalysis.ts";

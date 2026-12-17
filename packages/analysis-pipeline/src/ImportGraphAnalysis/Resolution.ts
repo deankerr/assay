@@ -1,5 +1,5 @@
-import type * as ImportGraph from "@module-viewer/results/ImportGraph";
-import type * as PackageInventory from "@module-viewer/results/PackageInventory";
+import type * as ImportGraph from "@assay/results/ImportGraph";
+import type * as PackageInventory from "@assay/results/PackageInventory";
 import { Array, Option, Order, String } from "effect";
 
 import * as ProjectPath from "../ProjectPath.ts";

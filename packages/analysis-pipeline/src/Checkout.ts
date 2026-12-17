@@ -1,5 +1,5 @@
-import type * as Project from "@module-viewer/domain/Project";
-import * as Revision from "@module-viewer/domain/Revision";
+import type * as Project from "@assay/domain/Project";
+import * as Revision from "@assay/domain/Revision";
 import type { PlatformError } from "effect";
 import {
   Array,

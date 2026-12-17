@@ -1,6 +1,6 @@
-import * as BuildLayout from "@module-viewer/server/BuildLayout";
-import * as Build from "@module-viewer/service-control/Build";
-import * as WebBundle from "@module-viewer/web/WebBundle";
+import * as BuildLayout from "@assay/server/BuildLayout";
+import * as Build from "@assay/service-control/Build";
+import * as WebBundle from "@assay/web/WebBundle";
 import {
   Array,
   Console,
@@ -128,7 +128,7 @@ export const make = Effect.fn("build.make")(function* () {
     "bun",
     ...Array.flatMap(BuildLayout.unbundled, (name) => ["--external", name]),
     "--define",
-    `MODULE_VIEWER_BUILD=${yield* asLiteral(description)}`,
+    `ASSAY_BUILD=${yield* asLiteral(description)}`,
     "--outfile",
     paths.join(directory, BuildLayout.entry)
   );

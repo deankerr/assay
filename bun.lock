@@ -22,37 +22,37 @@
       },
     },
     "apps/cli": {
-      "name": "@module-viewer/cli",
+      "name": "@assay/cli",
       "bin": {
-        "module-viewer": "./src/main.ts",
+        "assay": "./src/main.ts",
       },
       "dependencies": {
         "@effect/platform-bun": "catalog:",
-        "@module-viewer/project-actions": "workspace:*",
+        "@assay/project-actions": "workspace:*",
         "effect": "catalog:",
       },
     },
     "apps/server": {
-      "name": "@module-viewer/server",
+      "name": "@assay/server",
       "bin": {
-        "module-viewer-server": "./src/main.ts",
-        "module-viewer-server-deployed": "./src/deployed.ts",
+        "assay-server": "./src/main.ts",
+        "assay-server-deployed": "./src/deployed.ts",
       },
       "dependencies": {
         "@effect/platform-bun": "catalog:",
-        "@module-viewer/project-actions": "workspace:*",
-        "@module-viewer/service-control": "workspace:*",
-        "@module-viewer/web": "workspace:*",
+        "@assay/project-actions": "workspace:*",
+        "@assay/service-control": "workspace:*",
+        "@assay/web": "workspace:*",
         "effect": "catalog:",
       },
     },
     "apps/web": {
-      "name": "@module-viewer/web",
+      "name": "@assay/web",
       "dependencies": {
-        "@module-viewer/domain": "workspace:*",
-        "@module-viewer/project-actions": "workspace:*",
-        "@module-viewer/results": "workspace:*",
-        "@module-viewer/service-control": "workspace:*",
+        "@assay/domain": "workspace:*",
+        "@assay/project-actions": "workspace:*",
+        "@assay/results": "workspace:*",
+        "@assay/service-control": "workspace:*",
         "@stylexjs/stylex": "catalog:",
         "@stylexjs/unplugin": "catalog:",
         "effect": "catalog:",
@@ -61,18 +61,18 @@
       "devDependencies": {
         "@effect/platform-bun": "catalog:",
         "@effect/vitest": "catalog:",
-        "@module-viewer/analysis-pipeline": "workspace:*",
-        "@module-viewer/data-store": "workspace:*",
-        "@module-viewer/project-catalog": "workspace:*",
+        "@assay/analysis-pipeline": "workspace:*",
+        "@assay/data-store": "workspace:*",
+        "@assay/project-catalog": "workspace:*",
         "vitest": "catalog:",
       },
     },
     "packages/analysis-pipeline": {
-      "name": "@module-viewer/analysis-pipeline",
+      "name": "@assay/analysis-pipeline",
       "dependencies": {
-        "@module-viewer/data-store": "workspace:*",
-        "@module-viewer/domain": "workspace:*",
-        "@module-viewer/results": "workspace:*",
+        "@assay/data-store": "workspace:*",
+        "@assay/domain": "workspace:*",
+        "@assay/results": "workspace:*",
         "effect": "catalog:",
         "oxc-parser": "catalog:",
       },
@@ -83,9 +83,9 @@
       },
     },
     "packages/data-store": {
-      "name": "@module-viewer/data-store",
+      "name": "@assay/data-store",
       "dependencies": {
-        "@module-viewer/domain": "workspace:*",
+        "@assay/domain": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -95,7 +95,7 @@
       },
     },
     "packages/domain": {
-      "name": "@module-viewer/domain",
+      "name": "@assay/domain",
       "dependencies": {
         "effect": "catalog:",
       },
@@ -105,25 +105,25 @@
       },
     },
     "packages/project-actions": {
-      "name": "@module-viewer/project-actions",
+      "name": "@assay/project-actions",
       "dependencies": {
-        "@module-viewer/analysis-pipeline": "workspace:*",
-        "@module-viewer/data-store": "workspace:*",
-        "@module-viewer/domain": "workspace:*",
-        "@module-viewer/project-catalog": "workspace:*",
-        "@module-viewer/service-control": "workspace:*",
+        "@assay/analysis-pipeline": "workspace:*",
+        "@assay/data-store": "workspace:*",
+        "@assay/domain": "workspace:*",
+        "@assay/project-catalog": "workspace:*",
+        "@assay/service-control": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
         "@effect/vitest": "catalog:",
-        "@module-viewer/results": "workspace:*",
+        "@assay/results": "workspace:*",
         "vitest": "catalog:",
       },
     },
     "packages/project-catalog": {
-      "name": "@module-viewer/project-catalog",
+      "name": "@assay/project-catalog",
       "dependencies": {
-        "@module-viewer/domain": "workspace:*",
+        "@assay/domain": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -133,14 +133,14 @@
       },
     },
     "packages/results": {
-      "name": "@module-viewer/results",
+      "name": "@assay/results",
       "dependencies": {
-        "@module-viewer/domain": "workspace:*",
+        "@assay/domain": "workspace:*",
         "effect": "catalog:",
       },
     },
     "packages/service-control": {
-      "name": "@module-viewer/service-control",
+      "name": "@assay/service-control",
       "dependencies": {
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
@@ -151,13 +151,13 @@
       },
     },
     "scripts": {
-      "name": "@module-viewer/scripts",
+      "name": "@assay/scripts",
       "dependencies": {
         "@effect/platform-bun": "catalog:",
-        "@module-viewer/project-actions": "workspace:*",
-        "@module-viewer/server": "workspace:*",
-        "@module-viewer/service-control": "workspace:*",
-        "@module-viewer/web": "workspace:*",
+        "@assay/project-actions": "workspace:*",
+        "@assay/server": "workspace:*",
+        "@assay/service-control": "workspace:*",
+        "@assay/web": "workspace:*",
         "effect": "catalog:",
       },
     },
@@ -259,27 +259,27 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@module-viewer/analysis-pipeline": ["@module-viewer/analysis-pipeline@workspace:packages/analysis-pipeline"],
+    "@assay/analysis-pipeline": ["@assay/analysis-pipeline@workspace:packages/analysis-pipeline"],
 
-    "@module-viewer/cli": ["@module-viewer/cli@workspace:apps/cli"],
+    "@assay/cli": ["@assay/cli@workspace:apps/cli"],
 
-    "@module-viewer/data-store": ["@module-viewer/data-store@workspace:packages/data-store"],
+    "@assay/data-store": ["@assay/data-store@workspace:packages/data-store"],
 
-    "@module-viewer/domain": ["@module-viewer/domain@workspace:packages/domain"],
+    "@assay/domain": ["@assay/domain@workspace:packages/domain"],
 
-    "@module-viewer/project-actions": ["@module-viewer/project-actions@workspace:packages/project-actions"],
+    "@assay/project-actions": ["@assay/project-actions@workspace:packages/project-actions"],
 
-    "@module-viewer/project-catalog": ["@module-viewer/project-catalog@workspace:packages/project-catalog"],
+    "@assay/project-catalog": ["@assay/project-catalog@workspace:packages/project-catalog"],
 
-    "@module-viewer/results": ["@module-viewer/results@workspace:packages/results"],
+    "@assay/results": ["@assay/results@workspace:packages/results"],
 
-    "@module-viewer/scripts": ["@module-viewer/scripts@workspace:scripts"],
+    "@assay/scripts": ["@assay/scripts@workspace:scripts"],
 
-    "@module-viewer/server": ["@module-viewer/server@workspace:apps/server"],
+    "@assay/server": ["@assay/server@workspace:apps/server"],
 
-    "@module-viewer/service-control": ["@module-viewer/service-control@workspace:packages/service-control"],
+    "@assay/service-control": ["@assay/service-control@workspace:packages/service-control"],
 
-    "@module-viewer/web": ["@module-viewer/web@workspace:apps/web"],
+    "@assay/web": ["@assay/web@workspace:apps/web"],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.7", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3" } }, "sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ=="],
 

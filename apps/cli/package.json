@@ -1,13 +1,13 @@
 {
-  "name": "@module-viewer/cli",
+  "name": "@assay/cli",
   "private": true,
   "bin": {
-    "module-viewer": "./src/main.ts"
+    "assay": "./src/main.ts"
   },
   "type": "module",
   "dependencies": {
+    "@assay/project-actions": "workspace:*",
     "@effect/platform-bun": "catalog:",
-    "@module-viewer/project-actions": "workspace:*",
     "effect": "catalog:"
   }
 }

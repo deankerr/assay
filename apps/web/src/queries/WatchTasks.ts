@@ -1,5 +1,5 @@
-import * as ServiceControl from "@module-viewer/service-control/ServiceControl";
-import * as Task from "@module-viewer/service-control/Task";
+import * as ServiceControl from "@assay/service-control/ServiceControl";
+import * as Task from "@assay/service-control/Task";
 import { Effect, Schedule, Stream } from "effect";
 import { RpcClientError } from "effect/rpc";
 import { Query } from "effect/ui";

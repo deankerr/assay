@@ -1,6 +1,14 @@
 # Vision
 
-module-viewer shows what a TypeScript codebase is made of: its packages, modules and symbols, how they depend on each other, how big they are, and how they have changed. It also shows what a codebase gives the agents that work in it to read, and what that costs them. It is a local tool for one developer and the agents they work with. It is never hosted, and it is meant to be changed while it is in use.
+> _Vetus autem illud Catonis admodum scitum est, qui mirari se aiebat, quod non rideret haruspex, haruspicem cum vidisset._
+>
+> That old remark of Cato's is a shrewd one: he wondered that a haruspex did not laugh when he saw another haruspex.
+>
+> — Cicero, _De Divinatione_ 2.51
+
+_Dedicated to Haruspex, the name this tool nearly had, and to all who read the future in entrails. We open things up too, but we only say what is inside._
+
+Assay shows what a TypeScript codebase is made of: its packages, modules and symbols, how they depend on each other, how big they are, and how they have changed. It also shows what a codebase gives the agents that work in it to read, and what that costs them. It is a local tool for one developer and the agents they work with. It is never hosted, and it is meant to be changed while it is in use.
 
 ## The experience
 

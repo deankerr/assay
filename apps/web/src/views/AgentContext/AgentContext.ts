@@ -1,4 +1,4 @@
-import * as AgentDocs from "@module-viewer/results/AgentDocs";
+import * as AgentDocs from "@assay/results/AgentDocs";
 import * as stylex from "@stylexjs/stylex";
 import { Array, Effect, Layer, Match, Schema } from "effect";
 import { Component, Head, Query } from "effect/ui";

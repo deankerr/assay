@@ -1,4 +1,4 @@
-import * as DomainRevision from "@module-viewer/domain/Revision";
+import * as DomainRevision from "@assay/domain/Revision";
 import * as stylex from "@stylexjs/stylex";
 import type { Html } from "effect/ui/html";
 

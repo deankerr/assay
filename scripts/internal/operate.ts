@@ -1,6 +1,6 @@
+import * as Instance from "@assay/service-control/Instance";
+import * as ServiceControl from "@assay/service-control/ServiceControl";
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import * as Instance from "@module-viewer/service-control/Instance";
-import * as ServiceControl from "@module-viewer/service-control/ServiceControl";
 import {
   Array,
   Console,

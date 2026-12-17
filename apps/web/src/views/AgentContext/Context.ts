@@ -1,4 +1,4 @@
-import type * as AgentDocs from "@module-viewer/results/AgentDocs";
+import type * as AgentDocs from "@assay/results/AgentDocs";
 import { Array, Number, Option, Order, Schema, String, pipe } from "effect";
 
 // What a project gives agents to read, by when they read it: the instruction

@@ -53,13 +53,13 @@ export default defineConfig({
             patterns: [
               {
                 group: [
-                  "@module-viewer/*/*Handlers",
-                  "@module-viewer/analysis-pipeline",
-                  "@module-viewer/analysis-pipeline/*",
-                  "@module-viewer/data-store",
-                  "@module-viewer/data-store/*",
-                  "@module-viewer/project-catalog",
-                  "@module-viewer/project-catalog/*",
+                  "@assay/*/*Handlers",
+                  "@assay/analysis-pipeline",
+                  "@assay/analysis-pipeline/*",
+                  "@assay/data-store",
+                  "@assay/data-store/*",
+                  "@assay/project-catalog",
+                  "@assay/project-catalog/*",
                 ],
                 message: "Server code, which the browser must not import.",
               },

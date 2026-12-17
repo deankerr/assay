@@ -1,4 +1,4 @@
-import * as ResultKind from "@module-viewer/domain/ResultKind";
+import * as ResultKind from "@assay/domain/ResultKind";
 import { Schema } from "effect";
 
 import * as AgentDocs from "./AgentDocs.ts";

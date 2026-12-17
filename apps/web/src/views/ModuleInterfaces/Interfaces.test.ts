@@ -1,7 +1,7 @@
+import type * as ImportGraph from "@assay/results/ImportGraph";
+import type * as ModuleSymbols from "@assay/results/ModuleSymbols";
+import type * as PackageInventory from "@assay/results/PackageInventory";
 import { assert, describe, it } from "@effect/vitest";
-import type * as ImportGraph from "@module-viewer/results/ImportGraph";
-import type * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
-import type * as PackageInventory from "@module-viewer/results/PackageInventory";
 import { Array, Option } from "effect";
 
 import * as Interfaces from "./Interfaces.ts";

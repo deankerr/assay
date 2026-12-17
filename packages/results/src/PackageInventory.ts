@@ -1,4 +1,4 @@
-import * as ResultKind from "@module-viewer/domain/ResultKind";
+import * as ResultKind from "@assay/domain/ResultKind";
 import { Schema } from "effect";
 
 // Every path is relative to the project root, with `/` separators.

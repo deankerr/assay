@@ -1,4 +1,4 @@
-import * as DependencyDocs from "@module-viewer/results/DependencyDocs";
+import * as DependencyDocs from "@assay/results/DependencyDocs";
 import * as stylex from "@stylexjs/stylex";
 import { Array, Effect, Layer, Match, Schema } from "effect";
 import { Component, Head, Query } from "effect/ui";

@@ -1,6 +1,6 @@
-import type * as LogEntry from "@module-viewer/service-control/LogEntry";
-import type * as ServiceControl from "@module-viewer/service-control/ServiceControl";
-import type * as Task from "@module-viewer/service-control/Task";
+import type * as LogEntry from "@assay/service-control/LogEntry";
+import type * as ServiceControl from "@assay/service-control/ServiceControl";
+import type * as Task from "@assay/service-control/Task";
 import * as stylex from "@stylexjs/stylex";
 import { Array, DateTime, Layer, Match, Option, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";

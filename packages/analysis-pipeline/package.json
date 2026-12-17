@@ -1,5 +1,5 @@
 {
-  "name": "@module-viewer/analysis-pipeline",
+  "name": "@assay/analysis-pipeline",
   "private": true,
   "type": "module",
   "exports": {
@@ -9,9 +9,9 @@
     "test": "bun --bun vitest run --config ../../vitest.config.ts \"$PWD/\""
   },
   "dependencies": {
-    "@module-viewer/data-store": "workspace:*",
-    "@module-viewer/domain": "workspace:*",
-    "@module-viewer/results": "workspace:*",
+    "@assay/data-store": "workspace:*",
+    "@assay/domain": "workspace:*",
+    "@assay/results": "workspace:*",
     "effect": "catalog:",
     "oxc-parser": "catalog:"
   },

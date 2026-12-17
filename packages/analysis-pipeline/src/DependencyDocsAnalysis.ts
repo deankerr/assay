@@ -1,4 +1,4 @@
-import type * as DependencyDocs from "@module-viewer/results/DependencyDocs";
+import type * as DependencyDocs from "@assay/results/DependencyDocs";
 import { Array, Option, Record, Schema, String, pipe } from "effect";
 
 import * as AgentDocsAnalysis from "./AgentDocsAnalysis/AgentDocsAnalysis.ts";

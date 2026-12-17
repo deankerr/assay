@@ -1,5 +1,5 @@
-import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
-import * as ServiceControl from "@module-viewer/service-control/ServiceControl";
+import * as ProjectActions from "@assay/project-actions/ProjectActions";
+import * as ServiceControl from "@assay/service-control/ServiceControl";
 
 // The actions of the service that served the page. It requires only an
 // `HttpClient`, which the entry module provides.

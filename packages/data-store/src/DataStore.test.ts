@@ -1,6 +1,6 @@
+import * as ResultKind from "@assay/domain/ResultKind";
 import { BunServices } from "@effect/platform-bun";
 import { assert, layer } from "@effect/vitest";
-import * as ResultKind from "@module-viewer/domain/ResultKind";
 import {
   Array,
   DateTime,

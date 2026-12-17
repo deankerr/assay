@@ -1,4 +1,4 @@
-import * as Instance from "@module-viewer/service-control/Instance";
+import * as Instance from "@assay/service-control/Instance";
 import { Effect, FileSystem, Option } from "effect";
 import { Command } from "effect/cli";
 

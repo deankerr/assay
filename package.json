@@ -1,5 +1,5 @@
 {
-  "name": "module-viewer",
+  "name": "assay",
   "private": true,
   "workspaces": {
     "packages": [

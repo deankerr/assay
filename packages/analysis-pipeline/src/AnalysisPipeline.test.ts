@@ -1,8 +1,8 @@
+import * as DataStore from "@assay/data-store";
+import * as ImportGraph from "@assay/results/ImportGraph";
+import * as PackageInventory from "@assay/results/PackageInventory";
 import { BunServices } from "@effect/platform-bun";
 import { assert, layer } from "@effect/vitest";
-import * as DataStore from "@module-viewer/data-store";
-import * as ImportGraph from "@module-viewer/results/ImportGraph";
-import * as PackageInventory from "@module-viewer/results/PackageInventory";
 import { Effect, Layer, Option, String } from "effect";
 
 import * as AnalysisPipeline from "./AnalysisPipeline.ts";
@@ -105,7 +105,7 @@ layer(
       const { run } = yield* AnalysisPipeline.AnalysisPipeline;
 
       const error = yield* Effect.flip(
-        run({ name: "nowhere", root: "/nonexistent/module-viewer" })
+        run({ name: "nowhere", root: "/nonexistent/assay" })
       );
 
       assert.strictEqual(error._tag, "CheckoutError");

@@ -58,7 +58,7 @@ describe("ProjectPage", () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ProjectPageTest, { project: "shop" });
 
-      yield* play.expect(crumb("module-viewer")).toHaveAttribute("href", "/");
+      yield* play.expect(crumb("Assay")).toHaveAttribute("href", "/");
       yield* play
         .expect(HtmlLocator.role("heading", { level: 1, name: "shop" }))
         .toHaveAttribute("aria-current", "page");

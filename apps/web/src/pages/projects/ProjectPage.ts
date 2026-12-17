@@ -1,6 +1,6 @@
-import * as DomainRevision from "@module-viewer/domain/Revision";
-import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
-import * as Task from "@module-viewer/service-control/Task";
+import * as DomainRevision from "@assay/domain/Revision";
+import * as ProjectActions from "@assay/project-actions/ProjectActions";
+import * as Task from "@assay/service-control/Task";
 import * as stylex from "@stylexjs/stylex";
 import { Array, DateTime, Layer, Match, Option, Result, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";

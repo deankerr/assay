@@ -1,5 +1,5 @@
-import * as Revision from "@module-viewer/domain/Revision";
-import type * as PackageInventory from "@module-viewer/results/PackageInventory";
+import * as Revision from "@assay/domain/Revision";
+import type * as PackageInventory from "@assay/results/PackageInventory";
 import { Array, Order, Schema } from "effect";
 
 export const SourceFile = Schema.Struct({

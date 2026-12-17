@@ -1,5 +1,5 @@
-import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
-import * as ServiceControl from "@module-viewer/service-control/ServiceControl";
+import * as ProjectActions from "@assay/project-actions/ProjectActions";
+import * as ServiceControl from "@assay/service-control/ServiceControl";
 import { Array, Effect, FileSystem, Path, Schema, String, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
@@ -74,7 +74,7 @@ const shell = (assets: Assets, build: string): string =>
       '<meta name="viewport" content="width=device-width, initial-scale=1">',
       '<meta name="color-scheme" content="light dark">',
       `<meta name="${buildMeta}" content="${build}">`,
-      "<title>module-viewer</title>",
+      "<title>Assay</title>",
       ...pipe(
         Array.filter(assets, isStylesheet),
         Array.map((asset) => `<link rel="stylesheet" href="${asset.path}">`)

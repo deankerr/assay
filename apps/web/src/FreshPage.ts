@@ -1,4 +1,4 @@
-import * as ServiceControl from "@module-viewer/service-control/ServiceControl";
+import * as ServiceControl from "@assay/service-control/ServiceControl";
 import { Effect, Option, Schedule } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 
@@ -11,7 +11,7 @@ import { buildMeta } from "./internal/shell.ts";
 
 // Where the build a page last loaded again for is kept, so that a page which
 // still differs afterwards is left alone, not loaded again for ever.
-const attempted = "module-viewer:reloaded-for";
+const attempted = "assay:reloaded-for";
 
 const own = Option.fromNullishOr(
   document.querySelector(`meta[name="${buildMeta}"]`)?.getAttribute("content")

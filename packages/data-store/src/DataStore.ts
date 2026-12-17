@@ -1,6 +1,6 @@
-import * as ResultEntry from "@module-viewer/domain/ResultEntry";
-import * as ResultKind from "@module-viewer/domain/ResultKind";
-import type * as Revision from "@module-viewer/domain/Revision";
+import * as ResultEntry from "@assay/domain/ResultEntry";
+import * as ResultKind from "@assay/domain/ResultKind";
+import type * as Revision from "@assay/domain/Revision";
 import {
   Array,
   Context,
@@ -284,7 +284,7 @@ export class DataStore extends Context.Service<
       DataStoreError
     >;
   }
->()("@module-viewer/data-store/DataStore") {
+>()("@assay/data-store/DataStore") {
   // One pretty-printed JSON file per result, at
   // `<directory>/results/<project>/<kind id>/v<version>/<revision>.json`.
   static readonly layerFiles = (options: {

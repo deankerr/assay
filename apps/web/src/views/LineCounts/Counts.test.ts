@@ -1,5 +1,5 @@
+import type * as PackageInventory from "@assay/results/PackageInventory";
 import { assert, describe, it } from "@effect/vitest";
-import type * as PackageInventory from "@module-viewer/results/PackageInventory";
 
 import * as Counts from "./Counts.ts";
 

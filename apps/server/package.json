@@ -1,19 +1,19 @@
 {
-  "name": "@module-viewer/server",
+  "name": "@assay/server",
   "private": true,
   "bin": {
-    "module-viewer-server": "./src/main.ts",
-    "module-viewer-server-deployed": "./src/deployed.ts"
+    "assay-server": "./src/main.ts",
+    "assay-server-deployed": "./src/deployed.ts"
   },
   "type": "module",
   "exports": {
     "./BuildLayout": "./src/BuildLayout.ts"
   },
   "dependencies": {
+    "@assay/project-actions": "workspace:*",
+    "@assay/service-control": "workspace:*",
+    "@assay/web": "workspace:*",
     "@effect/platform-bun": "catalog:",
-    "@module-viewer/project-actions": "workspace:*",
-    "@module-viewer/service-control": "workspace:*",
-    "@module-viewer/web": "workspace:*",
     "effect": "catalog:"
   }
 }

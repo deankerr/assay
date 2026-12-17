@@ -1,4 +1,4 @@
-import type * as ResultEntry from "@module-viewer/domain/ResultEntry";
+import type * as ResultEntry from "@assay/domain/ResultEntry";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import type { Html } from "effect/ui/html";

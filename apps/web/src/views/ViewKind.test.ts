@@ -1,5 +1,5 @@
+import type * as ResultEntry from "@assay/domain/ResultEntry";
 import { assert, describe, it } from "@effect/vitest";
-import type * as ResultEntry from "@module-viewer/domain/ResultEntry";
 import { DateTime, Result } from "effect";
 
 import * as ViewKind from "./ViewKind.ts";

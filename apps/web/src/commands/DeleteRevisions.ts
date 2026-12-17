@@ -1,5 +1,5 @@
-import * as Revision from "@module-viewer/domain/Revision";
-import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
+import * as Revision from "@assay/domain/Revision";
+import * as ProjectActions from "@assay/project-actions/ProjectActions";
 import { Effect, Schema } from "effect";
 import { RpcClientError } from "effect/rpc";
 import { Command } from "effect/ui";

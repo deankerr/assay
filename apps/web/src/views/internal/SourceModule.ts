@@ -1,4 +1,4 @@
-import type * as PackageInventory from "@module-viewer/results/PackageInventory";
+import type * as PackageInventory from "@assay/results/PackageInventory";
 import { Array, String, pipe } from "effect";
 
 type Package = typeof PackageInventory.Package.Type;

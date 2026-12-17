@@ -1,4 +1,4 @@
-import * as BuildLayout from "@module-viewer/server/BuildLayout";
+import * as BuildLayout from "@assay/server/BuildLayout";
 
 // The instances of the service on this machine. Each has a home that it
 // alone writes to and a port of its own, and nothing starts a service that

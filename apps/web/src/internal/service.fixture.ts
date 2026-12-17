@@ -1,15 +1,15 @@
-import * as AnalysisPipeline from "@module-viewer/analysis-pipeline";
-import * as DataStore from "@module-viewer/data-store";
-import * as ProjectActionsHandlers from "@module-viewer/project-actions/ProjectActionsHandlers";
-import * as ProjectCatalog from "@module-viewer/project-catalog";
-import * as AgentDocs from "@module-viewer/results/AgentDocs";
-import * as DependencyDocs from "@module-viewer/results/DependencyDocs";
-import * as ImportGraph from "@module-viewer/results/ImportGraph";
-import * as ModuleSymbols from "@module-viewer/results/ModuleSymbols";
-import * as PackageInventory from "@module-viewer/results/PackageInventory";
-import * as ServiceControlHandlers from "@module-viewer/service-control/ServiceControlHandlers";
-import { ServiceLog } from "@module-viewer/service-control/ServiceLog";
-import { TaskBoard } from "@module-viewer/service-control/TaskBoard";
+import * as AnalysisPipeline from "@assay/analysis-pipeline";
+import * as DataStore from "@assay/data-store";
+import * as ProjectActionsHandlers from "@assay/project-actions/ProjectActionsHandlers";
+import * as ProjectCatalog from "@assay/project-catalog";
+import * as AgentDocs from "@assay/results/AgentDocs";
+import * as DependencyDocs from "@assay/results/DependencyDocs";
+import * as ImportGraph from "@assay/results/ImportGraph";
+import * as ModuleSymbols from "@assay/results/ModuleSymbols";
+import * as PackageInventory from "@assay/results/PackageInventory";
+import * as ServiceControlHandlers from "@assay/service-control/ServiceControlHandlers";
+import { ServiceLog } from "@assay/service-control/ServiceLog";
+import { TaskBoard } from "@assay/service-control/TaskBoard";
 import { Array, DateTime, Effect, Layer, Option } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -402,7 +402,7 @@ const host = Layer.succeed(
   ServiceControlHandlers.Host.of({
     describe: Effect.succeed({
       build,
-      home: "/srv/module-viewer/var/main",
+      home: "/srv/assay/var/main",
       installed: Option.some(deployed),
       pid: 4242,
       port: 4400,

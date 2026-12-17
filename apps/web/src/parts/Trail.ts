@@ -37,7 +37,7 @@ const styles = stylex.create({
   separator: { color: color.borderStrong, marginInline: space.s2 },
 });
 
-export const appName = "module-viewer";
+export const appName = "Assay";
 
 // One page on the way from the list of projects to the page shown.
 interface Crumb {

@@ -1,13 +1,13 @@
 {
-  "name": "@module-viewer/scripts",
+  "name": "@assay/scripts",
   "private": true,
   "type": "module",
   "dependencies": {
+    "@assay/project-actions": "workspace:*",
+    "@assay/server": "workspace:*",
+    "@assay/service-control": "workspace:*",
+    "@assay/web": "workspace:*",
     "@effect/platform-bun": "catalog:",
-    "@module-viewer/project-actions": "workspace:*",
-    "@module-viewer/server": "workspace:*",
-    "@module-viewer/service-control": "workspace:*",
-    "@module-viewer/web": "workspace:*",
     "effect": "catalog:"
   }
 }

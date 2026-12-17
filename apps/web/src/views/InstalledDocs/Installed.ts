@@ -1,5 +1,5 @@
-import type * as AgentDocs from "@module-viewer/results/AgentDocs";
-import type * as DependencyDocs from "@module-viewer/results/DependencyDocs";
+import type * as AgentDocs from "@assay/results/AgentDocs";
+import type * as DependencyDocs from "@assay/results/DependencyDocs";
 import { Array, Number, Order, Schema, String } from "effect";
 
 // What the installed packages hold for agents, none of which an agent reads

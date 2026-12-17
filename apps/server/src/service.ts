@@ -1,10 +1,10 @@
+import * as ProjectActions from "@assay/project-actions/ProjectActions";
+import * as ProjectActionsHandlers from "@assay/project-actions/ProjectActionsHandlers";
+import type * as Build from "@assay/service-control/Build";
+import * as Instance from "@assay/service-control/Instance";
+import * as ServiceHost from "@assay/service-control/ServiceHost";
+import * as WebAssets from "@assay/web/WebAssets";
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import * as ProjectActions from "@module-viewer/project-actions/ProjectActions";
-import * as ProjectActionsHandlers from "@module-viewer/project-actions/ProjectActionsHandlers";
-import type * as Build from "@module-viewer/service-control/Build";
-import * as Instance from "@module-viewer/service-control/Instance";
-import * as ServiceHost from "@module-viewer/service-control/ServiceHost";
-import * as WebAssets from "@module-viewer/web/WebAssets";
 import { ByteSize, Effect, Layer, Path } from "effect";
 import type { FileSystem, Option } from "effect";
 import { Command, Flag } from "effect/cli";
@@ -35,7 +35,7 @@ export interface Kind<E> {
 export const main = <E>(kind: Kind<E>) => {
   BunRuntime.runMain(
     Command.make(
-      "module-viewer-server",
+      "assay-server",
       {
         home: Flag.String("home").pipe(
           Flag.withDescription(

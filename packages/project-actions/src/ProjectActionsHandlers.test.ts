@@ -1,10 +1,10 @@
+import * as AnalysisPipeline from "@assay/analysis-pipeline";
+import * as DataStore from "@assay/data-store";
+import * as ResultKind from "@assay/domain/ResultKind";
+import * as ProjectCatalog from "@assay/project-catalog";
+import * as PackageInventory from "@assay/results/PackageInventory";
+import { TaskBoard } from "@assay/service-control/TaskBoard";
 import { assert, describe, it } from "@effect/vitest";
-import * as AnalysisPipeline from "@module-viewer/analysis-pipeline";
-import * as DataStore from "@module-viewer/data-store";
-import * as ResultKind from "@module-viewer/domain/ResultKind";
-import * as ProjectCatalog from "@module-viewer/project-catalog";
-import * as PackageInventory from "@module-viewer/results/PackageInventory";
-import { TaskBoard } from "@module-viewer/service-control/TaskBoard";
 import { Array, DateTime, Effect, Layer, Option, Schema } from "effect";
 import { TestClock } from "effect/testing";
 

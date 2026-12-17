@@ -1,5 +1,5 @@
 {
-  "name": "@module-viewer/service-control",
+  "name": "@assay/service-control",
   "private": true,
   "type": "module",
   "exports": {

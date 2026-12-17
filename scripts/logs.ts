@@ -1,7 +1,7 @@
-import * as Instance from "@module-viewer/service-control/Instance";
-import type * as LogEntry from "@module-viewer/service-control/LogEntry";
-import * as ServiceControl from "@module-viewer/service-control/ServiceControl";
-import * as ServiceLog from "@module-viewer/service-control/ServiceLog";
+import * as Instance from "@assay/service-control/Instance";
+import type * as LogEntry from "@assay/service-control/LogEntry";
+import * as ServiceControl from "@assay/service-control/ServiceControl";
+import * as ServiceLog from "@assay/service-control/ServiceLog";
 import {
   Array,
   Console,

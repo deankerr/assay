@@ -1,4 +1,4 @@
-import * as Project from "@module-viewer/domain/Project";
+import * as Project from "@assay/domain/Project";
 import {
   Array,
   Context,
@@ -193,7 +193,7 @@ export class ProjectCatalog extends Context.Service<
     // Removing a project there is not is not an error.
     remove(name: string): Effect.Effect<void, ProjectCatalogError>;
   }
->()("@module-viewer/project-catalog/ProjectCatalog") {
+>()("@assay/project-catalog/ProjectCatalog") {
   // One JSON file per project, at `<directory>/projects/<name>.json`.
   static readonly layerFiles = (options: {
     readonly directory: string;

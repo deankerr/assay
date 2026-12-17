@@ -1,4 +1,4 @@
-# module-viewer
+# Assay
 
 A local dev tool that shows what a TypeScript codebase is made of. It analyses a project, stores the results as JSON, and shows them in an `effect/ui` web app. Read [VISION.md](VISION.md) for what it is for and [ARCHITECTURE.md](ARCHITECTURE.md) for a map of its parts and how they meet.
 

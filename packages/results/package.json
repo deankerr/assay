@@ -1,5 +1,5 @@
 {
-  "name": "@module-viewer/results",
+  "name": "@assay/results",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,7 +10,7 @@
     "./PackageInventory": "./src/PackageInventory.ts"
   },
   "dependencies": {
-    "@module-viewer/domain": "workspace:*",
+    "@assay/domain": "workspace:*",
     "effect": "catalog:"
   }
 }

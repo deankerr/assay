@@ -1,4 +1,4 @@
-import * as PackageInventory from "@module-viewer/results/PackageInventory";
+import * as PackageInventory from "@assay/results/PackageInventory";
 import * as stylex from "@stylexjs/stylex";
 import { Array, Effect, Layer, Order, Schema, pipe } from "effect";
 import { Component, Head, Query } from "effect/ui";
