@@ -103,7 +103,10 @@ const styles = stylex.create({
     borderStyle: "solid",
     borderWidth: line.hairline,
     overflow: "auto",
-    overscrollBehavior: "none",
+    // Sideways only: the drawing scrolls sideways in here and down with the
+    // page, and stopping chaining on both axes keeps the page from scrolling
+    // while the pointer is over it.
+    overscrollBehaviorX: "none",
     padding: space.s3,
   },
 });
